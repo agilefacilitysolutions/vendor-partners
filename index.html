@@ -180,7 +180,7 @@
             <label class="block text-xs font-bold text-[#0D2561] mb-1">Authorized Work Email *</label>
             <div class="relative">
               <i class="fa-solid fa-envelope text-slate-400 text-xs absolute left-3.5 top-3"></i>
-              <input type="email" id="loginEmailInput" required placeholder="corradojowie@gmail.com or teammate@gmail.com" class="w-full pl-9 pr-3 py-2.5 text-xs border border-slate-300 rounded-xl focus:ring-2 focus:ring-[#0095D9] outline-none" />
+              <input type="email" id="loginEmailInput" required placeholder="jcorrado@agilefacilitysolutions.com" class="w-full pl-9 pr-3 py-2.5 text-xs border border-slate-300 rounded-xl focus:ring-2 focus:ring-[#0095D9] outline-none" />
             </div>
           </div>
 
@@ -1345,7 +1345,7 @@
       <div class="p-5 space-y-4 text-xs">
         <div class="p-4 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-950 space-y-1.5">
           <div class="font-extrabold flex items-center gap-1.5">
-            <i class="fa-solid fa-circle-check text-emerald-600"></i> Connected to agile-venpart-portal
+            <i class="fa-solid fa-circle-check text-emerald-600"></i> Connected to vendor-partner-52005
           </div>
           <p class="text-[11px] text-emerald-800">
             All vendor additions, edits, comments, APP statuses, VRs, and archive logs are automatically synchronized across all authorized team sessions in real time.
@@ -1656,15 +1656,15 @@
     } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
     const EXTERNAL_CLOUD_CONFIG = {
-      apiKey: "AIzaSyCoM-DD9L1AQOmelvOo3bcL-xL3EDdlF9w",
-      authDomain: "agile-venpart-portal.firebaseapp.com",
-      projectId: "agile-venpart-portal",
-      storageBucket: "agile-venpart-portal.firebasestorage.app",
-      messagingSenderId: "197215103430",
-      appId: "1:197215103430:web:57e1da2c83283a10526ac7"
+      apiKey: "AIzaSyAi51f2sCw8lSnNacXaFreq_0-J0vY_gFA",
+      authDomain: "vendor-partner-52005.firebaseapp.com",
+      projectId: "vendor-partner-52005",
+      storageBucket: "vendor-partner-52005.firebasestorage.app",
+      messagingSenderId: "241359476362",
+      appId: "1:241359476362:web:13a74b992776d1659f7f73"
     };
 
-    const BOOTSTRAP_ADMIN_EMAIL = "corradojowie@gmail.com";
+    const BOOTSTRAP_ADMIN_EMAIL = "jcorrado@agilefacilitysolutions.com";
 
     window.CloudSync = {
       enabled: false,
@@ -2080,7 +2080,7 @@
     let vendorRequests = [];
     let deletedVendors = [];
     let teamRoster = [{ name: "Jowie Corrado", role: "Vendor Coordinator" }];
-    let authorizedUsers = [{ email: "corradojowie@gmail.com", name: "Jowie Corrado", role: "admin", title: "Vendor Coordinator & Portal Admin", allowedPages: ["overview", "map", "requests", "directory", "deleted"] }];
+    let authorizedUsers = [{ email: "jcorrado@agilefacilitysolutions.com", name: "Jowie Corrado", role: "admin", title: "Vendor Coordinator & Portal Admin", allowedPages: ["overview", "map", "requests", "directory", "deleted"] }];
     let onlineUsers = [];
     let currentAuthProfile = null;
     let isRegisterMode = false;
@@ -2154,7 +2154,7 @@
       const isSandboxedPreview = window.self !== window.top || window.location.protocol === "about:" || window.location.protocol === "blob:";
       if (isSandboxedPreview) {
         window.onAuthorizedSessionReady({
-          email: "corradojowie@gmail.com",
+          email: "jcorrado@agilefacilitysolutions.com",
           name: "Jowie Corrado",
           role: "admin",
           title: "Vendor Coordinator & Portal Admin",
@@ -2414,7 +2414,7 @@
       }
 
       listEl.innerHTML = authorizedUsers.map(u => {
-        const isOwner = u.email === "corradojowie@gmail.com";
+        const isOwner = u.email === "jcorrado@agilefacilitysolutions.com";
         const isAdmin = u.role === "admin";
         const isCurrentlyOnline = onlineUsers.some(ou => ou.email === u.email) || (currentAuthProfile && currentAuthProfile.email === u.email);
         const lastSeenDisplay = isCurrentlyOnline
