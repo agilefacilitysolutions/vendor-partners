@@ -180,7 +180,7 @@
             <label class="block text-xs font-bold text-[#0D2561] mb-1">Authorized Work Email *</label>
             <div class="relative">
               <i class="fa-solid fa-envelope text-slate-400 text-xs absolute left-3.5 top-3"></i>
-              <input type="email" id="loginEmailInput" required placeholder="jcorrado@agilefacilitysolutions.com" class="w-full pl-9 pr-3 py-2.5 text-xs border border-slate-300 rounded-xl focus:ring-2 focus:ring-[#0095D9] outline-none" />
+              <input type="email" id="loginEmailInput" required placeholder="jcorrado@agilefacilitysolutions.com or teammate@agilefacilitysolutions.com" class="w-full pl-9 pr-3 py-2.5 text-xs border border-slate-300 rounded-xl focus:ring-2 focus:ring-[#0095D9] outline-none" />
             </div>
           </div>
 
@@ -637,7 +637,7 @@
         <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b border-slate-200 pb-4">
           <div>
             <h2 class="font-display font-extrabold text-xl text-[#0D2561]">Site Proximity and Drive Time Estimator</h2>
-            <p class="text-xs text-slate-500 mt-0.5">Enter a US or Canadian client facility address below to calculate driving hours, mileage, state/province coverage, and whether the searched City, State/Province is recorded on their Vendor Card.</p>
+            <p class="text-xs text-slate-500 mt-0.5">Enter a US or Canadian client facility address below to calculate driving hours, mileage, state/province coverage, and compare across our Agile Network and Anago Masters.</p>
           </div>
           <div class="flex flex-wrap items-center gap-2">
             <button id="btnSwitchMapStyle" onclick="toggleMapBaseLayer()" class="px-3 py-1.5 rounded-lg bg-[#EBF1F8] hover:bg-slate-200 text-[#0D2561] text-xs font-bold border border-slate-200 transition">
@@ -650,7 +650,7 @@
         </div>
 
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-3 bg-[#F4F7FB] p-4 rounded-xl border border-slate-200">
-          <div class="lg:col-span-5">
+          <div class="lg:col-span-4">
             <label class="block text-[11px] font-bold text-[#0D2561] mb-1">
               <i class="fa-solid fa-star text-rose-600 mr-1"></i> Client Facility Site Address
             </label>
@@ -662,7 +662,18 @@
             </div>
           </div>
 
-          <div class="lg:col-span-3">
+          <div class="lg:col-span-2">
+            <label class="block text-[11px] font-bold text-[#0D2561] mb-1">
+              <i class="fa-solid fa-network-wired text-amber-600 mr-1"></i> Network
+            </label>
+            <select id="mapFilterNetwork" onchange="refreshMapAndRankings()" class="w-full px-3 py-2 text-xs font-semibold bg-white border border-slate-300 rounded-lg focus:ring-2 focus:ring-[#0095D9] outline-none">
+              <option value="ALL">All Networks</option>
+              <option value="AGILE">Agile Vendor Network</option>
+              <option value="ANAGO">Anago Masters Only</option>
+            </select>
+          </div>
+
+          <div class="lg:col-span-2">
             <label class="block text-[11px] font-bold text-[#0D2561] mb-1">Filter Map by Service</label>
             <select id="mapFilterService" onchange="refreshMapAndRankings()" class="w-full px-3 py-2 text-xs bg-white border border-slate-300 rounded-lg focus:ring-2 focus:ring-[#0095D9] outline-none">
               <option value="ALL">All 14 Services</option>
@@ -695,7 +706,13 @@
             <button onclick="setQuickClientSite('Toronto, ON', 43.6532, -79.3832, 'ON', 'Toronto')" class="px-2.5 py-1 rounded-md bg-[#EBF1F8] hover:bg-[#0095D9] hover:text-white text-[#0D2561] font-semibold transition">Toronto, ON</button>
             <button onclick="setQuickClientSite('Vancouver, BC', 49.2827, -123.1207, 'BC', 'Vancouver')" class="px-2.5 py-1 rounded-md bg-[#EBF1F8] hover:bg-[#0095D9] hover:text-white text-[#0D2561] font-semibold transition">Vancouver, BC</button>
           </div>
-          <span class="text-slate-500">Showing <strong id="mapFilteredCount" class="text-[#0D2561]">0</strong> pins on map</span>
+          <div class="flex flex-wrap items-center gap-3 text-[11px] font-semibold text-slate-600">
+            <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-[#16a34a] inline-block"></span> Active / Ready</span>
+            <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-[#0095D9] inline-block"></span> Available</span>
+            <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-[#e11d48] inline-block"></span> On Hold</span>
+            <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-[#FBC738] border border-amber-400 inline-block"></span> Anago Master</span>
+            <span class="text-slate-500 pl-1 border-l border-slate-300">Showing <strong id="mapFilteredCount" class="text-[#0D2561]">0</strong> pins</span>
+          </div>
         </div>
 
         <div id="activeClientSiteBanner" class="hidden p-3 rounded-xl bg-rose-50 border border-rose-200 flex flex-wrap items-center justify-between gap-2 text-xs">
@@ -819,7 +836,7 @@
         <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-slate-200 pb-4">
           <div>
             <h2 class="font-display font-extrabold text-xl text-[#0D2561]">Vendor Partner & Lead Directory</h2>
-            <p class="text-xs text-slate-500 mt-0.5">Filter by Active, Available, or Leads, Accelerated Payment Plan (APP), 14 core facility services, US States & Canadian Provinces, city, or keyword. Click <strong>Vendor Card</strong> on any partner to view their compiled profile.</p>
+            <p class="text-xs text-slate-500 mt-0.5">Filter by Active, Available, or Leads, Accelerated Payment Plan (APP), Network (Agile Network vs. Anago Master), 14 core facility services, US States & Canadian Provinces, city, or keyword. Click <strong>Vendor Card</strong> on any partner to view their compiled profile.</p>
           </div>
           <div class="flex flex-wrap items-center gap-2">
             <div class="bg-[#EBF1F8] p-1 rounded-lg border border-slate-200 flex items-center gap-1">
@@ -839,7 +856,7 @@
           </div>
         </div>
 
-        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3 bg-[#F4F7FB] p-4 rounded-xl border border-slate-200">
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-7 gap-3 bg-[#F4F7FB] p-4 rounded-xl border border-slate-200">
           <div>
             <label class="block text-[11px] font-bold text-[#0D2561] mb-1">Keyword / Contact</label>
             <input type="text" id="filterSearch" oninput="applyDirectoryFilters()" placeholder="Company, CEO, email..." class="w-full px-3 py-2 text-xs bg-white border border-slate-300 rounded-lg focus:ring-2 focus:ring-[#0095D9] outline-none" />
@@ -879,6 +896,14 @@
               <option value="ALL">All APP Statuses</option>
               <option value="ON_APP">On APP (Accelerated Payment)</option>
               <option value="NOT_ON_APP">Not on APP</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-[11px] font-bold text-[#0D2561] mb-1">Network</label>
+            <select id="filterNetwork" onchange="applyDirectoryFilters()" class="w-full px-3 py-2 text-xs bg-white border border-slate-300 rounded-lg focus:ring-2 focus:ring-[#0095D9] outline-none">
+              <option value="ALL">All Networks</option>
+              <option value="AGILE">Agile Network</option>
+              <option value="ANAGO">Anago Master</option>
             </select>
           </div>
         </div>
@@ -994,12 +1019,12 @@
           <span class="px-2.5 py-1 rounded-lg bg-[#0D2561] text-[#FBC738] text-[11px] font-extrabold shrink-0">Verified Identity</span>
         </div>
 
-        <div class="grid grid-cols-1 sm:grid-cols-12 gap-4">
-          <div class="sm:col-span-5">
+        <div class="grid grid-cols-1 sm:grid-cols-12 gap-3">
+          <div class="sm:col-span-4">
             <label class="block text-xs font-bold text-[#0D2561] mb-1">Company Name *</label>
             <input type="text" id="formCompany" required placeholder="e.g. Gulf Coast Total Facility Services" class="w-full px-3 py-2 text-xs border border-slate-300 rounded-xl focus:ring-2 focus:ring-[#0095D9] outline-none" />
           </div>
-          <div class="sm:col-span-4">
+          <div class="sm:col-span-3">
             <label class="block text-xs font-bold text-[#0D2561] mb-1">Partner Status *</label>
             <select id="formStatus" class="w-full px-3 py-2 text-xs font-bold border border-slate-300 rounded-xl focus:ring-2 focus:ring-[#0095D9] outline-none">
               <option value="Active">Active Partner (Active Contract & Site)</option>
@@ -1007,11 +1032,18 @@
               <option value="Lead">Lead / In Vetting</option>
             </select>
           </div>
-          <div id="formOnAppWrapper" class="sm:col-span-3 transition-all">
-            <label class="block text-xs font-bold text-[#0D2561] mb-1" title="Accelerated Payment Plan">Accelerated Payment (APP)</label>
+          <div id="formOnAppWrapper" class="sm:col-span-2 transition-all">
+            <label class="block text-xs font-bold text-[#0D2561] mb-1" title="Accelerated Payment Plan">APP Status</label>
             <select id="formOnApp" class="w-full px-3 py-2 text-xs font-bold border border-slate-300 rounded-xl focus:ring-2 focus:ring-[#0095D9] outline-none">
-              <option value="false">Not on APP</option>
-              <option value="true">On APP (Accelerated Payment Plan)</option>
+              <option value="true">On APP</option>
+              <option value="false" selected>Not on APP</option>
+            </select>
+          </div>
+          <div class="sm:col-span-3">
+            <label class="block text-xs font-bold text-[#0D2561] mb-1">Network *</label>
+            <select id="formNetwork" class="w-full px-3 py-2 text-xs font-bold border border-slate-300 rounded-xl focus:ring-2 focus:ring-[#0095D9] outline-none">
+              <option value="AGILE">Agile Network</option>
+              <option value="ANAGO">Anago Master</option>
             </select>
           </div>
         </div>
@@ -1186,12 +1218,17 @@
   <!-- ===================================================================== -->
   <div id="commentThreadModal" class="hidden fixed inset-0 z-50 bg-[#081842]/70 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
     <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-xl w-full overflow-hidden my-auto">
-      <div class="bg-[#0D2561] text-white px-5 py-3.5 flex items-center justify-between">
-        <div>
-          <h3 id="commentModalCompany" class="font-display font-extrabold text-base">Team Comments & Compliance</h3>
-          <p id="commentModalAuditMeta" class="text-[11px] text-slate-300"></p>
+      <div class="bg-[#0D2561] text-white px-5 py-3.5 flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <button type="button" id="commentModalBackToCardBtn" onclick="returnToVendorCardFromComments()" class="hidden px-2.5 py-1.5 rounded-lg bg-white/15 hover:bg-white/25 text-[#FBC738] text-xs font-extrabold flex items-center gap-1.5 shrink-0 transition" title="Return to Vendor Card">
+            <i class="fa-solid fa-arrow-left"></i> Back
+          </button>
+          <div class="min-w-0">
+            <h3 id="commentModalCompany" class="font-display font-extrabold text-base truncate">Team Comments & Compliance</h3>
+            <p id="commentModalAuditMeta" class="text-[11px] text-slate-300 truncate"></p>
+          </div>
         </div>
-        <button type="button" onclick="closeCommentThreadModal()" class="text-white/80 hover:text-white"><i class="fa-solid fa-xmark"></i></button>
+        <button type="button" onclick="closeCommentThreadModal()" class="text-white/80 hover:text-white shrink-0"><i class="fa-solid fa-xmark"></i></button>
       </div>
       <div class="p-5 space-y-4">
         <div class="p-3.5 rounded-xl bg-[#F4F7FB] border border-slate-200 space-y-2">
@@ -1297,14 +1334,14 @@
   <!-- ===================================================================== -->
   <div id="vendorProfileDetailModal" class="hidden fixed inset-0 z-50 bg-[#081842]/75 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
     <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-3xl w-full overflow-hidden flex flex-col max-h-[92vh]">
-      <div class="bg-gradient-to-r from-[#081842] via-[#0D2561] to-[#13327A] px-6 py-5 text-white flex items-start justify-between gap-4 border-b border-[#0095D9]/30">
+      <div id="vProfileHeader" class="bg-gradient-to-r from-[#081842] via-[#0D2561] to-[#13327A] px-6 py-5 text-white flex items-start justify-between gap-4 border-b border-[#0095D9]/30">
         <div class="flex items-start gap-3.5 min-w-0">
-          <div class="w-12 h-12 rounded-2xl bg-[#0095D9]/20 border border-[#0095D9]/50 flex items-center justify-center text-[#FBC738] text-xl shrink-0 mt-0.5">
+          <div id="vProfileIconBox" class="w-12 h-12 rounded-2xl bg-[#0095D9]/20 border border-[#0095D9]/50 flex items-center justify-center text-[#FBC738] text-xl shrink-0 mt-0.5">
             <i class="fa-solid fa-id-card"></i>
           </div>
           <div class="min-w-0">
             <div class="flex items-center gap-2">
-              <span class="text-[10px] font-extrabold uppercase tracking-widest text-[#7dd3fc]">Compiled Vendor Card</span>
+              <span id="vProfileCardLabel" class="text-[10px] font-extrabold uppercase tracking-widest text-[#7dd3fc]">Compiled Vendor Card</span>
               <span id="vProfileHqSub" class="text-[11px] text-slate-300 truncate"></span>
             </div>
             <h3 id="vProfileCompany" class="font-display font-extrabold text-xl text-white leading-tight mt-0.5 truncate">Vendor Card</h3>
@@ -1315,7 +1352,7 @@
           <button type="button" id="vProfileCopyAllBtn" class="px-3 py-1.5 rounded-xl bg-[#FBC738] hover:bg-[#facc15] text-[#0D2561] text-xs font-extrabold shadow transition flex items-center gap-1.5">
             <i class="fa-regular fa-copy"></i> Copy Vendor Card
           </button>
-          <button type="button" onclick="closeVendorProfileDetailModal()" class="w-8 h-8 rounded-lg bg-white/10 hover:bg-white/20 text-white flex items-center justify-center">
+          <button type="button" id="vProfileCloseXBtn" onclick="closeVendorProfileDetailModal()" class="w-8 h-8 rounded-lg bg-white/10 hover:bg-white/20 text-white flex items-center justify-center">
             <i class="fa-solid fa-xmark"></i>
           </button>
         </div>
@@ -1333,7 +1370,7 @@
       <div class="bg-[#0D2561] px-5 py-4 text-white flex items-center justify-between">
         <div class="flex items-center gap-2.5">
           <div class="w-9 h-9 rounded-xl bg-emerald-500/20 border border-emerald-400/50 flex items-center justify-center text-emerald-300">
-            <i class="fa-solid fa-cloud-check"></i>
+            <i class="fa-solid fa-cloud"></i>
           </div>
           <div>
             <h3 class="font-display font-extrabold text-base">Firebase Live Cloud Sync</h3>
@@ -1345,7 +1382,7 @@
       <div class="p-5 space-y-4 text-xs">
         <div class="p-4 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-950 space-y-1.5">
           <div class="font-extrabold flex items-center gap-1.5">
-            <i class="fa-solid fa-circle-check text-emerald-600"></i> Connected to vendor-partner-52005
+            <i class="fa-solid fa-circle-check text-emerald-600"></i> Connected to Jowie Corrado's Agile Database
           </div>
           <p class="text-[11px] text-emerald-800">
             All vendor additions, edits, comments, APP statuses, VRs, and archive logs are automatically synchronized across all authorized team sessions in real time.
@@ -1404,7 +1441,7 @@
           </div>
           <form onsubmit="addAuthorizedUserFromAdmin(event)" class="space-y-3">
             <div class="grid grid-cols-1 sm:grid-cols-12 gap-2.5">
-              <input type="email" id="adminNewUserEmail" required placeholder="teammate@gmail.com *" class="sm:col-span-5 px-3 py-2 text-xs bg-white border border-slate-300 rounded-xl focus:ring-2 focus:ring-[#0095D9] outline-none" />
+              <input type="email" id="adminNewUserEmail" required placeholder="teammate@agilefacilitysolutions.com *" class="sm:col-span-5 px-3 py-2 text-xs bg-white border border-slate-300 rounded-xl focus:ring-2 focus:ring-[#0095D9] outline-none" />
               <input type="text" id="adminNewUserName" required placeholder="Full Name (e.g. Peter Vance) *" class="sm:col-span-4 px-3 py-2 text-xs bg-white border border-slate-300 rounded-xl focus:ring-2 focus:ring-[#0095D9] outline-none" />
               <select id="adminNewUserRole" onchange="toggleNewUserPagePermissionsBox()" class="sm:col-span-3 px-2.5 py-2 text-xs font-bold bg-white border border-slate-300 rounded-xl focus:ring-2 focus:ring-[#0095D9] outline-none">
                 <option value="member">Team Member</option>
@@ -2067,7 +2104,7 @@
       "halifax": { lat: 44.6488, lng: -63.5752, state: "NS", city: "Halifax" }
     };
 
-    const EMBEDDED_INITIAL_BACKUP = {"vendors": [{"company": "A Touch Of Clean", "coverageCities": ["Germantown, MD"], "street": "12410 Milestone Center Dr Ste 600", "lat": 39.200711, "createdBy": "Jowie Corrado", "updatedAt": "Nov 19, 2026", "repName": "Monty D'souza", "createdAt": "Nov 19, 2026", "updatedBy": "Jowie Corrado", "status": "Active", "onApp": true, "services": ["Janitorial, Housekeeping and Custodial"], "notes": "", "email": "monty@atoc.pro", "hqCity": "Germantown", "hqState": "MD", "coverageStates": ["MD"], "id": "v-1795020737707", "phone": "(240) 885-7670", "comments": [], "statewide": false, "position": "President", "lng": -77.262967}, {"company": "All Star Facility Services Inc", "coverageCities": ["Manchester, NH", "Nashua, NH", "Boston, MA", "Portland, ME"], "street": "1 Branch Rd", "lat": 42.990863, "createdBy": "Jowie Corrado", "updatedAt": "Nov 19, 2026", "repName": "Jessica Cunha", "createdAt": "Nov 19, 2026", "updatedBy": "Jowie Corrado", "status": "Available", "onApp": true, "services": ["Janitorial, Housekeeping and Custodial"], "notes": "", "email": "allstarfacilityservices@gmail.com", "hqCity": "Raymond", "hqState": "NH", "coverageStates": ["NH", "MA", "ME"], "id": "v-1795021278024", "phone": "(603) 294-8799", "comments": [], "statewide": false, "position": "Business Owner", "lng": -71.195365}, {"company": "Bright Corners", "coverageCities": [], "street": "2501 SW 57th Ave", "lat": 29.163848, "createdBy": "Jowie Corrado", "updatedAt": "Nov 24, 2026", "repName": "Regina Jaramillo", "createdAt": "Nov 24, 2026", "updatedBy": "Jowie Corrado", "status": "Available", "onApp": true, "services": ["Janitorial, Housekeeping and Custodial"], "notes": "", "email": "regina@brightcornerscleaningservice.com", "hqCity": "Ocala", "hqState": "FL", "coverageStates": ["FL"], "statewideStates": ["FL"], "id": "v-1795514279057", "phone": "(352) 587-1198", "comments": [], "statewide": true, "position": "Business Owner", "lng": -82.211796}], "deletedVendors": []};
+    const EMBEDDED_INITIAL_BACKUP = {"vendors": [{"company": "A Touch Of Clean", "coverageCities": ["Germantown, MD"], "street": "12410 Milestone Center Dr Ste 600", "lat": 39.200711, "createdBy": "Jowie Corrado", "updatedAt": "Nov 19, 2026", "repName": "Monty D'souza", "createdAt": "Nov 19, 2026", "updatedBy": "Jowie Corrado", "status": "Active", "network": "AGILE", "onApp": true, "services": ["Janitorial, Housekeeping and Custodial"], "notes": "", "email": "monty@atoc.pro", "hqCity": "Germantown", "hqState": "MD", "coverageStates": ["MD"], "id": "v-1795020737707", "phone": "(240) 885-7670", "comments": [], "statewide": false, "position": "President", "lng": -77.262967}, {"company": "All Star Facility Services Inc", "coverageCities": ["Manchester, NH", "Nashua, NH", "Boston, MA", "Portland, ME"], "street": "1 Branch Rd", "lat": 42.990863, "createdBy": "Jowie Corrado", "updatedAt": "Nov 19, 2026", "repName": "Jessica Cunha", "createdAt": "Nov 19, 2026", "updatedBy": "Jowie Corrado", "status": "Available", "network": "AGILE", "onApp": true, "services": ["Janitorial, Housekeeping and Custodial"], "notes": "", "email": "allstarfacilityservices@gmail.com", "hqCity": "Raymond", "hqState": "NH", "coverageStates": ["NH", "MA", "ME"], "id": "v-1795021278024", "phone": "(603) 294-8799", "comments": [], "statewide": false, "position": "Business Owner", "lng": -71.195365}, {"company": "Bright Corners", "coverageCities": [], "street": "2501 SW 57th Ave", "lat": 29.163848, "createdBy": "Jowie Corrado", "updatedAt": "Nov 24, 2026", "repName": "Regina Jaramillo", "createdAt": "Nov 24, 2026", "updatedBy": "Jowie Corrado", "status": "Available", "network": "AGILE", "onApp": true, "services": ["Janitorial, Housekeeping and Custodial"], "notes": "", "email": "regina@brightcornerscleaningservice.com", "hqCity": "Ocala", "hqState": "FL", "coverageStates": ["FL"], "statewideStates": ["FL"], "id": "v-1795514279057", "phone": "(352) 587-1198", "comments": [], "statewide": true, "position": "Business Owner", "lng": -82.211796}], "deletedVendors": []};
 
     const STORAGE_KEY = "agile_facility_vendors_jowie_v7";
     const VR_STORAGE_KEY = "agile_facility_vendor_requests_v7";
@@ -2094,6 +2131,7 @@
     let currentMatrixFilter = "ALL";
     let selectedMatrixStateCode = null;
     let activeRegionFilter = null;
+    let returnToProfileVendorId = null;
     let mapInstance = null;
     let baseTileLayer = null;
     let currentMapTheme = "esri";
@@ -2124,10 +2162,19 @@
       return getVendorStatewideStates(v).includes(stCode.toUpperCase());
     }
 
+    function isAnagoMaster(v) {
+      if (!v) return false;
+      if (v.network === "ANAGO" || v.isAnagoMaster === true) return true;
+      return String(v.company || "").toLowerCase().includes("anago");
+    }
+
     function normalizeVendorRecord(v) {
       const swStates = getVendorStatewideStates(v);
+      const isAnago = isAnagoMaster(v);
       return {
         ...v,
+        network: isAnago ? "ANAGO" : "AGILE",
+        isAnagoMaster: isAnago,
         onApp: Boolean(v.onApp),
         status: v.status === "Active" ? "Active" : (v.status === "Available" ? "Available" : "Lead"),
         statewideStates: swStates,
@@ -3138,6 +3185,7 @@
             ${matching.map(v => {
               const readyInfo = getVendorDispatchReadiness(v);
               const isSwHere = isVendorStatewideForState(v, stObj.code);
+              const isAnago = isAnagoMaster(v);
               return `
                 <div class="p-3 rounded-xl bg-white border border-slate-200 flex items-start justify-between gap-2">
                   <div class="min-w-0">
@@ -3145,6 +3193,7 @@
                       <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${v.status === "Active" ? "bg-[#0095D9]/15 text-[#0D2561]" : (v.status === "Available" ? "bg-teal-100 text-teal-800" : "bg-[#FBC738]/30 text-[#0D2561]")}">
                         ${v.status}${isSwHere ? ` • ${scopeWord}` : ""}
                       </span>
+                      ${isAnago ? `<span class="px-1.5 py-0.5 rounded bg-[#FBC738] text-[#0D2561] border border-amber-400 text-[10px] font-extrabold">Anago Master</span>` : ""}
                       ${v.onApp ? `<span class="px-1.5 py-0.5 rounded bg-indigo-100 text-indigo-900 text-[10px] font-bold">On APP</span>` : ""}
                       <span class="px-1.5 py-0.5 rounded text-[10px] font-bold ${readyInfo.isReady ? "bg-emerald-100 text-emerald-800" : "bg-rose-100 text-rose-800"}">
                         ${readyInfo.isReady ? "Ready to Assign" : "On Hold"}
@@ -4095,11 +4144,15 @@
     }
 
     function getFilteredMapVendors() {
+      const network = document.getElementById("mapFilterNetwork")?.value || "ALL";
       const service = document.getElementById("mapFilterService")?.value || "ALL";
       const state = document.getElementById("mapFilterState")?.value || "ALL";
       const status = document.getElementById("mapFilterStatus")?.value || "ALL";
 
       return vendors.filter(v => {
+        const isAnago = isAnagoMaster(v);
+        if (network === "ANAGO" && !isAnago) return false;
+        if (network === "AGILE" && isAnago) return false;
         if (status !== "ALL" && v.status !== status) return false;
         if (service !== "ALL" && !(v.services || []).includes(service)) return false;
         if (state !== "ALL") {
@@ -4196,6 +4249,22 @@
       };
     }
 
+    function getProximityPriorityRank(item) {
+      const isAnago = isAnagoMaster(item);
+      const cov = item.coverageEval;
+      const driveMins = item.distInfo ? item.distInfo.totalMinutes : 999999;
+
+      if (!isAnago) {
+        if (cov.isStatewide) return 1;        // 1. Statewide coverage vendors (Agile Network)
+        if (cov.cityCovered) return 2;        // 2. Searched City & State recorded on Vendor Card
+        if (cov.coversState) return 3;        // 3. Same state, covering other nearby cities
+        if (driveMins <= 90) return 4;        // 4. Within 1 to 1.5 hours drive (<= 90 mins)
+        return 6;                             // 6. Out-of-area Agile vendors
+      } else {
+        return 5;                             // 5. Anago Masters
+      }
+    }
+
     function refreshMapAndRankings() {
       if (!mapInstance) return;
 
@@ -4212,13 +4281,17 @@
           const coverageEval = evaluateVendorSiteCoverage(v, currentClientSite);
           return { ...v, distInfo, coverageEval };
         }).sort((a, b) => {
-          if (a.coverageEval.cityCovered !== b.coverageEval.cityCovered) return a.coverageEval.cityCovered ? -1 : 1;
-          if (a.coverageEval.coversState !== b.coverageEval.coversState) return a.coverageEval.coversState ? -1 : 1;
+          const rankA = getProximityPriorityRank(a);
+          const rankB = getProximityPriorityRank(b);
+          if (rankA !== rankB) return rankA - rankB;
+          if (rankA === 5 && a.coverageEval.coversState !== b.coverageEval.coversState) {
+            return a.coverageEval.coversState ? -1 : 1;
+          }
           return a.distInfo.drivingMiles - b.distInfo.drivingMiles;
         });
 
         document.getElementById("mapSidebarTitle").textContent = "Nearest Vendors by Coverage & Driving Time";
-        document.getElementById("mapSidebarSubtitle").textContent = `Prioritized by state/province coverage & closest HQ to ${currentClientSite.label}`;
+        document.getElementById("mapSidebarSubtitle").textContent = `Prioritized: Statewide → City Match → Same State → ≤1.5 Hr Drive → Anago Masters`;
       } else {
         filtered = filtered.map(v => ({ ...v, coverageEval: evaluateVendorSiteCoverage(v, null) }));
         document.getElementById("mapSidebarTitle").textContent = "Vendor Locations & Territory Coverage";
@@ -4226,11 +4299,12 @@
       }
 
       filtered.forEach((v, idx) => {
+        const isAnago = isAnagoMaster(v);
         const isActive = v.status === "Active";
         const isAvailable = v.status === "Available";
         const readiness = getVendorDispatchReadiness(v);
-        const pinColor = !readiness.isReady ? "#e11d48" : (isActive ? "#0095D9" : (isAvailable ? "#0d9488" : "#FBC738"));
-        const textColor = !readiness.isReady || isActive || isAvailable ? "#ffffff" : "#0D2561";
+        const pinColor = isAnago ? "#FBC738" : (!readiness.isReady ? "#e11d48" : (isAvailable ? "#0095D9" : (isActive ? "#16a34a" : "#0d9488")));
+        const textColor = isAnago ? "#0D2561" : "#ffffff";
 
         const iconHtml = `
           <div class="custom-pin" style="background-color: ${pinColor}; color: ${textColor}; width: 32px; height: 32px; font-size: 12px;">
@@ -4247,8 +4321,8 @@
 
         const popupHtml = `
           <div style="min-width:225px; font-family:Inter,sans-serif;">
-            <span style="font-size:10px; font-weight:800; text-transform:uppercase; color:${isActive ? "#0095D9" : (isAvailable ? "#0d9488" : "#b45309")};">
-              ${v.status}${v.onApp ? " • ON APP" : ""}
+            <span style="font-size:10px; font-weight:800; text-transform:uppercase; color:${isAnago ? "#92400e" : (!readiness.isReady ? "#e11d48" : (isAvailable ? "#0095D9" : "#16a34a"))};">
+              ${isAnago ? "ANAGO MASTER • " : ""}${v.status}${v.onApp ? " • ON APP" : ""}
             </span>
             <h4 style="font-weight:800; font-size:14px; margin:2px 0; color:#0D2561;">${escapeHtml(v.company)}</h4>
             <p style="font-size:11px; color:#0D2561; font-weight:700; margin:2px 0;">${escapeHtml(v.coverageEval.bannerHeadline)}</p>
@@ -4287,6 +4361,7 @@
       }
 
       list.forEach((v, idx) => {
+        const isAnago = isAnagoMaster(v);
         const isActive = v.status === "Active";
         const isAvailable = v.status === "Available";
         const badgeColor = isActive ? "bg-[#0095D9]/15 text-[#0D2561]" : (isAvailable ? "bg-teal-100 text-teal-800" : "bg-[#FBC738]/30 text-[#0D2561]");
@@ -4303,8 +4378,14 @@
           ? "bg-emerald-500/20 text-emerald-200 border-emerald-400/40"
           : (cov.bannerTone === "matched" ? "bg-amber-400/20 text-amber-200 border-amber-300/40" : "bg-white/80 text-slate-600 border-slate-300");
 
+        const outerCardBorderClass = isAnago
+          ? "border border-[#FBC738] bg-amber-50/20 shadow-sm"
+          : (cov.coversState
+              ? "border border-[#0095D9] bg-white shadow-sm"
+              : (readiness.isReady ? "border border-slate-200 bg-[#F4F7FB]" : "border border-rose-300 bg-rose-50/30"));
+
         const card = document.createElement("div");
-        card.className = `p-3.5 rounded-xl border ${cov.coversState ? "border-[#0095D9] bg-white shadow-sm" : (readiness.isReady ? "border-slate-200 bg-[#F4F7FB]" : "border-rose-300 bg-rose-50/30")} hover:bg-white transition space-y-2.5`;
+        card.className = `p-3.5 rounded-xl ${outerCardBorderClass} hover:bg-white transition space-y-2.5`;
 
         card.innerHTML = `
           <div class="p-2.5 rounded-xl border ${bannerStyles} space-y-1">
@@ -4323,6 +4404,7 @@
           <div class="flex items-start justify-between gap-2">
             <div>
               <div class="flex flex-wrap items-center gap-1.5">
+                ${isAnago ? `<span class="px-2 py-0.5 rounded-full bg-[#FBC738] text-[#0D2561] border border-amber-400 text-[10px] font-extrabold">Anago Master</span>` : ""}
                 <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${badgeColor}">${v.status}</span>
                 ${v.onApp ? `<span class="px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-900 text-[10px] font-extrabold">⚡ On APP</span>` : ""}
                 ${readiness.isReady
@@ -4511,9 +4593,10 @@
       const swStates = getVendorStatewideStates(v);
       const allStates = Array.from(new Set([v.hqState, ...(v.coverageStates || [])])).filter(Boolean);
       const formattedStates = allStates.map(s => swStates.includes(s) ? `${s} (Statewide)` : s).join(", ");
+      const netLabel = isAnagoMaster(v) ? "Anago Master" : "Agile Network";
 
       let summary = `AGILE FACILITY SOLUTIONS - VENDOR CARD\n` +
-        `Company: ${v.company} (${v.status} | ${v.onApp ? "On APP" : "Not on APP"})\n` +
+        `Company: ${v.company} (${netLabel} | ${v.status} | ${v.onApp ? "On APP" : "Not on APP"})\n` +
         `Work Order Status: ${readiness.label} (${readiness.reason})\n` +
         `Contact: ${v.repName} (${v.position})\n` +
         `Phone: ${v.phone} | Email: ${v.email}\n` +
@@ -4560,10 +4643,11 @@
         showToast("No vendors to export.", "warning");
         return;
       }
-      const headers = ["Status", "On APP", "Work Order Status", "Company Name", "Representative", "Position", "Email", "Phone", "HQ City", "HQ State/Province", "Coverage States/Provinces", "Statewide/Province-Wide", "Coverage Cities", "Service Capabilities", "Notes", "Created By", "Created At", "Updated By", "Updated At"];
+      const headers = ["Network", "Status", "On APP", "Work Order Status", "Company Name", "Representative", "Position", "Email", "Phone", "HQ City", "HQ State/Province", "Coverage States/Provinces", "Statewide/Province-Wide", "Coverage Cities", "Service Capabilities", "Notes", "Created By", "Created At", "Updated By", "Updated At"];
       const rows = list.map(v => {
         const ready = getVendorDispatchReadiness(v);
         return [
+          isAnagoMaster(v) ? "Anago Master" : "Agile Network",
           v.status,
           v.onApp ? "Yes (On APP)" : "No",
           `${ready.label}: ${ready.reason}`,
@@ -4829,8 +4913,12 @@
       const state = document.getElementById("filterState")?.value || "ALL";
       const city = (document.getElementById("filterCity")?.value || "").trim().toLowerCase();
       const appFilter = document.getElementById("filterAppStatus")?.value || "ALL";
+      const netFilter = document.getElementById("filterNetwork")?.value || "ALL";
 
       return vendors.filter(v => {
+        const isAnago = isAnagoMaster(v);
+        if (netFilter === "ANAGO" && !isAnago) return false;
+        if (netFilter === "AGILE" && isAnago) return false;
         if (status !== "ALL" && v.status !== status) return false;
         if (appFilter === "ON_APP" && !v.onApp) return false;
         if (appFilter === "NOT_ON_APP" && Boolean(v.onApp)) return false;
@@ -4892,6 +4980,7 @@
       if (!container) return;
       container.innerHTML = "";
       list.forEach(v => {
+        const isAnago = isAnagoMaster(v);
         const isLead = v.status === "Lead";
         const isAvailable = v.status === "Available";
         const badgeColor = isLead ? "bg-[#FBC738]/30 text-[#0D2561]" : (isAvailable ? "bg-teal-100 text-teal-800" : "bg-[#0095D9]/15 text-[#0D2561]");
@@ -4912,6 +5001,7 @@
           <div class="space-y-3">
             <div class="flex items-start justify-between gap-2">
               <div class="flex flex-wrap items-center gap-1.5">
+                ${isAnago ? `<span class="px-2.5 py-0.5 rounded-full bg-[#FBC738] text-[#0D2561] border border-amber-400 text-[11px] font-extrabold whitespace-nowrap">Anago</span>` : ""}
                 <span class="px-2.5 py-0.5 rounded-full text-[11px] font-extrabold whitespace-nowrap ${badgeColor}">${v.status}</span>
                 <button type="button" onclick="openVendorModal('${v.id}', true)" title="Click to edit APP status" class="px-2 py-0.5 rounded-full text-[10px] font-extrabold border whitespace-nowrap transition ${isOnApp ? "bg-indigo-100 text-indigo-900 border-indigo-300" : "bg-slate-100 text-slate-500 border-slate-200 hover:border-indigo-300"}">
                   ${isOnApp ? "⚡ On APP" : "Not on APP"}
@@ -4972,7 +5062,7 @@
       activeRegionFilter = null;
       document.getElementById("filterStateActiveBanner")?.classList.add("hidden");
       ["filterSearch", "filterCity"].forEach(id => { const el = document.getElementById(id); if (el) el.value = ""; });
-      ["filterService", "filterState", "filterStatus", "filterAppStatus"].forEach(id => { const el = document.getElementById(id); if (el) el.value = "ALL"; });
+      ["filterService", "filterState", "filterStatus", "filterAppStatus", "filterNetwork"].forEach(id => { const el = document.getElementById(id); if (el) el.value = "ALL"; });
       if (shouldRender) applyDirectoryFilters();
     }
 
@@ -4981,6 +5071,7 @@
       if (!tbody) return;
       tbody.innerHTML = "";
       list.forEach(v => {
+        const isAnago = isAnagoMaster(v);
         const allStates = Array.from(new Set([v.hqState, ...(v.coverageStates || [])])).filter(Boolean);
         const swStates = getVendorStatewideStates(v);
         const tr = document.createElement("tr");
@@ -4988,6 +5079,7 @@
         tr.innerHTML = `
           <td class="py-3 px-4 font-bold text-[#0D2561]">
             ${escapeHtml(v.company)} <span class="ml-1 px-2 py-0.5 rounded-full text-[10px] bg-slate-100">${v.status}</span>
+            ${isAnago ? `<span class="ml-1 px-2 py-0.5 rounded-full text-[10px] bg-[#FBC738] text-[#0D2561] border border-amber-400 font-extrabold">Anago Master</span>` : ""}
             <div class="text-[10px] font-normal text-slate-500 mt-0.5">Added by <strong>${escapeHtml(v.createdBy || "Jowie Corrado")}</strong> • Edited by <strong>${escapeHtml(v.updatedBy || v.createdBy || "Jowie Corrado")}</strong></div>
           </td>
           <td class="py-3 px-4">${escapeHtml(v.repName)} (${escapeHtml(v.phone)})</td>
@@ -5187,6 +5279,7 @@
         document.getElementById("formCompany").value = v.company || "";
         document.getElementById("formStatus").value = v.status || "Active";
         document.getElementById("formOnApp").value = v.onApp ? "true" : "false";
+        document.getElementById("formNetwork").value = isAnagoMaster(v) ? "ANAGO" : "AGILE";
         document.getElementById("formDispatchStatus").value = v.dispatchStatus || "auto";
         document.getElementById("formDispatchReason").value = v.dispatchReason || "";
         document.getElementById("formRepName").value = v.repName || "";
@@ -5223,6 +5316,7 @@
         document.getElementById("modalTitle").textContent = "Add New Vendor Partner / Lead";
         document.getElementById("modalAuditSummary").textContent = "New record";
         document.getElementById("vendorId").value = "";
+        document.getElementById("formNetwork").value = "AGILE";
         document.getElementById("formHqState").value = "FL";
         modalTempStates = [];
       }
@@ -5259,6 +5353,8 @@
       const hqState = document.getElementById("formHqState").value;
       const street = document.getElementById("formStreet").value.trim();
       const newOnApp = document.getElementById("formOnApp").value === "true";
+      const networkVal = document.getElementById("formNetwork")?.value || "AGILE";
+      const isAnago = networkVal === "ANAGO";
 
       if (existingV && Boolean(existingV.onApp) !== newOnApp) {
         modalTempComments.push({
@@ -5282,6 +5378,8 @@
         id: existingId || `v-${Date.now()}`,
         company: document.getElementById("formCompany").value.trim(),
         status: document.getElementById("formStatus").value,
+        network: isAnago ? "ANAGO" : "AGILE",
+        isAnagoMaster: isAnago,
         onApp: newOnApp,
         dispatchStatus: document.getElementById("formDispatchStatus").value,
         dispatchReason: document.getElementById("formDispatchReason").value.trim(),
@@ -5321,9 +5419,13 @@
       renderAllViews();
     }
 
-    function openCommentThreadModal(vendorId) {
+    function openCommentThreadModal(vendorId, fromProfileModal = false) {
       const v = vendors.find(item => item.id === vendorId);
       if (!v) return;
+      returnToProfileVendorId = fromProfileModal ? vendorId : null;
+      const backBtn = document.getElementById("commentModalBackToCardBtn");
+      if (backBtn) backBtn.classList.toggle("hidden", !fromProfileModal);
+
       document.getElementById("commentThreadVendorId").value = v.id;
       document.getElementById("commentModalCompany").textContent = `${v.company} — Comments & Compliance`;
       document.getElementById("commentModalAuditMeta").textContent = `HQ: ${v.hqCity}, ${v.hqState} • Status: ${v.status}`;
@@ -5332,7 +5434,17 @@
       document.getElementById("commentThreadModal").classList.remove("hidden");
     }
 
+    function returnToVendorCardFromComments() {
+      const targetId = returnToProfileVendorId;
+      closeCommentThreadModal();
+      if (targetId) {
+        openVendorProfileDetailModal(targetId);
+      }
+    }
+
     function closeCommentThreadModal() {
+      returnToProfileVendorId = null;
+      document.getElementById("commentModalBackToCardBtn")?.classList.add("hidden");
       document.getElementById("commentThreadModal")?.classList.add("hidden");
     }
 
@@ -5411,6 +5523,7 @@
     function openVendorProfileDetailModal(vendorId) {
       const v = vendors.find(item => item.id === vendorId);
       if (!v) return;
+      const isAnago = isAnagoMaster(v);
       const readiness = getVendorDispatchReadiness(v);
       const isOnApp = Boolean(v.onApp);
       const allStates = Array.from(new Set([v.hqState, ...(v.coverageStates || [])])).filter(Boolean);
@@ -5421,16 +5534,59 @@
       const updatedByLabel = v.updatedBy || createdByLabel;
       const updatedAtLabel = v.updatedAt || createdAtLabel;
 
-      document.getElementById("vProfileCompany").textContent = v.company;
-      document.getElementById("vProfileHqSub").textContent = `• HQ: ${v.hqCity}, ${v.hqState}`;
-      document.getElementById("vProfileBadges").innerHTML = `
-        <span class="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold bg-[#FBC738] text-[#0D2561]">${statusLabel}</span>
-        <span class="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold ${isOnApp ? "bg-indigo-500 text-white" : "bg-white/15 text-slate-200"}">${isOnApp ? "⚡ On APP" : "Not on APP"}</span>
-        <span class="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold ${readiness.isReady ? "bg-emerald-500 text-white" : "bg-rose-500 text-white"}">${readiness.label}</span>
-      `;
-
+      const headerEl = document.getElementById("vProfileHeader");
+      const iconBoxEl = document.getElementById("vProfileIconBox");
+      const cardLabelEl = document.getElementById("vProfileCardLabel");
+      const hqSubEl = document.getElementById("vProfileHqSub");
+      const companyEl = document.getElementById("vProfileCompany");
       const copyBtn = document.getElementById("vProfileCopyAllBtn");
-      if (copyBtn) copyBtn.onclick = () => copyDispatchSummary(v.id);
+      const closeXBtn = document.getElementById("vProfileCloseXBtn");
+
+      if (headerEl) {
+        headerEl.className = isAnago
+          ? "bg-gradient-to-r from-[#F59E0B] via-[#FBC738] to-[#FDE047] px-6 py-5 text-[#0D2561] flex items-start justify-between gap-4 border-b border-amber-400"
+          : "bg-gradient-to-r from-[#081842] via-[#0D2561] to-[#13327A] px-6 py-5 text-white flex items-start justify-between gap-4 border-b border-[#0095D9]/30";
+      }
+      if (iconBoxEl) {
+        iconBoxEl.className = isAnago
+          ? "w-12 h-12 rounded-2xl bg-[#0D2561]/15 border border-[#0D2561]/30 flex items-center justify-center text-[#0D2561] text-xl shrink-0 mt-0.5"
+          : "w-12 h-12 rounded-2xl bg-[#0095D9]/20 border border-[#0095D9]/50 flex items-center justify-center text-[#FBC738] text-xl shrink-0 mt-0.5";
+      }
+      if (cardLabelEl) {
+        cardLabelEl.className = isAnago
+          ? "text-[10px] font-extrabold uppercase tracking-widest text-[#0D2561]/80"
+          : "text-[10px] font-extrabold uppercase tracking-widest text-[#7dd3fc]";
+      }
+      if (hqSubEl) {
+        hqSubEl.className = isAnago
+          ? "text-[11px] font-bold text-[#0D2561]/85 truncate"
+          : "text-[11px] text-slate-300 truncate";
+        hqSubEl.textContent = `• HQ: ${v.hqCity}, ${v.hqState}`;
+      }
+      if (companyEl) {
+        companyEl.className = isAnago
+          ? "font-display font-extrabold text-xl text-[#0D2561] leading-tight mt-0.5 truncate"
+          : "font-display font-extrabold text-xl text-white leading-tight mt-0.5 truncate";
+        companyEl.textContent = v.company;
+      }
+      if (copyBtn) {
+        copyBtn.className = isAnago
+          ? "px-3 py-1.5 rounded-xl bg-[#0D2561] hover:bg-[#13327A] text-[#FBC738] text-xs font-extrabold shadow transition flex items-center gap-1.5"
+          : "px-3 py-1.5 rounded-xl bg-[#FBC738] hover:bg-[#facc15] text-[#0D2561] text-xs font-extrabold shadow transition flex items-center gap-1.5";
+        copyBtn.onclick = () => copyDispatchSummary(v.id);
+      }
+      if (closeXBtn) {
+        closeXBtn.className = isAnago
+          ? "w-8 h-8 rounded-lg bg-[#0D2561]/15 hover:bg-[#0D2561]/25 text-[#0D2561] flex items-center justify-center"
+          : "w-8 h-8 rounded-lg bg-white/10 hover:bg-white/20 text-white flex items-center justify-center";
+      }
+
+      document.getElementById("vProfileBadges").innerHTML = `
+        ${isAnago ? `<span class="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold bg-[#0D2561] text-[#FBC738] border border-[#0D2561]">Anago Master</span>` : ""}
+        <span class="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold ${isAnago ? "bg-white/90 text-[#0D2561]" : "bg-[#FBC738] text-[#0D2561]"}">${statusLabel}</span>
+        <span class="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold ${isOnApp ? "bg-indigo-600 text-white" : (isAnago ? "bg-[#0D2561]/15 text-[#0D2561]" : "bg-white/15 text-slate-200")}">${isOnApp ? "⚡ On APP" : "Not on APP"}</span>
+        <span class="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold ${readiness.isReady ? "bg-emerald-600 text-white" : "bg-rose-600 text-white"}">${readiness.label}</span>
+      `;
 
       document.getElementById("vProfileBody").innerHTML = `
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
@@ -5457,13 +5613,13 @@
           </div>
         </div>
 
-        <div class="p-3.5 rounded-xl border ${readiness.isReady ? "bg-emerald-50 border-emerald-200 text-emerald-950" : "bg-rose-50 border-rose-200 text-rose-950"} flex flex-wrap items-center justify-between gap-2">
-          <div>
+        <div class="p-3.5 rounded-xl border ${readiness.isReady ? "bg-emerald-50 border-emerald-200 text-emerald-950" : "bg-rose-50 border-rose-200 text-rose-950"} flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div class="min-w-0 flex-1 leading-snug">
             <strong>${readiness.label}:</strong> ${escapeHtml(readiness.reason)}
           </div>
-          <div class="flex items-center gap-1.5">
-            <button type="button" onclick="closeVendorProfileDetailModal(); openVendorModal('${v.id}', true);" class="px-2.5 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-[11px] font-bold transition">${isOnApp ? "Edit / Remove APP" : "Set On APP"}</button>
-            <button type="button" onclick="closeVendorProfileDetailModal(); openCommentThreadModal('${v.id}');" class="px-2.5 py-1.5 rounded-lg bg-[#0D2561] hover:bg-[#0095D9] text-white text-[11px] font-bold transition">Update Compliance</button>
+          <div class="flex items-center gap-1.5 shrink-0">
+            <button type="button" onclick="closeVendorProfileDetailModal(); openVendorModal('${v.id}', true);" class="px-2.5 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-[11px] font-bold whitespace-nowrap transition">${isOnApp ? "Edit / Remove APP" : "Set On APP"}</button>
+            <button type="button" onclick="closeVendorProfileDetailModal(); openCommentThreadModal('${v.id}', true);" class="px-2.5 py-1.5 rounded-lg bg-[#0D2561] hover:bg-[#0095D9] text-white text-[11px] font-bold whitespace-nowrap transition">Update Compliance</button>
           </div>
         </div>
 
