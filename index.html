@@ -1252,6 +1252,40 @@
           </div>
         </div>
 
+        <!-- Work Order & Compliance Clearance -->
+        <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-bold text-[#0D2561] mb-1">
+              <i class="fa-solid fa-clipboard-check text-[#0095D9] mr-1"></i> Work Order & Compliance Clearance
+            </label>
+            <select id="formDispatchStatus" class="w-full px-3 py-2 text-xs font-bold border border-slate-300 rounded-xl bg-white focus:ring-2 focus:ring-[#0095D9] outline-none">
+              <option value="auto">Auto-Detect from Comments & Notes</option>
+              <option value="ready">Ready to Assign (Verified & Compliant)</option>
+              <option value="hold">On Hold — Compliance / Agreement / COI Issue</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-[#0D2561] mb-1">Compliance / Hold Reason</label>
+            <input type="text" id="formDispatchReason" placeholder="e.g. Agreement & COI updated — ready to assign" class="w-full px-3 py-2 text-xs bg-white border border-slate-300 rounded-xl focus:ring-2 focus:ring-[#0095D9] outline-none" />
+          </div>
+        </div>
+
+        <!-- Coordinator Notes & Team Activity Comments -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label class="block text-xs font-bold text-[#0D2561] mb-1">Coordinator Notes (W-9, COI, Rates)</label>
+            <textarea id="formNotes" rows="3" placeholder="e.g. COI & W-9 verified, 24/7 dispatch..." class="w-full px-3 py-2 text-xs border border-slate-300 rounded-xl focus:ring-2 focus:ring-[#0095D9] outline-none"></textarea>
+          </div>
+          <div class="space-y-2">
+            <label class="block text-xs font-bold text-[#0D2561]">Team Activity Comments</label>
+            <div id="modalCommentsList" class="max-h-28 overflow-y-auto space-y-1.5 p-2 rounded-xl bg-[#F4F7FB] border border-slate-200"></div>
+            <div class="flex gap-1.5">
+              <input type="text" id="modalNewCommentInput" placeholder="Add follow-up note..." class="flex-1 px-2.5 py-1.5 text-xs border border-slate-300 rounded-lg" />
+              <button type="button" onclick="addCommentInModal()" class="px-2.5 py-1.5 rounded-lg bg-[#0095D9] text-white text-xs font-bold">+ Comment</button>
+            </div>
+          </div>
+        </div>
+
         <div class="flex items-center justify-end gap-2 pt-3 border-t border-slate-200">
           <button type="button" onclick="closeVendorModal()" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold">Cancel</button>
           <button type="submit" class="px-5 py-2 rounded-xl bg-[#0D2561] hover:bg-[#13327A] text-white text-xs font-extrabold shadow">Save Vendor / Lead</button>
