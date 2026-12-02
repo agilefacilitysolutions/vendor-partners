@@ -1649,28 +1649,38 @@
   <!-- ===================================================================== -->
   <!-- MODAL 9: COMPILED VR CARD DETAIL MODAL                                -->
   <!-- ===================================================================== -->
-  <div id="vrDetailModal" class="hidden fixed inset-0 z-50 bg-[#081842]/75 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
+  <div id="vrDetailModal" class="hidden fixed inset-0 z-50 bg-[#081842]/75 backdrop-blur-sm flex items-center justify-center p-2.5 sm:p-4 overflow-y-auto">
     <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-3xl w-full overflow-hidden flex flex-col max-h-[92vh]">
-      <div class="bg-gradient-to-r from-[#081842] via-[#0D2561] to-[#13327A] px-6 py-5 text-white flex items-start justify-between gap-4 border-b border-[#0095D9]/30">
-        <div class="min-w-0">
-          <div class="flex items-center gap-2">
-            <span class="text-[10px] font-extrabold uppercase tracking-widest text-[#FBC738]">Compiled Vendor Request (VR) Card</span>
-            <span id="vrDetailLocationSub" class="text-[11px] text-slate-300"></span>
+      <div class="bg-gradient-to-r from-[#081842] via-[#0D2561] to-[#13327A] px-4 py-4 sm:px-6 sm:py-5 text-white flex flex-col sm:flex-row sm:items-start justify-between gap-3 sm:gap-4 border-b border-[#0095D9]/30">
+        <div class="flex items-start gap-3 sm:gap-3.5 min-w-0 flex-1">
+          <div class="w-10 h-10 sm:w-12 sm:h-12 rounded-xl sm:rounded-2xl bg-[#0095D9]/20 border border-[#0095D9]/50 flex items-center justify-center text-[#FBC738] text-lg sm:text-xl shrink-0 mt-0.5">
+            <i class="fa-solid fa-clipboard-list"></i>
           </div>
-          <h3 id="vrDetailTitle" class="font-display font-extrabold text-xl text-white leading-tight mt-0.5 truncate">VR Details</h3>
-          <div id="vrDetailBadges" class="flex flex-wrap items-center gap-1.5 mt-2"></div>
+          <div class="min-w-0 flex-1">
+            <div class="flex items-start justify-between gap-2">
+              <div class="flex flex-wrap items-center gap-x-2 gap-y-0.5 min-w-0">
+                <span class="text-[10px] font-extrabold uppercase tracking-widest text-[#FBC738] whitespace-nowrap">Compiled Vendor Request (VR) Card</span>
+                <span id="vrDetailLocationSub" class="text-[11px] text-slate-300"></span>
+              </div>
+              <button type="button" onclick="closeVrDetailModal()" class="sm:hidden w-8 h-8 rounded-lg bg-white/10 hover:bg-white/20 text-white flex items-center justify-center shrink-0">
+                <i class="fa-solid fa-xmark"></i>
+              </button>
+            </div>
+            <h3 id="vrDetailTitle" class="font-display font-extrabold text-lg sm:text-xl text-white leading-snug mt-0.5 break-words">VR Details</h3>
+            <div id="vrDetailBadges" class="flex flex-wrap items-center gap-1.5 mt-2"></div>
+          </div>
         </div>
-        <div class="flex items-center gap-2 shrink-0">
-          <button type="button" id="vrDetailCopyBtn" class="px-3 py-1.5 rounded-xl bg-[#FBC738] hover:bg-[#facc15] text-[#0D2561] text-xs font-extrabold shadow transition flex items-center gap-1.5">
+        <div class="flex items-center justify-end gap-2 shrink-0 pt-2 sm:pt-0 border-t sm:border-t-0 border-white/10">
+          <button type="button" id="vrDetailCopyBtn" class="w-full sm:w-auto justify-center px-3 py-1.5 rounded-xl bg-[#FBC738] hover:bg-[#facc15] text-[#0D2561] text-xs font-extrabold shadow transition flex items-center gap-1.5 whitespace-nowrap">
             <i class="fa-regular fa-copy"></i> Copy VR Info
           </button>
-          <button type="button" onclick="closeVrDetailModal()" class="w-8 h-8 rounded-lg bg-white/10 hover:bg-white/20 text-white flex items-center justify-center">
+          <button type="button" onclick="closeVrDetailModal()" class="hidden sm:flex w-8 h-8 rounded-lg bg-white/10 hover:bg-white/20 text-white items-center justify-center">
             <i class="fa-solid fa-xmark"></i>
           </button>
         </div>
       </div>
-      <div id="vrDetailBody" class="p-6 overflow-y-auto space-y-4 text-xs flex-1"></div>
-      <div id="vrDetailFooter" class="px-6 py-3.5 bg-slate-50 border-t border-slate-200 flex flex-wrap items-center justify-between gap-2"></div>
+      <div id="vrDetailBody" class="p-4 sm:p-6 overflow-y-auto space-y-4 text-xs flex-1"></div>
+      <div id="vrDetailFooter" class="px-4 py-3 sm:px-6 sm:py-3.5 bg-slate-50 border-t border-slate-200 flex flex-wrap items-center justify-between gap-2"></div>
     </div>
   </div>
 
@@ -3773,9 +3783,9 @@
       document.getElementById("vrDetailTitle").textContent = displayTitle;
       document.getElementById("vrDetailLocationSub").textContent = `• ${vr.city}, ${vr.state}`;
       document.getElementById("vrDetailBadges").innerHTML = `
-        <span class="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase ${badgeCls}">${escapeHtml(vr.status)}</span>
+        <span class="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase whitespace-nowrap ${badgeCls}">${escapeHtml(vr.status)}</span>
         ${formatVrDueDateBadge(vr.dueDate, vr.status)}
-        <span class="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold bg-white/15 text-white">${candidates.length} Interested Vendor${candidates.length === 1 ? "" : "s"}</span>
+        <span class="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold bg-white/15 text-white whitespace-nowrap">${candidates.length} Interested Vendor${candidates.length === 1 ? "" : "s"}</span>
       `;
 
       const copyBtn = document.getElementById("vrDetailCopyBtn");
