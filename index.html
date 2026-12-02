@@ -4943,7 +4943,7 @@
           if (!hay.includes(search)) return false;
         }
         return true;
-      });
+      }).sort((a, b) => (a.company || "").trim().localeCompare((b.company || "").trim(), undefined, { sensitivity: "base", numeric: true }));
     }
 
     function applyDirectoryFilters() {
