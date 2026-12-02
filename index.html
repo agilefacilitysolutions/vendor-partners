@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Agile Facility Solutions - Vendor Partners</title>
   
   <!-- Tailwind CSS -->
@@ -640,6 +640,23 @@
         </div>
 
         <div class="lg:col-span-5 space-y-6">
+          <!-- Certificate of Insurance (COI) Flags (Placed between Work Order Compliance Radar and Instant Trade Check) -->
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 flex flex-col justify-between">
+            <div>
+              <div class="flex items-center justify-between gap-2 mb-1">
+                <div class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-900 text-[11px] font-bold">
+                  <i class="fa-solid fa-file-shield text-amber-700"></i> Monthly COI Renewal Check
+                </div>
+                <span id="coiFlagsCountPill" class="text-[11px] font-extrabold text-emerald-700 bg-emerald-50 px-2.5 py-0.5 rounded-full border border-emerald-200">0 Flagged</span>
+              </div>
+              <h3 class="font-display font-extrabold text-lg text-[#0D2561]">Certificate of Insurance (COI) Flags</h3>
+              <p class="text-xs text-slate-500 mt-0.5 mb-3">
+                Flags all vendors whose <strong>General Liability</strong> or <strong>Workers' Compensation</strong> COI is expired or expiring within the next 30 days.
+              </p>
+              <div id="coiFlagsRadarList" class="space-y-2 max-h-72 overflow-y-auto pr-1"></div>
+            </div>
+          </div>
+
           <!-- Instant Trade Check (Placed above Active State & Province Footprints) -->
           <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 flex flex-col justify-between">
             <div>
@@ -1207,35 +1224,30 @@
           <div id="formServicesGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-48 overflow-y-auto p-3 rounded-xl bg-[#F4F7FB] border border-slate-200"></div>
         </div>
 
-        <!-- Work Order & Compliance Clearance (Placed directly below Service Capabilities) -->
-        <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <div>
-            <label class="block text-xs font-bold text-[#0D2561] mb-1">
-              <i class="fa-solid fa-clipboard-check text-[#0095D9] mr-1"></i> Work Order & Compliance Clearance
+        <!-- Certificate of Insurance (COI) Expiration Dates -->
+        <div class="p-3.5 rounded-xl bg-[#F4F7FB] border border-[#0095D9]/30 space-y-2.5">
+          <div class="flex items-center justify-between">
+            <label class="text-xs font-extrabold text-[#0D2561] flex items-center gap-1.5">
+              <i class="fa-solid fa-file-shield text-[#0095D9]"></i> Certificate of Insurance (COI) Expiration Dates
             </label>
-            <select id="formDispatchStatus" class="w-full px-3 py-2 text-xs font-bold border border-slate-300 rounded-xl bg-white focus:ring-2 focus:ring-[#0095D9] outline-none">
-              <option value="auto">Auto-Detect from Comments & Notes</option>
-              <option value="ready">Ready to Assign (Verified & Compliant)</option>
-              <option value="hold">On Hold — Compliance / Agreement / COI Issue</option>
-            </select>
+            <span class="text-[11px] text-slate-500">Optional</span>
           </div>
-          <div>
-            <label class="block text-xs font-bold text-[#0D2561] mb-1">Compliance / Hold Reason</label>
-            <input type="text" id="formDispatchReason" placeholder="e.g. Agreement & COI updated — ready to assign" class="w-full px-3 py-2 text-xs bg-white border border-slate-300 rounded-xl focus:ring-2 focus:ring-[#0095D9] outline-none" />
-          </div>
-        </div>
-
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <div>
-            <label class="block text-xs font-bold text-[#0D2561] mb-1">Coordinator Notes (W-9, COI, Rates)</label>
-            <textarea id="formNotes" rows="3" placeholder="e.g. COI & W-9 verified, 24/7 dispatch..." class="w-full px-3 py-2 text-xs border border-slate-300 rounded-xl focus:ring-2 focus:ring-[#0095D9] outline-none"></textarea>
-          </div>
-          <div class="space-y-2">
-            <label class="block text-xs font-bold text-[#0D2561]">Team Activity Comments</label>
-            <div id="modalCommentsList" class="max-h-28 overflow-y-auto space-y-1.5 p-2 rounded-xl bg-[#F4F7FB] border border-slate-200"></div>
-            <div class="flex gap-1.5">
-              <input type="text" id="modalNewCommentInput" placeholder="Add follow-up note..." class="flex-1 px-2.5 py-1.5 text-xs border border-slate-300 rounded-lg" />
-              <button type="button" onclick="addCommentInModal()" class="px-2.5 py-1.5 rounded-lg bg-[#0095D9] text-white text-xs font-bold">+ Comment</button>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-bold text-[#0D2561] mb-1">General Liability COI Expiration</label>
+              <input type="date" id="formCoiGeneralLiability" class="w-full px-3 py-2 text-xs bg-white border border-slate-300 rounded-xl focus:ring-2 focus:ring-[#0095D9] outline-none" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-[#0D2561] mb-1">Workers' Compensation COI Expiration</label>
+              <input type="date" id="formCoiWorkersComp" class="w-full px-3 py-2 text-xs bg-white border border-slate-300 rounded-xl focus:ring-2 focus:ring-[#0095D9] outline-none" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-[#0D2561] mb-1">Automobile Liability COI Expiration</label>
+              <input type="date" id="formCoiAutoLiability" class="w-full px-3 py-2 text-xs bg-white border border-slate-300 rounded-xl focus:ring-2 focus:ring-[#0095D9] outline-none" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-[#0D2561] mb-1">Trade-Specific Rider / Bond Expiration</label>
+              <input type="date" id="formCoiTradeRiderBond" class="w-full px-3 py-2 text-xs bg-white border border-slate-300 rounded-xl focus:ring-2 focus:ring-[#0095D9] outline-none" />
             </div>
           </div>
         </div>
@@ -2341,14 +2353,87 @@
       }
     };
 
+    function getCoiExpirationAlerts(v) {
+      const alerts = [];
+      const today = new Date();
+      today.setHours(0, 0, 0, 0);
+
+      const checks = [
+        { label: "General Liability COI", shortLabel: "GL COI", dateStr: v.coiGeneralLiability },
+        { label: "Workers' Comp COI", shortLabel: "WC COI", dateStr: v.coiWorkersComp }
+      ];
+
+      checks.forEach(item => {
+        if (!item.dateStr) return;
+        const exp = new Date(item.dateStr + "T00:00:00");
+        if (isNaN(exp.getTime())) return;
+        const diffDays = Math.round((exp - today) / 86400000);
+        if (diffDays < 0) {
+          alerts.push({
+            level: "expired",
+            label: item.label,
+            shortLabel: item.shortLabel,
+            dateStr: item.dateStr,
+            message: `${item.label} expired (${item.dateStr})`
+          });
+        } else if (diffDays <= 30) {
+          alerts.push({
+            level: "expiring",
+            label: item.label,
+            shortLabel: item.shortLabel,
+            dateStr: item.dateStr,
+            message: `${item.label} expiring soon (${item.dateStr})`
+          });
+        }
+      });
+
+      return alerts;
+    }
+
     function getVendorDispatchReadiness(v) {
-      if (v.dispatchStatus === "hold") return { isReady: false, label: "On Hold", reason: v.dispatchReason || "Compliance hold flagged" };
-      if (v.dispatchStatus === "ready") return { isReady: true, label: "Ready to Assign", reason: v.dispatchReason || "Verified & compliant" };
+      const coiAlerts = getCoiExpirationAlerts(v);
+      const expiredCoi = coiAlerts.find(a => a.level === "expired");
+      const expiringCoi = coiAlerts.find(a => a.level === "expiring");
+
+      if (v.dispatchStatus === "hold") {
+        const baseReason = v.dispatchReason || "Compliance hold flagged";
+        const extra = coiAlerts.length > 0 ? ` • ${coiAlerts.map(a => a.message).join("; ")}` : "";
+        return { isReady: false, label: "On Hold", reason: `${baseReason}${extra}`, coiAlerts };
+      }
+      if (expiredCoi) {
+        return {
+          isReady: false,
+          label: "On Hold",
+          reason: coiAlerts.map(a => a.message).join(" • "),
+          coiAlerts
+        };
+      }
+      if (v.dispatchStatus === "ready") {
+        if (expiringCoi) {
+          return {
+            isReady: true,
+            label: "Ready to Assign",
+            reason: coiAlerts.map(a => a.message).join(" • "),
+            coiAlerts,
+            hasComplianceWarning: true
+          };
+        }
+        return { isReady: true, label: "Ready to Assign", reason: v.dispatchReason || "Verified & compliant", coiAlerts };
+      }
       const combined = `${(v.comments || []).map(c => c.text).join(" ")} ${v.notes || ""}`.toLowerCase();
       if (combined.includes("on hold") || combined.includes("outdated") || combined.includes("coi issue")) {
-        return { isReady: false, label: "On Hold", reason: "Agreement / COI update required" };
+        return { isReady: false, label: "On Hold", reason: "Agreement / COI update required", coiAlerts };
       }
-      return { isReady: true, label: "Ready to Assign", reason: "No compliance flags on file" };
+      if (expiringCoi) {
+        return {
+          isReady: true,
+          label: "Ready to Assign",
+          reason: coiAlerts.map(a => a.message).join(" • "),
+          coiAlerts,
+          hasComplianceWarning: true
+        };
+      }
+      return { isReady: true, label: "Ready to Assign", reason: "No compliance flags on file", coiAlerts };
     }
 
     function canCurrentUserAccessPage(pageName) {
@@ -2914,6 +2999,7 @@
       renderRegionalReadiness();
       renderOverviewVrQueueSnapshot();
       renderComplianceRadar();
+      renderCoiFlagsRadar();
       renderFiftyStateMatrix();
       renderSmartGapDetector();
       renderOverviewServiceLookup();
@@ -3101,7 +3187,10 @@
       if (!listEl || !pillEl) return;
 
       const activeVendors = vendors.filter(v => v.status === "Active");
-      const flagged = activeVendors.filter(v => !getVendorDispatchReadiness(v).isReady);
+      const flagged = activeVendors.filter(v => {
+        const info = getVendorDispatchReadiness(v);
+        return !info.isReady || info.hasComplianceWarning;
+      });
       const clearedCount = activeVendors.length - flagged.length;
 
       pillEl.textContent = `${clearedCount}/${activeVendors.length} Active Cleared`;
@@ -3119,19 +3208,94 @@
 
       flagged.forEach(v => {
         const info = getVendorDispatchReadiness(v);
+        const isExpiringOnly = info.isReady && info.hasComplianceWarning;
         const row = document.createElement("div");
-        row.className = "p-3 rounded-xl bg-rose-50/70 border border-rose-200 flex items-start justify-between gap-2 text-xs";
+        row.className = isExpiringOnly
+          ? "p-3 rounded-xl bg-amber-50/80 border border-amber-300 flex items-start justify-between gap-2 text-xs"
+          : "p-3 rounded-xl bg-rose-50/70 border border-rose-200 flex items-start justify-between gap-2 text-xs";
         row.innerHTML = `
           <div class="min-w-0">
-            <div class="flex items-center gap-1.5">
+            <div class="flex items-center gap-1.5 flex-wrap">
               <span class="px-1.5 py-0.5 rounded bg-[#0095D9]/15 text-[#0D2561] text-[9px] font-extrabold uppercase">Active</span>
+              ${isExpiringOnly
+                ? `<span class="px-1.5 py-0.5 rounded bg-amber-200 text-amber-950 text-[9px] font-extrabold uppercase">COI Expiring Soon</span>`
+                : `<span class="px-1.5 py-0.5 rounded bg-rose-200 text-rose-950 text-[9px] font-extrabold uppercase">On Hold</span>`
+              }
               <span class="font-extrabold text-[#0D2561] truncate">${escapeHtml(v.company)} <span class="text-slate-500 font-normal">(${escapeHtml(v.hqState)})</span></span>
             </div>
-            <p class="text-[11px] text-rose-800 mt-1 line-clamp-2">${escapeHtml(info.reason)}</p>
+            <p class="text-[11px] ${isExpiringOnly ? "text-amber-900 font-semibold" : "text-rose-800"} mt-1 line-clamp-2">${escapeHtml(info.reason)}</p>
           </div>
           <button onclick="openCommentThreadModal('${v.id}')" class="px-2.5 py-1 rounded-lg bg-[#0D2561] hover:bg-[#0095D9] text-white text-[11px] font-bold shrink-0 transition">
             Update
           </button>
+        `;
+        listEl.appendChild(row);
+      });
+    }
+
+    function renderCoiFlagsRadar() {
+      const listEl = document.getElementById("coiFlagsRadarList");
+      const pillEl = document.getElementById("coiFlagsCountPill");
+      if (!listEl || !pillEl) return;
+
+      const flaggedVendors = [];
+      vendors.forEach(v => {
+        const alerts = getCoiExpirationAlerts(v);
+        if (alerts.length > 0) {
+          const hasExpired = alerts.some(a => a.level === "expired");
+          flaggedVendors.push({ vendor: v, alerts, hasExpired });
+        }
+      });
+
+      flaggedVendors.sort((a, b) => (a.hasExpired === b.hasExpired ? 0 : (a.hasExpired ? -1 : 1)));
+
+      if (flaggedVendors.length === 0) {
+        pillEl.className = "text-[11px] font-extrabold text-emerald-700 bg-emerald-50 px-2.5 py-0.5 rounded-full border border-emerald-200";
+        pillEl.textContent = "All COIs Current";
+        listEl.innerHTML = `
+          <div class="p-4 rounded-xl bg-emerald-50 border border-emerald-200 text-xs text-emerald-900 text-center">
+            <i class="fa-solid fa-shield-check text-emerald-600 text-base mb-1 block"></i>
+            No General Liability or Workers' Comp COIs are expired or expiring within 30 days!
+          </div>
+        `;
+        return;
+      }
+
+      pillEl.className = "text-[11px] font-extrabold text-amber-900 bg-amber-100 px-2.5 py-0.5 rounded-full border border-amber-300";
+      pillEl.textContent = `${flaggedVendors.length} Flagged`;
+      listEl.innerHTML = "";
+
+      flaggedVendors.forEach(({ vendor: v, alerts, hasExpired }) => {
+        const statusBadgeCls = v.status === "Active"
+          ? "bg-[#0095D9]/15 text-[#0D2561]"
+          : (v.status === "Available" ? "bg-teal-100 text-teal-800" : "bg-[#FBC738]/30 text-[#0D2561]");
+
+        const row = document.createElement("div");
+        row.className = hasExpired
+          ? "p-3 rounded-xl bg-rose-50/75 border border-rose-200 flex items-start justify-between gap-2 text-xs"
+          : "p-3 rounded-xl bg-amber-50/80 border border-amber-300 flex items-start justify-between gap-2 text-xs";
+
+        row.innerHTML = `
+          <div class="min-w-0 space-y-1">
+            <div class="flex items-center gap-1.5 flex-wrap">
+              <span class="px-1.5 py-0.5 rounded ${statusBadgeCls} text-[9px] font-extrabold uppercase">${escapeHtml(v.status)}</span>
+              ${alerts.map(a => a.level === "expired"
+                ? `<span class="px-1.5 py-0.5 rounded bg-rose-200 text-rose-950 text-[9px] font-extrabold uppercase">${escapeHtml(a.shortLabel)} Expired</span>`
+                : `<span class="px-1.5 py-0.5 rounded bg-amber-200 text-amber-950 text-[9px] font-extrabold uppercase">${escapeHtml(a.shortLabel)} Expiring Soon</span>`
+              ).join("")}
+            </div>
+            <div onclick="openVendorProfileDetailModal('${v.id}')" class="cursor-pointer font-extrabold text-[#0D2561] hover:text-[#0095D9] truncate transition">
+              ${escapeHtml(v.company)} <span class="text-slate-500 font-normal">(${escapeHtml(v.hqState)})</span>
+            </div>
+            <p class="text-[11px] ${hasExpired ? "text-rose-800 font-semibold" : "text-amber-900 font-semibold"}">
+              ${escapeHtml(alerts.map(a => a.message).join(" • "))}
+            </p>
+          </div>
+          <div class="flex items-center gap-1 shrink-0">
+            <button onclick="openVendorModal('${v.id}')" class="px-2.5 py-1 rounded-lg bg-[#0D2561] hover:bg-[#0095D9] text-white text-[11px] font-bold transition" title="Update COI Dates">
+              Renew
+            </button>
+          </div>
         `;
         listEl.appendChild(row);
       });
@@ -4724,6 +4888,7 @@
       let summary = `AGILE FACILITY SOLUTIONS - VENDOR CARD\n` +
         `Company: ${v.company} (${netLabel} | ${v.status} | ${v.onApp ? "On APP" : "Not on APP"})\n` +
         `Work Order Status: ${readiness.label} (${readiness.reason})\n` +
+        `COI Expiration: General Liability: ${v.coiGeneralLiability || "Not set"} | Workers' Comp: ${v.coiWorkersComp || "Not set"} | Auto Liability: ${v.coiAutoLiability || "Not set"} | Trade-Specific Rider / Bond: ${v.coiTradeRiderBond || "Not set"}\n` +
         `Contact: ${v.repName} (${v.position})\n` +
         `Phone: ${v.phone} | Email: ${v.email}\n` +
         `HQ: ${v.hqCity}, ${v.hqState} | Coverage: ${formattedStates}\n` +
@@ -5111,6 +5276,12 @@
         const isAvailable = v.status === "Available";
         const badgeColor = isLead ? "bg-[#FBC738]/30 text-[#0D2561]" : (isAvailable ? "bg-teal-100 text-teal-800" : "bg-[#0095D9]/15 text-[#0D2561]");
         const readiness = getVendorDispatchReadiness(v);
+        const coiAlerts = readiness.coiAlerts || [];
+        const coiWarningBadgesHtml = coiAlerts.map(a =>
+          a.level === "expired"
+            ? `<span class="px-2 py-0.5 rounded-full bg-rose-100 text-rose-800 border border-rose-300 text-[10px] font-extrabold whitespace-nowrap"><i class="fa-solid fa-triangle-exclamation mr-0.5"></i>${escapeHtml(a.shortLabel)} Expired</span>`
+            : `<span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-900 border border-amber-300 text-[10px] font-extrabold whitespace-nowrap"><i class="fa-solid fa-clock mr-0.5"></i>${escapeHtml(a.shortLabel)} Expiring Soon</span>`
+        ).join("");
         const isOnApp = Boolean(v.onApp);
         const allStates = Array.from(new Set([v.hqState, ...(v.coverageStates || [])])).filter(Boolean);
         const swStates = getVendorStatewideStates(v);
@@ -5136,6 +5307,7 @@
                   ? `<span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-extrabold whitespace-nowrap">Ready to Assign</span>`
                   : `<span class="px-2 py-0.5 rounded-full bg-rose-100 text-rose-800 text-[10px] font-extrabold whitespace-nowrap">On Hold</span>`
                 }
+                ${coiWarningBadgesHtml}
               </div>
               <div class="flex items-center gap-1 shrink-0">
                 <button onclick="openVendorProfileDetailModal('${v.id}')" class="px-2.5 py-1 rounded-lg bg-[#0D2561] hover:bg-[#0095D9] text-white text-[11px] font-extrabold transition flex items-center gap-1">
@@ -5428,6 +5600,10 @@
         document.getElementById("formStreet").value = v.street || "";
         document.getElementById("formHqCity").value = v.hqCity || "";
         document.getElementById("formHqState").value = v.hqState || "FL";
+        document.getElementById("formCoiGeneralLiability").value = v.coiGeneralLiability || "";
+        document.getElementById("formCoiWorkersComp").value = v.coiWorkersComp || "";
+        document.getElementById("formCoiAutoLiability").value = v.coiAutoLiability || "";
+        document.getElementById("formCoiTradeRiderBond").value = v.coiTradeRiderBond || "";
         document.getElementById("formNotes").value = v.notes || "";
 
         modalTempStates = Array.from(new Set([v.hqState, ...(v.coverageStates || [])])).filter(Boolean);
@@ -5444,6 +5620,10 @@
         document.getElementById("vendorId").value = "";
         document.getElementById("formNetwork").value = "AGILE";
         document.getElementById("formHqState").value = "FL";
+        document.getElementById("formCoiGeneralLiability").value = "";
+        document.getElementById("formCoiWorkersComp").value = "";
+        document.getElementById("formCoiAutoLiability").value = "";
+        document.getElementById("formCoiTradeRiderBond").value = "";
         modalTempStates = [];
       }
 
@@ -5523,6 +5703,10 @@
         statewide: finalSwStates.length > 0,
         coverageCities: [...modalTempCities],
         services: selectedServices,
+        coiGeneralLiability: document.getElementById("formCoiGeneralLiability")?.value || "",
+        coiWorkersComp: document.getElementById("formCoiWorkersComp")?.value || "",
+        coiAutoLiability: document.getElementById("formCoiAutoLiability")?.value || "",
+        coiTradeRiderBond: document.getElementById("formCoiTradeRiderBond")?.value || "",
         notes: document.getElementById("formNotes").value.trim(),
         createdBy: existingV ? existingV.createdBy : actorName,
         createdAt: existingV ? existingV.createdAt : now,
@@ -5646,6 +5830,23 @@
       showToast("Comment posted!");
     }
 
+    function formatCoiDateBadge(dateStr) {
+      if (!dateStr) {
+        return `<span class="text-slate-400 italic font-medium">Not recorded</span>`;
+      }
+      const today = new Date();
+      today.setHours(0, 0, 0, 0);
+      const exp = new Date(dateStr + "T00:00:00");
+      const diffDays = Math.round((exp - today) / 86400000);
+      if (diffDays < 0) {
+        return `<span class="inline-flex items-center gap-1 font-extrabold text-rose-700">${escapeHtml(dateStr)} <span class="px-1.5 py-0.5 rounded bg-rose-100 text-rose-800 text-[10px]">Expired</span></span>`;
+      }
+      if (diffDays <= 30) {
+        return `<span class="inline-flex items-center gap-1 font-extrabold text-amber-700">${escapeHtml(dateStr)} <span class="px-1.5 py-0.5 rounded bg-amber-100 text-amber-900 text-[10px]">Expiring Soon</span></span>`;
+      }
+      return `<span class="inline-flex items-center gap-1 font-extrabold text-emerald-700">${escapeHtml(dateStr)} <span class="px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800 text-[10px]">Updated</span></span>`;
+    }
+
     function openVendorProfileDetailModal(vendorId) {
       const v = vendors.find(item => item.id === vendorId);
       if (!v) return;
@@ -5759,6 +5960,30 @@
           <div class="font-extrabold text-[#0D2561] mb-1.5">Service Capabilities (${(v.services || []).length})</div>
           <div class="flex flex-wrap gap-1.5">
             ${(v.services || []).map(svc => `<span class="px-2.5 py-1 rounded-lg bg-[#EBF1F8] text-[#0D2561] text-[11px] font-bold">${escapeHtml(svc)}</span>`).join("")}
+          </div>
+        </div>
+
+        <div class="p-3.5 rounded-xl bg-[#F4F7FB] border border-slate-200 space-y-2">
+          <div class="text-[10px] font-extrabold uppercase tracking-wider text-slate-500 flex items-center gap-1.5">
+            <i class="fa-solid fa-file-shield text-[#0095D9]"></i> Certificate of Insurance (COI) Expiration
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <div class="p-2.5 rounded-lg bg-white border border-slate-200 flex items-center justify-between gap-2">
+              <span class="font-bold text-[#0D2561]">General Liability:</span>
+              ${formatCoiDateBadge(v.coiGeneralLiability)}
+            </div>
+            <div class="p-2.5 rounded-lg bg-white border border-slate-200 flex items-center justify-between gap-2">
+              <span class="font-bold text-[#0D2561]">Workers' Compensation:</span>
+              ${formatCoiDateBadge(v.coiWorkersComp)}
+            </div>
+            <div class="p-2.5 rounded-lg bg-white border border-slate-200 flex items-center justify-between gap-2">
+              <span class="font-bold text-[#0D2561]">Automobile Liability:</span>
+              ${formatCoiDateBadge(v.coiAutoLiability)}
+            </div>
+            <div class="p-2.5 rounded-lg bg-white border border-slate-200 flex items-center justify-between gap-2">
+              <span class="font-bold text-[#0D2561]">Trade-Specific Rider / Bond:</span>
+              ${formatCoiDateBadge(v.coiTradeRiderBond)}
+            </div>
           </div>
         </div>
 
