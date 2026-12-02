@@ -4923,28 +4923,15 @@
     function copyDispatchSummary(vendorId) {
       const v = vendors.find(item => item.id === vendorId);
       if (!v) return;
-      const readiness = getVendorDispatchReadiness(v);
-      const swStates = getVendorStatewideStates(v);
-      const allStates = Array.from(new Set([v.hqState, ...(v.coverageStates || [])])).filter(Boolean);
-      const formattedStates = allStates.map(s => swStates.includes(s) ? `${s} (Statewide)` : s).join(", ");
-      const netLabel = isAnagoMaster(v) ? "Anago Master" : "Agile Network";
 
-      let summary = `AGILE FACILITY SOLUTIONS - VENDOR CARD\n` +
-        `Company: ${v.company} (${netLabel} | ${v.status} | ${v.onApp ? "On APP" : "Not on APP"})\n` +
-        `Work Order Status: ${readiness.label} (${readiness.reason})\n` +
-        `COI Expiration: General Liability: ${v.coiGeneralLiability || "Not set"} | Workers' Comp: ${v.coiWorkersComp || "Not set"} | Auto Liability: ${v.coiAutoLiability || "Not set"} | Trade-Specific Rider / Bond: ${v.coiTradeRiderBond || "Not set"}\n` +
-        `Contact: ${v.repName} (${v.position})\n` +
-        `Phone: ${v.phone} | Email: ${v.email}\n` +
-        `HQ: ${v.hqCity}, ${v.hqState} | Coverage: ${formattedStates}\n` +
-        `Services: ${(v.services || []).join(", ")}\n` +
-        `Audit: Added by ${v.createdBy || "Jowie Corrado"} (${v.createdAt || ""}) | Last edited by ${v.updatedBy || v.createdBy || "Jowie Corrado"} (${v.updatedAt || v.createdAt || ""})`;
+      const summary =
+        `Company: ${v.company}\n` +
+        `Representative: ${v.repName}\n` +
+        `Position: ${v.position}\n` +
+        `Email: ${v.email}\n` +
+        `Phone: ${v.phone}`;
 
-      if (currentClientSite) {
-        const dist = estimateDriveMetrics(v.lat, v.lng, currentClientSite.lat, currentClientSite.lng);
-        summary += `\nEst. Drive to ${currentClientSite.label}: ${dist.durationText} (${dist.drivingMiles} miles)`;
-      }
-
-      copyText(summary, "Vendor Card copied to clipboard!");
+      copyText(summary, "Vendor contact info copied to clipboard!");
     }
 
     function copyText(text, successMsg) {
