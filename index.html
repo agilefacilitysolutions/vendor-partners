@@ -248,84 +248,112 @@
   <!-- ===================================================================== -->
   <!-- TOP NAVIGATION HEADER                                                 -->
   <!-- ===================================================================== -->
-  <header class="bg-[#0D2561] text-white shadow-lg sticky top-0 z-40 border-b border-[#0095D9]/30">
+  <header id="mainPortalHeader" class="bg-[#0D2561] text-white shadow-lg sticky top-0 z-40 border-b border-[#0095D9]/30 transition-all duration-300">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-      <div class="flex flex-col md:flex-row md:items-center md:justify-between py-3.5 gap-3">
-        <div>
-          <div class="flex flex-wrap items-center gap-2.5">
-            <h1 class="font-display font-extrabold text-lg sm:text-xl tracking-tight text-white">
-              Agile Facility Solutions - Vendor Partners
-            </h1>
-            <button onclick="promptCloudSyncDisconnect()" id="cloudSyncBadgeBtn" title="Click to inspect sync status" class="cursor-pointer inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-bold bg-[#0095D9]/20 text-[#7dd3fc] border border-[#0095D9]/40 hover:bg-[#0095D9]/40 transition">
-              <span id="cloudSyncDot" class="w-2 h-2 rounded-full bg-[#FBC738] animate-pulse"></span>
-              <span id="cloudSyncText">Ready</span>
-            </button>
-          </div>
-          <p class="text-xs sm:text-sm text-slate-200 mt-0.5 flex items-center gap-1.5">
-            <i class="fa-solid fa-user-pen text-[#FBC738] text-xs"></i>
-            <span>Prepared and maintained by <strong class="text-white font-semibold">Jowie Corrado</strong>, Vendor Coordinator</span>
-          </p>
-        </div>
-
-        <div class="flex flex-wrap items-center gap-2">
-          <button type="button" onclick="openUserProfileModal()" class="flex items-center gap-1.5 bg-[#081842] hover:bg-[#13327A] px-3 py-1.5 rounded-lg border border-[#0095D9]/50 transition cursor-pointer">
-            <i class="fa-solid fa-user-check text-[#FBC738] text-xs"></i>
-            <span id="authUserBadgeText" class="text-white text-xs font-bold truncate max-w-[160px]">Not Signed In</span>
-            <span id="authRoleBadge" class="px-1.5 py-0.5 rounded bg-[#0095D9]/25 text-[#7dd3fc] text-[10px] font-extrabold uppercase">Member</span>
-            <i class="fa-solid fa-chevron-down text-[10px] text-slate-400 ml-0.5"></i>
+      <!-- Compact Bar Shown Only When Header Is Slid Up on Mobile -->
+      <div id="mobileCollapsedHeaderBar" class="hidden md:hidden py-2 flex items-center justify-between gap-2">
+        <button type="button" onclick="toggleMobileHeaderCollapse(false)" class="flex items-center gap-2 min-w-0 text-left">
+          <span class="w-2 h-2 rounded-full bg-[#FBC738] shrink-0"></span>
+          <span class="font-display font-extrabold text-xs text-white truncate">Agile Facility Solutions</span>
+          <span id="mobileCollapsedPagePill" class="px-2 py-0.5 rounded-full bg-[#0095D9]/25 text-[#7dd3fc] text-[10px] font-bold truncate shrink-0">Overview</span>
+        </button>
+        <div class="flex items-center gap-1.5 shrink-0">
+          <button type="button" onclick="openVendorModal()" class="px-2.5 py-1 rounded-lg bg-[#FBC738] text-[#0D2561] font-extrabold text-[11px] flex items-center gap-1">
+            <i class="fa-solid fa-plus"></i> Add
           </button>
-
-          <button type="button" id="adminOnlineIndicatorBtn" onclick="openAdminPanelModal()" class="hidden px-2.5 py-1.5 rounded-lg bg-emerald-950/90 hover:bg-emerald-900 text-emerald-200 text-xs font-bold border border-emerald-500/40 transition flex items-center gap-1.5">
-            <span class="w-2 h-2 rounded-full bg-emerald-400 animate-ping"></span>
-            <span id="adminOnlineCountLabel">1 Online</span>
-          </button>
-
-          <button type="button" id="adminPanelHeaderBtn" onclick="openAdminPanelModal()" class="hidden px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-extrabold border border-emerald-400/40 shadow transition flex items-center gap-1.5">
-            <i class="fa-solid fa-user-lock"></i> Admin Panel
-          </button>
-          <button type="button" id="backupJsonHeaderBtn" onclick="exportDataJSON()" class="hidden px-3 py-1.5 rounded-lg bg-[#081842] hover:bg-[#13327A] text-slate-100 text-xs font-medium border border-[#0095D9]/30 transition flex items-center gap-1.5">
-            <i class="fa-solid fa-download text-[#0095D9]"></i> Backup JSON
-          </button>
-          <label id="restoreJsonHeaderLabel" class="hidden cursor-pointer px-3 py-1.5 rounded-lg bg-[#081842] hover:bg-[#13327A] text-slate-100 text-xs font-medium border border-[#0095D9]/30 transition flex items-center gap-1.5">
-            <i class="fa-solid fa-upload text-[#FBC738]"></i> Restore
-            <input type="file" id="importJsonInput" accept=".json" class="hidden" onchange="importDataJSON(event)" />
-          </label>
-          <button onclick="openVendorModal()" class="px-3.5 py-1.5 rounded-lg bg-[#FBC738] hover:bg-[#facc15] text-[#0D2561] font-extrabold text-xs sm:text-sm shadow transition flex items-center gap-1.5">
-            <i class="fa-solid fa-plus"></i> Add Vendor / Lead
-          </button>
-          <button type="button" onclick="handleSignOut()" class="px-2.5 py-1.5 rounded-lg bg-rose-950/80 hover:bg-rose-700 text-rose-200 hover:text-white text-xs font-bold border border-rose-500/40 transition flex items-center gap-1.5">
-            <i class="fa-solid fa-right-from-bracket"></i>
-            <span class="hidden sm:inline">Sign Out</span>
+          <button type="button" onclick="toggleMobileHeaderCollapse(false)" class="px-2.5 py-1 rounded-lg bg-[#081842] border border-[#0095D9]/40 text-[#7dd3fc] text-[11px] font-bold flex items-center gap-1" title="Slide Header Down">
+            <i class="fa-solid fa-chevron-down"></i> Menu
           </button>
         </div>
       </div>
 
-      <!-- 5 Main Navigation Pages -->
-      <nav class="flex items-center gap-1 sm:gap-4 border-t border-white/10 pt-1 overflow-x-auto overflow-y-hidden no-scrollbar">
-        <button id="tab-overview" onclick="switchPage('overview')" class="nav-tab active px-3 sm:px-4 py-3 text-sm font-semibold text-white whitespace-nowrap shrink-0 flex items-center gap-2">
-          <i class="fa-solid fa-chart-pie text-[#0095D9]"></i>
-          <span>1. Overview & Command Center</span>
-        </button>
-        <button id="tab-map" onclick="switchPage('map')" class="nav-tab px-3 sm:px-4 py-3 text-sm font-medium text-slate-200 hover:text-white whitespace-nowrap shrink-0 flex items-center gap-2">
-          <i class="fa-solid fa-map-location-dot text-[#0095D9]"></i>
-          <span>2. Site Proximity & Drive Time</span>
-        </button>
-        <button id="tab-requests" onclick="switchPage('requests')" class="nav-tab px-3 sm:px-4 py-3 text-sm font-medium text-slate-200 hover:text-white whitespace-nowrap shrink-0 flex items-center gap-2">
-          <i class="fa-solid fa-clipboard-list text-[#FBC738]"></i>
-          <span>3. Vendor Requests Queue (VR)</span>
-          <span id="navVrCount" class="ml-1 px-2 py-0.5 text-xs font-bold rounded-full bg-[#081842] text-[#FBC738] border border-[#FBC738]/40">0</span>
-        </button>
-        <button id="tab-directory" onclick="switchPage('directory')" class="nav-tab px-3 sm:px-4 py-3 text-sm font-medium text-slate-200 hover:text-white whitespace-nowrap shrink-0 flex items-center gap-2">
-          <i class="fa-solid fa-address-book text-[#0095D9]"></i>
-          <span>4. Vendor & Lead Directory</span>
-          <span id="navVendorCount" class="ml-1 px-2 py-0.5 text-xs font-bold rounded-full bg-[#081842] text-[#FBC738] border border-[#0095D9]/30">0</span>
-        </button>
-        <button id="tab-deleted" onclick="switchPage('deleted')" class="nav-tab px-3 sm:px-4 py-3 text-sm font-medium text-slate-200 hover:text-white whitespace-nowrap shrink-0 flex items-center gap-2">
-          <i class="fa-solid fa-trash-can-arrow-up text-rose-400"></i>
-          <span>5. Deleted Leads & Archive Log</span>
-          <span id="navDeletedCount" class="ml-1 px-2 py-0.5 text-xs font-bold rounded-full bg-rose-950 text-rose-200 border border-rose-500/40">0</span>
-        </button>
-      </nav>
+      <!-- Full Collapsible Header Content -->
+      <div id="mobileExpandableHeaderContent" class="transition-all duration-300">
+        <div class="flex flex-col md:flex-row md:items-center md:justify-between py-3.5 gap-3">
+          <div>
+            <div class="flex flex-wrap items-center gap-2.5">
+              <h1 class="font-display font-extrabold text-lg sm:text-xl tracking-tight text-white">
+                Agile Facility Solutions - Vendor Partners
+              </h1>
+              <button onclick="promptCloudSyncDisconnect()" id="cloudSyncBadgeBtn" title="Click to inspect sync status" class="cursor-pointer inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-bold bg-[#0095D9]/20 text-[#7dd3fc] border border-[#0095D9]/40 hover:bg-[#0095D9]/40 transition">
+                <span id="cloudSyncDot" class="w-2 h-2 rounded-full bg-[#FBC738] animate-pulse"></span>
+                <span id="cloudSyncText">Ready</span>
+              </button>
+            </div>
+            <p class="text-xs sm:text-sm text-slate-200 mt-0.5 flex items-center gap-1.5">
+              <i class="fa-solid fa-user-pen text-[#FBC738] text-xs"></i>
+              <span>Prepared and maintained by <strong class="text-white font-semibold">Jowie Corrado</strong>, Vendor Coordinator</span>
+            </p>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2">
+            <button type="button" onclick="openUserProfileModal()" class="flex items-center gap-1.5 bg-[#081842] hover:bg-[#13327A] px-3 py-1.5 rounded-lg border border-[#0095D9]/50 transition cursor-pointer">
+              <i class="fa-solid fa-user-check text-[#FBC738] text-xs"></i>
+              <span id="authUserBadgeText" class="text-white text-xs font-bold truncate max-w-[160px]">Not Signed In</span>
+              <span id="authRoleBadge" class="px-1.5 py-0.5 rounded bg-[#0095D9]/25 text-[#7dd3fc] text-[10px] font-extrabold uppercase">Member</span>
+              <i class="fa-solid fa-chevron-down text-[10px] text-slate-400 ml-0.5"></i>
+            </button>
+
+            <button type="button" id="adminOnlineIndicatorBtn" onclick="openAdminPanelModal()" class="hidden px-2.5 py-1.5 rounded-lg bg-emerald-950/90 hover:bg-emerald-900 text-emerald-200 text-xs font-bold border border-emerald-500/40 transition flex items-center gap-1.5">
+              <span class="w-2 h-2 rounded-full bg-emerald-400 animate-ping"></span>
+              <span id="adminOnlineCountLabel">1 Online</span>
+            </button>
+
+            <button type="button" id="adminPanelHeaderBtn" onclick="openAdminPanelModal()" class="hidden px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-extrabold border border-emerald-400/40 shadow transition flex items-center gap-1.5">
+              <i class="fa-solid fa-user-lock"></i> Admin Panel
+            </button>
+            <button type="button" id="backupJsonHeaderBtn" onclick="exportDataJSON()" class="hidden px-3 py-1.5 rounded-lg bg-[#081842] hover:bg-[#13327A] text-slate-100 text-xs font-medium border border-[#0095D9]/30 transition flex items-center gap-1.5">
+              <i class="fa-solid fa-download text-[#0095D9]"></i> Backup JSON
+            </button>
+            <label id="restoreJsonHeaderLabel" class="hidden cursor-pointer px-3 py-1.5 rounded-lg bg-[#081842] hover:bg-[#13327A] text-slate-100 text-xs font-medium border border-[#0095D9]/30 transition flex items-center gap-1.5">
+              <i class="fa-solid fa-upload text-[#FBC738]"></i> Restore
+              <input type="file" id="importJsonInput" accept=".json" class="hidden" onchange="importDataJSON(event)" />
+            </label>
+            <button onclick="openVendorModal()" class="px-3.5 py-1.5 rounded-lg bg-[#FBC738] hover:bg-[#facc15] text-[#0D2561] font-extrabold text-xs sm:text-sm shadow transition flex items-center gap-1.5">
+              <i class="fa-solid fa-plus"></i> Add Vendor / Lead
+            </button>
+            <button type="button" onclick="handleSignOut()" class="px-2.5 py-1.5 rounded-lg bg-rose-950/80 hover:bg-rose-700 text-rose-200 hover:text-white text-xs font-bold border border-rose-500/40 transition flex items-center gap-1.5">
+              <i class="fa-solid fa-right-from-bracket"></i>
+              <span class="hidden sm:inline">Sign Out</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- 5 Main Navigation Pages -->
+        <nav class="flex items-center gap-1 sm:gap-4 border-t border-white/10 pt-1 overflow-x-auto overflow-y-hidden no-scrollbar">
+          <button id="tab-overview" onclick="switchPage('overview')" class="nav-tab active px-3 sm:px-4 py-3 text-sm font-semibold text-white whitespace-nowrap shrink-0 flex items-center gap-2">
+            <i class="fa-solid fa-chart-pie text-[#0095D9]"></i>
+            <span>1. Overview & Command Center</span>
+          </button>
+          <button id="tab-map" onclick="switchPage('map')" class="nav-tab px-3 sm:px-4 py-3 text-sm font-medium text-slate-200 hover:text-white whitespace-nowrap shrink-0 flex items-center gap-2">
+            <i class="fa-solid fa-map-location-dot text-[#0095D9]"></i>
+            <span>2. Site Proximity & Drive Time</span>
+          </button>
+          <button id="tab-requests" onclick="switchPage('requests')" class="nav-tab px-3 sm:px-4 py-3 text-sm font-medium text-slate-200 hover:text-white whitespace-nowrap shrink-0 flex items-center gap-2">
+            <i class="fa-solid fa-clipboard-list text-[#FBC738]"></i>
+            <span>3. Vendor Requests Queue (VR)</span>
+            <span id="navVrCount" class="ml-1 px-2 py-0.5 text-xs font-bold rounded-full bg-[#081842] text-[#FBC738] border border-[#FBC738]/40">0</span>
+          </button>
+          <button id="tab-directory" onclick="switchPage('directory')" class="nav-tab px-3 sm:px-4 py-3 text-sm font-medium text-slate-200 hover:text-white whitespace-nowrap shrink-0 flex items-center gap-2">
+            <i class="fa-solid fa-address-book text-[#0095D9]"></i>
+            <span>4. Vendor & Lead Directory</span>
+            <span id="navVendorCount" class="ml-1 px-2 py-0.5 text-xs font-bold rounded-full bg-[#081842] text-[#FBC738] border border-[#0095D9]/30">0</span>
+          </button>
+          <button id="tab-deleted" onclick="switchPage('deleted')" class="nav-tab px-3 sm:px-4 py-3 text-sm font-medium text-slate-200 hover:text-white whitespace-nowrap shrink-0 flex items-center gap-2">
+            <i class="fa-solid fa-trash-can-arrow-up text-rose-400"></i>
+            <span>5. Deleted Leads & Archive Log</span>
+            <span id="navDeletedCount" class="ml-1 px-2 py-0.5 text-xs font-bold rounded-full bg-rose-950 text-rose-200 border border-rose-500/40">0</span>
+          </button>
+        </nav>
+
+        <!-- Mobile Slide-Up Full-Screen Handle -->
+        <div class="md:hidden border-t border-white/10 py-1.5 flex justify-center">
+          <button type="button" onclick="toggleMobileHeaderCollapse(true)" class="w-full py-1 rounded-lg bg-[#081842]/70 hover:bg-[#081842] text-[#7dd3fc] text-[11px] font-bold flex items-center justify-center gap-1.5 transition">
+            <i class="fa-solid fa-chevron-up text-[#FBC738]"></i>
+            <span>Slide Header Up (Full Screen View)</span>
+          </button>
+        </div>
+      </div>
     </div>
   </header>
 
@@ -2163,6 +2191,7 @@
     let clientMarkerLayer = null;
     let routeLinesLayer = null;
     let currentClientSite = null;
+    let isMobileHeaderCollapsed = false;
 
     const PORTAL_PAGES_META = {
       overview: { label: "1. Overview & Command Center", short: "1. Overview" },
@@ -2171,6 +2200,20 @@
       directory: { label: "4. Vendor & Lead Directory", short: "4. Directory" },
       deleted: { label: "5. Deleted Leads & Archive Log", short: "5. Archive Log" }
     };
+
+    function toggleMobileHeaderCollapse(forceState = null) {
+      if (window.innerWidth >= 768) return;
+      isMobileHeaderCollapsed = typeof forceState === "boolean" ? forceState : !isMobileHeaderCollapsed;
+      const expandedEl = document.getElementById("mobileExpandableHeaderContent");
+      const collapsedEl = document.getElementById("mobileCollapsedHeaderBar");
+      if (expandedEl && collapsedEl) {
+        expandedEl.classList.toggle("hidden", isMobileHeaderCollapsed);
+        collapsedEl.classList.toggle("hidden", !isMobileHeaderCollapsed);
+      }
+      if (mapInstance && !document.getElementById("page-map")?.classList.contains("hidden")) {
+        setTimeout(() => mapInstance.invalidateSize(), 150);
+      }
+    }
 
     function getVendorStatewideStates(v) {
       if (Array.isArray(v.statewideStates)) return v.statewideStates.filter(Boolean);
@@ -2221,6 +2264,26 @@
       populateDropdownOptions();
       renderAllViews();
       initLeafletMap();
+
+      let lastMobileScrollY = window.scrollY;
+      window.addEventListener("scroll", () => {
+        if (window.innerWidth >= 768) return;
+        const currentY = window.scrollY;
+        if (currentY > 90 && currentY > lastMobileScrollY + 12 && !isMobileHeaderCollapsed) {
+          toggleMobileHeaderCollapse(true);
+        } else if (currentY <= 12 && isMobileHeaderCollapsed) {
+          toggleMobileHeaderCollapse(false);
+        }
+        lastMobileScrollY = currentY;
+      }, { passive: true });
+
+      window.addEventListener("resize", () => {
+        if (window.innerWidth >= 768 && isMobileHeaderCollapsed) {
+          isMobileHeaderCollapsed = false;
+          document.getElementById("mobileExpandableHeaderContent")?.classList.remove("hidden");
+          document.getElementById("mobileCollapsedHeaderBar")?.classList.add("hidden");
+        }
+      });
 
       const isSandboxedPreview = window.self !== window.top || window.location.protocol === "about:" || window.location.protocol === "blob:";
       if (isSandboxedPreview) {
@@ -2778,6 +2841,10 @@
       if (!canCurrentUserAccessPage(pageName)) {
         showToast("Access to this page is restricted.", "warning");
         return;
+      }
+      const mobilePill = document.getElementById("mobileCollapsedPagePill");
+      if (mobilePill && PORTAL_PAGES_META[pageName]) {
+        mobilePill.textContent = PORTAL_PAGES_META[pageName].short;
       }
       ["overview", "map", "requests", "directory", "deleted"].forEach(p => {
         const sec = document.getElementById(`page-${p}`);
@@ -3513,11 +3580,12 @@
       const modal = document.getElementById("vrModal");
       const form = document.getElementById("vrForm");
       const candidatesWrapper = document.getElementById("vrVendorCandidatesSectionWrapper");
-      const facSelect = document.getElementById("vrFacilityType");
-      const customFacInp = document.getElementById("vrCustomFacilityType");
       form.reset();
       document.querySelectorAll('input[name="vrServices"]').forEach(cb => cb.checked = false);
       modalTempVrCandidates = [];
+
+      const facSel = document.getElementById("vrFacilityType");
+      const customFacInp = document.getElementById("vrCustomFacilityType");
       if (customFacInp) {
         customFacInp.classList.add("hidden");
         customFacInp.required = false;
@@ -3535,18 +3603,16 @@
         document.getElementById("vrSiteAddress").value = vr.siteAddress || "";
 
         const savedFac = (vr.facilityType || "").trim();
-        const presetFacs = facSelect
-          ? Array.from(facSelect.options).map(opt => opt.value).filter(val => val && val !== "__CUSTOM__")
+        const presetFacs = facSel
+          ? Array.from(facSel.options).map(opt => opt.value).filter(val => val && val !== "__CUSTOM__")
           : [];
-        if (facSelect && presetFacs.includes(savedFac)) {
-          facSelect.value = savedFac;
-        } else if (facSelect && customFacInp && savedFac) {
-          facSelect.value = "__CUSTOM__";
+        if (facSel && presetFacs.includes(savedFac)) {
+          facSel.value = savedFac;
+        } else if (facSel && customFacInp && savedFac) {
+          facSel.value = "__CUSTOM__";
           customFacInp.value = savedFac;
           customFacInp.classList.remove("hidden");
           customFacInp.required = true;
-        } else if (facSelect) {
-          facSelect.value = "";
         }
 
         document.getElementById("vrFrequency").value = vr.frequency || "5x/Week (Mon–Fri)";
@@ -3574,7 +3640,6 @@
       } else {
         document.getElementById("vrModalTitle").textContent = "Create Vendor Request (VR)";
         document.getElementById("vrEditId").value = "";
-        if (facSelect) facSelect.value = "";
         document.getElementById("vrState").value = "FL";
         document.getElementById("vrStatus").value = "Open / Sourcing";
         const defaultDue = new Date(Date.now() + 3 * 86400000).toISOString().slice(0, 10);
@@ -3614,7 +3679,7 @@
       const city = document.getElementById("vrCity").value.trim();
       const state = document.getElementById("vrState").value;
       const facSelVal = document.getElementById("vrFacilityType").value;
-      const resolvedFacilityType = facSelVal === "__CUSTOM__"
+      const facilityType = facSelVal === "__CUSTOM__"
         ? (document.getElementById("vrCustomFacilityType").value.trim() || "Commercial Facility")
         : facSelVal;
 
@@ -3637,7 +3702,7 @@
         city,
         state,
         siteAddress: document.getElementById("vrSiteAddress").value.trim(),
-        facilityType: resolvedFacilityType,
+        facilityType,
         services: selectedServices,
         frequency: document.getElementById("vrFrequency").value,
         dueDate: document.getElementById("vrDueDate").value,
@@ -5004,7 +5069,7 @@
           if (!hay.includes(search)) return false;
         }
         return true;
-      }).sort((a, b) => (a.company || "").trim().localeCompare((b.company || "").trim(), undefined, { sensitivity: "base", numeric: true }));
+      }).sort((a, b) => (a.company || "").localeCompare(b.company || "", undefined, { sensitivity: "base", numeric: true }));
     }
 
     function applyDirectoryFilters() {
