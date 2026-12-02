@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Agile Facility Solutions - Vendor Partners</title>
   
   <!-- Tailwind CSS -->
@@ -120,6 +120,13 @@
       object-fit: contain;
       flex-shrink: 0;
       display: block;
+    }
+    @media (max-width: 639px) {
+      input, select, textarea,
+      input[type="text"], input[type="email"], input[type="date"], input[type="password"] {
+        font-size: 16px !important;
+        line-height: 1.4 !important;
+      }
     }
   </style>
 </head>
@@ -655,7 +662,7 @@
               <i class="fa-solid fa-star text-rose-600 mr-1"></i> Client Facility Site Address
             </label>
             <div class="flex gap-2">
-              <input type="text" id="clientSiteInput" placeholder="e.g. Manchester, NH or Toronto, ON" class="flex-1 px-3 py-2 text-xs bg-white border border-slate-300 rounded-lg focus:ring-2 focus:ring-[#0095D9] outline-none" />
+              <input type="text" id="clientSiteInput" placeholder="e.g. Manchester, NH or Toronto, ON" class="flex-1 px-3 py-2 text-base sm:text-xs bg-white border border-slate-300 rounded-lg focus:ring-2 focus:ring-[#0095D9] outline-none" />
               <button id="btnLocateClient" onclick="calculateClientSiteDistances()" class="px-3.5 py-2 rounded-lg bg-[#0095D9] hover:bg-[#0284c7] text-white text-xs font-bold shrink-0 transition flex items-center gap-1.5">
                 <i class="fa-solid fa-route"></i> Compare
               </button>
@@ -786,11 +793,11 @@
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 bg-[#F4F7FB] p-4 rounded-xl border border-slate-200">
           <div>
             <label class="block text-[11px] font-bold text-[#0D2561] mb-1">Search Client, City, Vendor, or Address</label>
-            <input type="text" id="vrFilterSearch" oninput="renderVendorRequestsPage()" placeholder="Client name, city, vendor..." class="w-full px-3 py-2 text-xs bg-white border border-slate-300 rounded-lg focus:ring-2 focus:ring-[#0095D9] outline-none" />
+            <input type="text" id="vrFilterSearch" oninput="renderVendorRequestsPage()" placeholder="Client name, city, vendor..." class="w-full px-3 py-2 text-base sm:text-xs bg-white border border-slate-300 rounded-lg focus:ring-2 focus:ring-[#0095D9] outline-none" />
           </div>
           <div>
             <label class="block text-[11px] font-bold text-[#0D2561] mb-1">Queue Status</label>
-            <select id="vrFilterStatus" onchange="renderVendorRequestsPage()" class="w-full px-3 py-2 text-xs bg-white border border-slate-300 rounded-lg focus:ring-2 focus:ring-[#0095D9] outline-none">
+            <select id="vrFilterStatus" onchange="renderVendorRequestsPage()" class="w-full px-3 py-2 text-base sm:text-xs bg-white border border-slate-300 rounded-lg focus:ring-2 focus:ring-[#0095D9] outline-none">
               <option value="ALL">All Queue Statuses</option>
               <option value="Open / Sourcing">Open / Sourcing</option>
               <option value="In Progress / Vetting">In Progress / Vetting</option>
@@ -800,13 +807,13 @@
           </div>
           <div>
             <label class="block text-[11px] font-bold text-[#0D2561] mb-1">Required Service</label>
-            <select id="vrFilterService" onchange="renderVendorRequestsPage()" class="w-full px-3 py-2 text-xs bg-white border border-slate-300 rounded-lg focus:ring-2 focus:ring-[#0095D9] outline-none">
+            <select id="vrFilterService" onchange="renderVendorRequestsPage()" class="w-full px-3 py-2 text-base sm:text-xs bg-white border border-slate-300 rounded-lg focus:ring-2 focus:ring-[#0095D9] outline-none">
               <option value="ALL">All 14 Facility Services</option>
             </select>
           </div>
           <div>
             <label class="block text-[11px] font-bold text-[#0D2561] mb-1">Sort Queue By</label>
-            <select id="vrSortBy" onchange="renderVendorRequestsPage()" class="w-full px-3 py-2 text-xs bg-white border border-slate-300 rounded-lg focus:ring-2 focus:ring-[#0095D9] outline-none">
+            <select id="vrSortBy" onchange="renderVendorRequestsPage()" class="w-full px-3 py-2 text-base sm:text-xs bg-white border border-slate-300 rounded-lg focus:ring-2 focus:ring-[#0095D9] outline-none">
               <option value="DUE_ASC">Soonest Due Date First</option>
               <option value="NEWEST">Newest Requests First</option>
             </select>
@@ -859,17 +866,17 @@
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-7 gap-3 bg-[#F4F7FB] p-4 rounded-xl border border-slate-200">
           <div>
             <label class="block text-[11px] font-bold text-[#0D2561] mb-1">Keyword / Contact</label>
-            <input type="text" id="filterSearch" oninput="applyDirectoryFilters()" placeholder="Company, CEO, email..." class="w-full px-3 py-2 text-xs bg-white border border-slate-300 rounded-lg focus:ring-2 focus:ring-[#0095D9] outline-none" />
+            <input type="text" id="filterSearch" oninput="applyDirectoryFilters()" placeholder="Company, CEO, email..." class="w-full px-3 py-2 text-base sm:text-xs bg-white border border-slate-300 rounded-lg focus:ring-2 focus:ring-[#0095D9] outline-none" />
           </div>
           <div>
             <label class="block text-[11px] font-bold text-[#0D2561] mb-1">Service Capability (14)</label>
-            <select id="filterService" onchange="applyDirectoryFilters()" class="w-full px-3 py-2 text-xs bg-white border border-slate-300 rounded-lg focus:ring-2 focus:ring-[#0095D9] outline-none">
+            <select id="filterService" onchange="applyDirectoryFilters()" class="w-full px-3 py-2 text-base sm:text-xs bg-white border border-slate-300 rounded-lg focus:ring-2 focus:ring-[#0095D9] outline-none">
               <option value="ALL">All 14 Facility Services</option>
             </select>
           </div>
           <div>
             <label class="block text-[11px] font-bold text-[#0D2561] mb-1">State / Province Coverage</label>
-            <select id="filterState" onchange="clearRegionFilter(false); applyDirectoryFilters();" class="w-full px-3 py-2 text-xs bg-white border border-slate-300 rounded-lg focus:ring-2 focus:ring-[#0095D9] outline-none">
+            <select id="filterState" onchange="clearRegionFilter(false); applyDirectoryFilters();" class="w-full px-3 py-2 text-base sm:text-xs bg-white border border-slate-300 rounded-lg focus:ring-2 focus:ring-[#0095D9] outline-none">
               <option value="ALL">All US States & Canada</option>
             </select>
             <div id="filterStateActiveBanner" class="hidden mt-1.5 flex items-center justify-between gap-2 px-2.5 py-1 rounded-lg bg-[#0D2561] text-[#FBC738] text-[10px] font-extrabold">
@@ -879,11 +886,11 @@
           </div>
           <div>
             <label class="block text-[11px] font-bold text-[#0D2561] mb-1">City, State/Province</label>
-            <input type="text" id="filterCity" oninput="applyDirectoryFilters()" placeholder="e.g. Toronto, ON..." class="w-full px-3 py-2 text-xs bg-white border border-slate-300 rounded-lg focus:ring-2 focus:ring-[#0095D9] outline-none" />
+            <input type="text" id="filterCity" oninput="applyDirectoryFilters()" placeholder="e.g. Toronto, ON..." class="w-full px-3 py-2 text-base sm:text-xs bg-white border border-slate-300 rounded-lg focus:ring-2 focus:ring-[#0095D9] outline-none" />
           </div>
           <div>
             <label class="block text-[11px] font-bold text-[#0D2561] mb-1">Partner Status</label>
-            <select id="filterStatus" onchange="applyDirectoryFilters()" class="w-full px-3 py-2 text-xs bg-white border border-slate-300 rounded-lg focus:ring-2 focus:ring-[#0095D9] outline-none">
+            <select id="filterStatus" onchange="applyDirectoryFilters()" class="w-full px-3 py-2 text-base sm:text-xs bg-white border border-slate-300 rounded-lg focus:ring-2 focus:ring-[#0095D9] outline-none">
               <option value="ALL">All Statuses</option>
               <option value="Active">Active Partners</option>
               <option value="Available">Available Partners</option>
@@ -892,7 +899,7 @@
           </div>
           <div>
             <label class="block text-[11px] font-bold text-[#0D2561] mb-1">Payment Plan (APP)</label>
-            <select id="filterAppStatus" onchange="applyDirectoryFilters()" class="w-full px-3 py-2 text-xs bg-white border border-slate-300 rounded-lg focus:ring-2 focus:ring-[#0095D9] outline-none">
+            <select id="filterAppStatus" onchange="applyDirectoryFilters()" class="w-full px-3 py-2 text-base sm:text-xs bg-white border border-slate-300 rounded-lg focus:ring-2 focus:ring-[#0095D9] outline-none">
               <option value="ALL">All APP Statuses</option>
               <option value="ON_APP">On APP (Accelerated Payment)</option>
               <option value="NOT_ON_APP">Not on APP</option>
@@ -900,7 +907,7 @@
           </div>
           <div>
             <label class="block text-[11px] font-bold text-[#0D2561] mb-1">Network</label>
-            <select id="filterNetwork" onchange="applyDirectoryFilters()" class="w-full px-3 py-2 text-xs bg-white border border-slate-300 rounded-lg focus:ring-2 focus:ring-[#0095D9] outline-none">
+            <select id="filterNetwork" onchange="applyDirectoryFilters()" class="w-full px-3 py-2 text-base sm:text-xs bg-white border border-slate-300 rounded-lg focus:ring-2 focus:ring-[#0095D9] outline-none">
               <option value="ALL">All Networks</option>
               <option value="AGILE">Agile Network</option>
               <option value="ANAGO">Anago Master</option>
@@ -951,7 +958,7 @@
             <p class="text-xs text-slate-500 mt-0.5">Audit trail of deleted vendors and leads with 1-click restoration.</p>
           </div>
           <div class="flex items-center gap-2">
-            <input type="text" id="deletedSearchInput" oninput="renderDeletedPage()" placeholder="Search deleted company, user..." class="w-full sm:w-72 px-3 py-2 text-xs bg-[#F4F7FB] border border-slate-300 rounded-xl focus:ring-2 focus:ring-[#0095D9] outline-none" />
+            <input type="text" id="deletedSearchInput" oninput="renderDeletedPage()" placeholder="Search deleted company, user..." class="w-full sm:w-72 px-3 py-2 text-base sm:text-xs bg-[#F4F7FB] border border-slate-300 rounded-xl focus:ring-2 focus:ring-[#0095D9] outline-none" />
             <button onclick="clearAllDeletedArchive()" class="px-3 py-2 rounded-xl bg-rose-50 hover:bg-rose-600 hover:text-white text-rose-600 text-xs font-bold border border-rose-200 transition shrink-0">
               <i class="fa-solid fa-trash-can mr-1"></i> Clear Archive
             </button>
@@ -1332,33 +1339,38 @@
   <!-- ===================================================================== -->
   <!-- MODAL 6: COMPILED VENDOR CARD MODAL                                   -->
   <!-- ===================================================================== -->
-  <div id="vendorProfileDetailModal" class="hidden fixed inset-0 z-50 bg-[#081842]/75 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
+  <div id="vendorProfileDetailModal" class="hidden fixed inset-0 z-50 bg-[#081842]/75 backdrop-blur-sm flex items-center justify-center p-2.5 sm:p-4 overflow-y-auto">
     <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-3xl w-full overflow-hidden flex flex-col max-h-[92vh]">
-      <div id="vProfileHeader" class="bg-gradient-to-r from-[#081842] via-[#0D2561] to-[#13327A] px-6 py-5 text-white flex items-start justify-between gap-4 border-b border-[#0095D9]/30">
-        <div class="flex items-start gap-3.5 min-w-0">
-          <div id="vProfileIconBox" class="w-12 h-12 rounded-2xl bg-[#0095D9]/20 border border-[#0095D9]/50 flex items-center justify-center text-[#FBC738] text-xl shrink-0 mt-0.5">
+      <div id="vProfileHeader" class="bg-gradient-to-r from-[#081842] via-[#0D2561] to-[#13327A] px-4 py-4 sm:px-6 sm:py-5 text-white flex flex-col sm:flex-row sm:items-start justify-between gap-3 sm:gap-4 border-b border-[#0095D9]/30">
+        <div class="flex items-start gap-3 sm:gap-3.5 min-w-0 flex-1">
+          <div id="vProfileIconBox" class="w-10 h-10 sm:w-12 sm:h-12 rounded-xl sm:rounded-2xl bg-[#0095D9]/20 border border-[#0095D9]/50 flex items-center justify-center text-[#FBC738] text-lg sm:text-xl shrink-0 mt-0.5">
             <i class="fa-solid fa-id-card"></i>
           </div>
-          <div class="min-w-0">
-            <div class="flex items-center gap-2">
-              <span id="vProfileCardLabel" class="text-[10px] font-extrabold uppercase tracking-widest text-[#7dd3fc]">Compiled Vendor Card</span>
-              <span id="vProfileHqSub" class="text-[11px] text-slate-300 truncate"></span>
+          <div class="min-w-0 flex-1">
+            <div class="flex items-start justify-between gap-2">
+              <div class="flex flex-wrap items-center gap-x-2 gap-y-0.5 min-w-0">
+                <span id="vProfileCardLabel" class="text-[10px] font-extrabold uppercase tracking-widest text-[#7dd3fc] whitespace-nowrap">Compiled Vendor Card</span>
+                <span id="vProfileHqSub" class="text-[11px] text-slate-300"></span>
+              </div>
+              <button type="button" id="vProfileCloseXBtnMobile" onclick="closeVendorProfileDetailModal()" class="sm:hidden w-8 h-8 rounded-lg bg-white/10 hover:bg-white/20 text-white flex items-center justify-center shrink-0">
+                <i class="fa-solid fa-xmark"></i>
+              </button>
             </div>
-            <h3 id="vProfileCompany" class="font-display font-extrabold text-xl text-white leading-tight mt-0.5 truncate">Vendor Card</h3>
+            <h3 id="vProfileCompany" class="font-display font-extrabold text-lg sm:text-xl text-white leading-snug mt-0.5 break-words">Vendor Card</h3>
             <div id="vProfileBadges" class="flex flex-wrap items-center gap-1.5 mt-2"></div>
           </div>
         </div>
-        <div class="flex items-center gap-2 shrink-0">
-          <button type="button" id="vProfileCopyAllBtn" class="px-3 py-1.5 rounded-xl bg-[#FBC738] hover:bg-[#facc15] text-[#0D2561] text-xs font-extrabold shadow transition flex items-center gap-1.5">
+        <div class="flex items-center justify-end gap-2 shrink-0 pt-2 sm:pt-0 border-t sm:border-t-0 border-white/10">
+          <button type="button" id="vProfileCopyAllBtn" class="w-full sm:w-auto justify-center px-3 py-1.5 rounded-xl bg-[#FBC738] hover:bg-[#facc15] text-[#0D2561] text-xs font-extrabold shadow transition flex items-center gap-1.5 whitespace-nowrap">
             <i class="fa-regular fa-copy"></i> Copy Vendor Card
           </button>
-          <button type="button" id="vProfileCloseXBtn" onclick="closeVendorProfileDetailModal()" class="w-8 h-8 rounded-lg bg-white/10 hover:bg-white/20 text-white flex items-center justify-center">
+          <button type="button" id="vProfileCloseXBtn" onclick="closeVendorProfileDetailModal()" class="hidden sm:flex w-8 h-8 rounded-lg bg-white/10 hover:bg-white/20 text-white items-center justify-center">
             <i class="fa-solid fa-xmark"></i>
           </button>
         </div>
       </div>
-      <div id="vProfileBody" class="p-6 overflow-y-auto space-y-4 text-xs flex-1"></div>
-      <div id="vProfileFooter" class="px-6 py-3.5 bg-slate-50 border-t border-slate-200 flex flex-wrap items-center justify-between gap-2"></div>
+      <div id="vProfileBody" class="p-4 sm:p-6 overflow-y-auto space-y-4 text-xs flex-1"></div>
+      <div id="vProfileFooter" class="px-4 py-3 sm:px-6 sm:py-3.5 bg-slate-50 border-t border-slate-200 flex flex-wrap items-center justify-between gap-2"></div>
     </div>
   </div>
 
@@ -1553,19 +1565,21 @@
           </div>
           <div>
             <label class="block text-xs font-bold text-[#0D2561] mb-1">Type of Facility *</label>
-            <input type="text" id="vrFacilityType" list="vrFacilityTypeOptions" required placeholder="Search or type facility type..." class="w-full px-3 py-2 text-xs border border-slate-300 rounded-xl focus:ring-2 focus:ring-[#0095D9] outline-none" />
-            <datalist id="vrFacilityTypeOptions">
-              <option value="Corporate Office / Commercial Building"></option>
-              <option value="Manufacturing / Industrial Plant"></option>
-              <option value="Warehouse / Distribution Center"></option>
-              <option value="Medical Clinic / Healthcare Facility"></option>
-              <option value="Cleanroom / Controlled Environment Lab"></option>
-              <option value="Retail Storefront / Shopping Center"></option>
-              <option value="Educational Campus / School"></option>
-              <option value="Financial Institution / Bank Branch"></option>
-              <option value="Hospitality / Hotel Property"></option>
-              <option value="Multi-Tenant / HOA / Residential Complex"></option>
-            </datalist>
+            <select id="vrFacilityType" required onchange="handleVrFacilityTypeChange()" class="w-full px-3 py-2 text-xs font-semibold border border-slate-300 rounded-xl bg-white focus:ring-2 focus:ring-[#0095D9] outline-none">
+              <option value="" disabled selected>Select facility type...</option>
+              <option value="Corporate Office / Commercial Building">Corporate Office / Commercial Building</option>
+              <option value="Manufacturing / Industrial Plant">Manufacturing / Industrial Plant</option>
+              <option value="Warehouse / Distribution Center">Warehouse / Distribution Center</option>
+              <option value="Medical Clinic / Healthcare Facility">Medical Clinic / Healthcare Facility</option>
+              <option value="Cleanroom / Controlled Environment Lab">Cleanroom / Controlled Environment Lab</option>
+              <option value="Retail Storefront / Shopping Center">Retail Storefront / Shopping Center</option>
+              <option value="Educational Campus / School">Educational Campus / School</option>
+              <option value="Financial Institution / Bank Branch">Financial Institution / Bank Branch</option>
+              <option value="Hospitality / Hotel Property">Hospitality / Hotel Property</option>
+              <option value="Multi-Tenant / HOA / Residential Complex">Multi-Tenant / HOA / Residential Complex</option>
+              <option value="__CUSTOM__">Other (Custom Facility Type...)</option>
+            </select>
+            <input type="text" id="vrCustomFacilityType" placeholder="Type custom facility type..." class="hidden mt-1.5 w-full px-3 py-2 text-xs bg-[#F4F7FB] border border-[#0095D9] rounded-xl focus:ring-2 focus:ring-[#0095D9] outline-none" />
           </div>
         </div>
 
@@ -3398,6 +3412,16 @@
       if (prev) prev.textContent = `${client} - ${city}, ${state}`;
     }
 
+    function handleVrFacilityTypeChange() {
+      const sel = document.getElementById("vrFacilityType");
+      const customInp = document.getElementById("vrCustomFacilityType");
+      if (!sel || !customInp) return;
+      const isCustom = sel.value === "__CUSTOM__";
+      customInp.classList.toggle("hidden", !isCustom);
+      customInp.required = isCustom;
+      if (isCustom) customInp.focus();
+    }
+
     function getVrCandidateStageBadgeClass(stage) {
       if (stage === "Ready to Start Services" || stage === "Vendor for Onboarding") return "bg-emerald-100 text-emerald-900 border-emerald-300";
       if (stage === "Site Visit Scheduled" || stage === "Site Visit Completed") return "bg-sky-100 text-sky-900 border-sky-300";
@@ -3479,9 +3503,16 @@
       const modal = document.getElementById("vrModal");
       const form = document.getElementById("vrForm");
       const candidatesWrapper = document.getElementById("vrVendorCandidatesSectionWrapper");
+      const facSelect = document.getElementById("vrFacilityType");
+      const customFacInp = document.getElementById("vrCustomFacilityType");
       form.reset();
       document.querySelectorAll('input[name="vrServices"]').forEach(cb => cb.checked = false);
       modalTempVrCandidates = [];
+      if (customFacInp) {
+        customFacInp.classList.add("hidden");
+        customFacInp.required = false;
+        customFacInp.value = "";
+      }
 
       if (vrId) {
         const vr = vendorRequests.find(item => item.id === vrId);
@@ -3492,7 +3523,22 @@
         document.getElementById("vrCity").value = vr.city || "";
         document.getElementById("vrState").value = vr.state || "FL";
         document.getElementById("vrSiteAddress").value = vr.siteAddress || "";
-        document.getElementById("vrFacilityType").value = vr.facilityType || "";
+
+        const savedFac = (vr.facilityType || "").trim();
+        const presetFacs = facSelect
+          ? Array.from(facSelect.options).map(opt => opt.value).filter(val => val && val !== "__CUSTOM__")
+          : [];
+        if (facSelect && presetFacs.includes(savedFac)) {
+          facSelect.value = savedFac;
+        } else if (facSelect && customFacInp && savedFac) {
+          facSelect.value = "__CUSTOM__";
+          customFacInp.value = savedFac;
+          customFacInp.classList.remove("hidden");
+          customFacInp.required = true;
+        } else if (facSelect) {
+          facSelect.value = "";
+        }
+
         document.getElementById("vrFrequency").value = vr.frequency || "5x/Week (Mon–Fri)";
         document.getElementById("vrDueDate").value = vr.dueDate || "";
         document.getElementById("vrStatus").value = vr.status || "Open / Sourcing";
@@ -3518,6 +3564,7 @@
       } else {
         document.getElementById("vrModalTitle").textContent = "Create Vendor Request (VR)";
         document.getElementById("vrEditId").value = "";
+        if (facSelect) facSelect.value = "";
         document.getElementById("vrState").value = "FL";
         document.getElementById("vrStatus").value = "Open / Sourcing";
         const defaultDue = new Date(Date.now() + 3 * 86400000).toISOString().slice(0, 10);
@@ -3556,6 +3603,10 @@
       const clientName = document.getElementById("vrClientName").value.trim();
       const city = document.getElementById("vrCity").value.trim();
       const state = document.getElementById("vrState").value;
+      const facSelVal = document.getElementById("vrFacilityType").value;
+      const resolvedFacilityType = facSelVal === "__CUSTOM__"
+        ? (document.getElementById("vrCustomFacilityType").value.trim() || "Commercial Facility")
+        : facSelVal;
 
       const cleanedCandidates = modalTempVrCandidates
         .filter(c => (c.company || "").trim() || (c.repName || "").trim())
@@ -3576,7 +3627,7 @@
         city,
         state,
         siteAddress: document.getElementById("vrSiteAddress").value.trim(),
-        facilityType: document.getElementById("vrFacilityType").value.trim(),
+        facilityType: resolvedFacilityType,
         services: selectedServices,
         frequency: document.getElementById("vrFrequency").value,
         dueDate: document.getElementById("vrDueDate").value,
@@ -5541,51 +5592,57 @@
       const companyEl = document.getElementById("vProfileCompany");
       const copyBtn = document.getElementById("vProfileCopyAllBtn");
       const closeXBtn = document.getElementById("vProfileCloseXBtn");
+      const closeXBtnMobile = document.getElementById("vProfileCloseXBtnMobile");
 
       if (headerEl) {
         headerEl.className = isAnago
-          ? "bg-gradient-to-r from-[#F59E0B] via-[#FBC738] to-[#FDE047] px-6 py-5 text-[#0D2561] flex items-start justify-between gap-4 border-b border-amber-400"
-          : "bg-gradient-to-r from-[#081842] via-[#0D2561] to-[#13327A] px-6 py-5 text-white flex items-start justify-between gap-4 border-b border-[#0095D9]/30";
+          ? "bg-gradient-to-r from-[#F59E0B] via-[#FBC738] to-[#FDE047] px-4 py-4 sm:px-6 sm:py-5 text-[#0D2561] flex flex-col sm:flex-row sm:items-start justify-between gap-3 sm:gap-4 border-b border-amber-400"
+          : "bg-gradient-to-r from-[#081842] via-[#0D2561] to-[#13327A] px-4 py-4 sm:px-6 sm:py-5 text-white flex flex-col sm:flex-row sm:items-start justify-between gap-3 sm:gap-4 border-b border-[#0095D9]/30";
       }
       if (iconBoxEl) {
         iconBoxEl.className = isAnago
-          ? "w-12 h-12 rounded-2xl bg-[#0D2561]/15 border border-[#0D2561]/30 flex items-center justify-center text-[#0D2561] text-xl shrink-0 mt-0.5"
-          : "w-12 h-12 rounded-2xl bg-[#0095D9]/20 border border-[#0095D9]/50 flex items-center justify-center text-[#FBC738] text-xl shrink-0 mt-0.5";
+          ? "w-10 h-10 sm:w-12 sm:h-12 rounded-xl sm:rounded-2xl bg-[#0D2561]/15 border border-[#0D2561]/30 flex items-center justify-center text-[#0D2561] text-lg sm:text-xl shrink-0 mt-0.5"
+          : "w-10 h-10 sm:w-12 sm:h-12 rounded-xl sm:rounded-2xl bg-[#0095D9]/20 border border-[#0095D9]/50 flex items-center justify-center text-[#FBC738] text-lg sm:text-xl shrink-0 mt-0.5";
       }
       if (cardLabelEl) {
         cardLabelEl.className = isAnago
-          ? "text-[10px] font-extrabold uppercase tracking-widest text-[#0D2561]/80"
-          : "text-[10px] font-extrabold uppercase tracking-widest text-[#7dd3fc]";
+          ? "text-[10px] font-extrabold uppercase tracking-widest text-[#0D2561]/80 whitespace-nowrap"
+          : "text-[10px] font-extrabold uppercase tracking-widest text-[#7dd3fc] whitespace-nowrap";
       }
       if (hqSubEl) {
         hqSubEl.className = isAnago
-          ? "text-[11px] font-bold text-[#0D2561]/85 truncate"
-          : "text-[11px] text-slate-300 truncate";
+          ? "text-[11px] font-bold text-[#0D2561]/85"
+          : "text-[11px] text-slate-300";
         hqSubEl.textContent = `• HQ: ${v.hqCity}, ${v.hqState}`;
       }
       if (companyEl) {
         companyEl.className = isAnago
-          ? "font-display font-extrabold text-xl text-[#0D2561] leading-tight mt-0.5 truncate"
-          : "font-display font-extrabold text-xl text-white leading-tight mt-0.5 truncate";
+          ? "font-display font-extrabold text-lg sm:text-xl text-[#0D2561] leading-snug mt-0.5 break-words"
+          : "font-display font-extrabold text-lg sm:text-xl text-white leading-snug mt-0.5 break-words";
         companyEl.textContent = v.company;
       }
       if (copyBtn) {
         copyBtn.className = isAnago
-          ? "px-3 py-1.5 rounded-xl bg-[#0D2561] hover:bg-[#13327A] text-[#FBC738] text-xs font-extrabold shadow transition flex items-center gap-1.5"
-          : "px-3 py-1.5 rounded-xl bg-[#FBC738] hover:bg-[#facc15] text-[#0D2561] text-xs font-extrabold shadow transition flex items-center gap-1.5";
+          ? "w-full sm:w-auto justify-center px-3 py-1.5 rounded-xl bg-[#0D2561] hover:bg-[#13327A] text-[#FBC738] text-xs font-extrabold shadow transition flex items-center gap-1.5 whitespace-nowrap"
+          : "w-full sm:w-auto justify-center px-3 py-1.5 rounded-xl bg-[#FBC738] hover:bg-[#facc15] text-[#0D2561] text-xs font-extrabold shadow transition flex items-center gap-1.5 whitespace-nowrap";
         copyBtn.onclick = () => copyDispatchSummary(v.id);
       }
       if (closeXBtn) {
         closeXBtn.className = isAnago
-          ? "w-8 h-8 rounded-lg bg-[#0D2561]/15 hover:bg-[#0D2561]/25 text-[#0D2561] flex items-center justify-center"
-          : "w-8 h-8 rounded-lg bg-white/10 hover:bg-white/20 text-white flex items-center justify-center";
+          ? "hidden sm:flex w-8 h-8 rounded-lg bg-[#0D2561]/15 hover:bg-[#0D2561]/25 text-[#0D2561] items-center justify-center"
+          : "hidden sm:flex w-8 h-8 rounded-lg bg-white/10 hover:bg-white/20 text-white items-center justify-center";
+      }
+      if (closeXBtnMobile) {
+        closeXBtnMobile.className = isAnago
+          ? "sm:hidden w-8 h-8 rounded-lg bg-[#0D2561]/15 hover:bg-[#0D2561]/25 text-[#0D2561] flex items-center justify-center shrink-0"
+          : "sm:hidden w-8 h-8 rounded-lg bg-white/10 hover:bg-white/20 text-white flex items-center justify-center shrink-0";
       }
 
       document.getElementById("vProfileBadges").innerHTML = `
-        ${isAnago ? `<span class="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold bg-[#0D2561] text-[#FBC738] border border-[#0D2561]">Anago Master</span>` : ""}
-        <span class="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold ${isAnago ? "bg-white/90 text-[#0D2561]" : "bg-[#FBC738] text-[#0D2561]"}">${statusLabel}</span>
-        <span class="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold ${isOnApp ? "bg-indigo-600 text-white" : (isAnago ? "bg-[#0D2561]/15 text-[#0D2561]" : "bg-white/15 text-slate-200")}">${isOnApp ? "⚡ On APP" : "Not on APP"}</span>
-        <span class="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold ${readiness.isReady ? "bg-emerald-600 text-white" : "bg-rose-600 text-white"}">${readiness.label}</span>
+        ${isAnago ? `<span class="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold bg-[#0D2561] text-[#FBC738] border border-[#0D2561] whitespace-nowrap">Anago Master</span>` : ""}
+        <span class="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold whitespace-nowrap ${isAnago ? "bg-white/90 text-[#0D2561]" : "bg-[#FBC738] text-[#0D2561]"}">${statusLabel}</span>
+        <span class="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold whitespace-nowrap ${isOnApp ? "bg-indigo-600 text-white" : (isAnago ? "bg-[#0D2561]/15 text-[#0D2561]" : "bg-white/15 text-slate-200")}">${isOnApp ? "⚡ On APP" : "Not on APP"}</span>
+        <span class="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold whitespace-nowrap ${readiness.isReady ? "bg-emerald-600 text-white" : "bg-rose-600 text-white"}">${readiness.label}</span>
       `;
 
       document.getElementById("vProfileBody").innerHTML = `
