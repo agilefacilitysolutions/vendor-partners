@@ -144,15 +144,27 @@
   <!-- FULL-SCREEN SECURITY AUTHENTICATION GATE -->
   <div id="authGateOverlay" class="fixed inset-0 z-[100] bg-[#081842] bg-cover bg-center bg-no-repeat flex items-center justify-center p-4 overflow-y-auto" style="background-image: linear-gradient(135deg, rgba(8, 24, 66, 0.72), rgba(13, 37, 97, 0.58)), url('https://images.pexels.com/photos/13466267/pexels-photo-13466267.jpeg?auto=compress&cs=tinysrgb&w=2000');">
     <div class="max-w-md w-full bg-white rounded-3xl shadow-2xl border border-white/20 overflow-hidden fade-in my-auto relative z-10">
-      <div class="bg-[#081842] px-7 py-6 text-white border-b border-[#0095D9]/30">
-        <div class="flex items-center gap-3">
-          <div class="w-11 h-11 rounded-2xl bg-[#0095D9]/20 border border-[#0095D9]/50 flex items-center justify-center text-[#FBC738] text-xl shadow-inner shrink-0">
-            <i class="fa-solid fa-shield-halved"></i>
+      <div class="bg-[#081842] px-6 py-5 text-white border-b border-[#0095D9]/30">
+        <div class="flex items-center justify-between gap-3">
+          <div class="flex items-center gap-3 min-w-0">
+            <div class="w-10 h-10 rounded-2xl bg-[#0095D9]/20 border border-[#0095D9]/50 flex items-center justify-center text-[#FBC738] text-lg shadow-inner shrink-0">
+              <i class="fa-solid fa-shield-halved"></i>
+            </div>
+            <div class="min-w-0">
+              <span class="inline-block text-[10px] font-extrabold uppercase tracking-widest text-[#7dd3fc] bg-[#0095D9]/20 px-2 py-0.5 rounded-full mb-1">Authorized Team Access Only</span>
+              <h1 class="font-display font-extrabold text-base sm:text-lg leading-tight text-white">Agile Facility Solutions</h1>
+              <p class="text-xs text-slate-300 font-medium">Vendor Management System</p>
+            </div>
           </div>
-          <div>
-            <span class="inline-block text-[10px] font-extrabold uppercase tracking-widest text-[#7dd3fc] bg-[#0095D9]/20 px-2 py-0.5 rounded-full mb-1">Authorized Team Access Only</span>
-            <h1 class="font-display font-extrabold text-lg leading-tight text-white">Agile Facility Solutions</h1>
-            <p class="text-xs text-slate-300">Vendor Partners & Operations Portal</p>
+          <div class="bg-white rounded-xl px-2.5 py-1.5 shadow-md border border-white/40 flex items-center justify-center shrink-0">
+            <svg viewBox="0 0 540 295" class="brand-logo-img h-8 sm:h-9" role="img" aria-label="Agile Facility Solutions">
+              <path d="M 10 82 C 65 44, 198 42, 232 78 C 254 101, 236 126, 206 144 C 216 118, 212 96, 186 80 C 150 58, 72 62, 10 82 Z" fill="#FBC738" />
+              <path d="M 102 8 L 16 232 L 54 232 L 74 176 L 136 176 L 156 232 L 196 232 L 112 8 Z M 106 66 L 126 144 L 84 144 Z" fill="#0B2560" />
+              <path d="M 32 96 C -6 138, 42 184, 152 178 C 186 176, 210 170, 224 164 C 204 166, 180 166, 148 164 C 66 158, 24 130, 32 96 Z" fill="#0095D9" />
+              <text x="200" y="218" font-family="'Plus Jakarta Sans', 'Inter', sans-serif" font-weight="800" font-size="148" letter-spacing="-4" fill="#0B2560">gile</text>
+              <text x="514" y="256" text-anchor="end" font-family="'Plus Jakarta Sans', 'Inter', sans-serif" font-weight="800" font-size="25" letter-spacing="8" fill="#0B2560">FACILITY</text>
+              <text x="514" y="288" text-anchor="end" font-family="'Plus Jakarta Sans', 'Inter', sans-serif" font-weight="800" font-size="25" letter-spacing="8" fill="#0B2560">SOLUTIONS</text>
+            </svg>
           </div>
         </div>
       </div>
@@ -2006,6 +2018,9 @@
           const list = [];
           snap.forEach(d => list.push(d.data()));
           if (this._callback) this._callback({ type: "authorized_users", data: list });
+          if (list.length > 0 && typeof window.refreshOpenVrDetailIfVisible === "function") {
+            window.refreshOpenVrDetailIfVisible();
+          }
         });
         const unsubPresence = onSnapshot(presenceCol, (snap) => {
           const list = [];
@@ -2258,6 +2273,7 @@
     let clientMarkerLayer = null;
     let routeLinesLayer = null;
     let currentClientSite = null;
+    let activeVrDetailModalId = null;
     let isMobileHeaderCollapsed = false;
 
     const PORTAL_PAGES_META = {
@@ -4274,13 +4290,19 @@
     function openVrDetailModal(vrId) {
       const vr = vendorRequests.find(item => item.id === vrId);
       if (!vr) return;
+      activeVrDetailModalId = vr.id;
       const displayTitle = `${vr.clientName} - ${vr.city}, ${vr.state}`;
       const assignedNamName = vr.assignedNam || vr.createdBy || "Team";
       const isAdmin = currentAuthProfile && currentAuthProfile.role === "admin";
       const namOptions = getAvailableNamOptions(assignedNamName);
       const matchedOwnerObj = namOptions.find(opt => opt.name.toLowerCase() === assignedNamName.toLowerCase());
-      const ownerDisplayWithPosition = matchedOwnerObj && matchedOwnerObj.title
-        ? `${matchedOwnerObj.name}, ${matchedOwnerObj.title}`
+      const resolvedOwnerTitle = (matchedOwnerObj && matchedOwnerObj.title)
+        ? matchedOwnerObj.title
+        : ((currentAuthProfile && currentAuthProfile.name && currentAuthProfile.name.toLowerCase() === assignedNamName.toLowerCase())
+            ? (currentAuthProfile.title || "")
+            : "");
+      const ownerDisplayWithPosition = resolvedOwnerTitle
+        ? `${assignedNamName}, ${resolvedOwnerTitle}`
         : assignedNamName;
       const statusBadgeMap = {
         "Open / Sourcing": "bg-amber-300 text-amber-950 border border-amber-400",
@@ -4435,7 +4457,15 @@
       document.getElementById("vrDetailModal").classList.remove("hidden");
     }
 
+    window.refreshOpenVrDetailIfVisible = function () {
+      const modal = document.getElementById("vrDetailModal");
+      if (modal && !modal.classList.contains("hidden") && activeVrDetailModalId) {
+        openVrDetailModal(activeVrDetailModalId);
+      }
+    };
+
     function closeVrDetailModal() {
+      activeVrDetailModalId = null;
       document.getElementById("vrDetailModal").classList.add("hidden");
     }
 
