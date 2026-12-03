@@ -1761,7 +1761,7 @@
               </button>
             </div>
             <h3 id="vrDetailTitle" class="font-display font-extrabold text-lg sm:text-xl text-white leading-snug mt-0.5 break-words">VR Details</h3>
-            <div id="vrDetailBadges" class="flex flex-nowrap items-center gap-1.5 mt-2 overflow-x-auto no-scrollbar"></div>
+            <div id="vrDetailBadges" class="flex flex-wrap items-center gap-1.5 mt-2"></div>
           </div>
         </div>
         <div class="flex items-center justify-end gap-2 shrink-0 pt-2 sm:pt-0 border-t sm:border-t-0 border-white/10">
@@ -4291,10 +4291,9 @@
       document.getElementById("vrDetailTitle").textContent = displayTitle;
       document.getElementById("vrDetailLocationSub").textContent = `• ${vr.city}, ${vr.state}`;
       document.getElementById("vrDetailBadges").innerHTML = `
-        <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase whitespace-nowrap shrink-0 ${badgeCls}">${escapeHtml(vr.status)}</span>
-        <span class="inline-flex items-center shrink-0 whitespace-nowrap">${formatVrDueDateBadge(vr.dueDate, vr.status)}</span>
-        <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-extrabold bg-[#FBC738] text-[#0D2561] whitespace-nowrap shrink-0"><i class="fa-solid fa-user-tie mr-1"></i>VR Owner: ${escapeHtml(assignedNamName)}</span>
-        <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-extrabold bg-white/15 text-white whitespace-nowrap shrink-0">${candidates.length} Interested Vendor${candidates.length === 1 ? "" : "s"}</span>
+        <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase whitespace-nowrap ${badgeCls}">${escapeHtml(vr.status)}</span>
+        <span class="inline-flex items-center whitespace-nowrap">${formatVrDueDateBadge(vr.dueDate, vr.status)}</span>
+        <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-extrabold bg-white/15 text-white whitespace-nowrap">${candidates.length} Interested Vendor${candidates.length === 1 ? "" : "s"}</span>
       `;
 
       const copyBtn = document.getElementById("vrDetailCopyBtn");
@@ -4309,16 +4308,8 @@
               <i class="fa-solid fa-location-dot text-rose-600 mt-0.5 shrink-0"></i>
               <span class="break-words">${escapeHtml(vr.siteAddress)}</span>
             </div>
-            <div class="pt-1.5 border-t border-slate-200/80 text-[11px] text-slate-500 space-y-1.5 min-w-0">
+            <div class="pt-1.5 border-t border-slate-200/80 text-[11px] text-slate-500">
               <div class="break-words">Requested by <strong class="text-[#0D2561]">${escapeHtml(vr.createdBy || "Team")}</strong> on ${escapeHtml(vr.createdAt || "")}</div>
-              <div class="space-y-1 min-w-0">
-                <span class="block font-semibold text-slate-600"><i class="fa-solid fa-user-tie text-indigo-600 mr-1"></i>VR Owner:</span>
-                ${isAdmin ? `
-                  <select onchange="reassignVrNam('${vr.id}', this.value)" class="w-full max-w-full min-w-0 truncate px-2.5 py-1.5 text-[11px] font-extrabold bg-white border border-indigo-300 rounded-lg text-[#0D2561] outline-none">
-                    ${namOptions.map(opt => `<option value="${escapeHtml(opt.name)}" ${opt.name.toLowerCase() === assignedNamName.toLowerCase() ? "selected" : ""}>${escapeHtml(opt.name)}${opt.title ? ` (${escapeHtml(opt.title)})` : ""}</option>`).join("")}
-                  </select>
-                ` : `<strong class="text-[#0D2561] block truncate">${escapeHtml(assignedNamName)}</strong>`}
-              </div>
             </div>
           </div>
 
@@ -4408,6 +4399,23 @@
             <input type="text" id="vrCommentInput-modal-${vr.id}" placeholder="Add update on vendor sourcing or endorsement..." class="flex-1 px-3 py-1.5 text-xs bg-white border border-slate-300 rounded-lg focus:ring-2 focus:ring-[#0095D9] outline-none" />
             <button type="submit" class="px-3.5 py-1.5 rounded-lg bg-[#0095D9] hover:bg-[#0284c7] text-white text-xs font-bold shrink-0 transition">Post</button>
           </form>
+        </div>
+
+        <div class="p-3.5 rounded-xl bg-[#F4F7FB] border border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2 min-w-0">
+          <div class="flex items-center gap-2 min-w-0">
+            <span class="w-7 h-7 rounded-lg bg-[#0D2561] text-[#FBC738] flex items-center justify-center text-xs shrink-0">
+              <i class="fa-solid fa-user-tie"></i>
+            </span>
+            <div class="min-w-0">
+              <span class="text-[10px] font-extrabold uppercase tracking-wider text-slate-500 block">VR Owner</span>
+              ${isAdmin ? "" : `<strong class="text-xs font-extrabold text-[#0D2561] block truncate">${escapeHtml(assignedNamName)}</strong>`}
+            </div>
+          </div>
+          ${isAdmin ? `
+            <select onchange="reassignVrNam('${vr.id}', this.value)" class="w-full sm:w-72 max-w-full min-w-0 truncate px-3 py-1.5 text-xs font-extrabold bg-white border border-slate-300 focus:border-[#0095D9] rounded-xl text-[#0D2561] outline-none">
+              ${namOptions.map(opt => `<option value="${escapeHtml(opt.name)}" ${opt.name.toLowerCase() === assignedNamName.toLowerCase() ? "selected" : ""}>${escapeHtml(opt.name)}${opt.title ? ` (${escapeHtml(opt.title)})` : ""}</option>`).join("")}
+            </select>
+          ` : `<span class="px-2.5 py-1 rounded-full bg-[#0D2561] text-[#FBC738] text-[10px] font-extrabold self-start sm:self-center shrink-0">Assigned Owner</span>`}
         </div>
       `;
 
