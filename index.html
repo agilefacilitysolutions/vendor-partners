@@ -1761,7 +1761,7 @@
               </button>
             </div>
             <h3 id="vrDetailTitle" class="font-display font-extrabold text-lg sm:text-xl text-white leading-snug mt-0.5 break-words">VR Details</h3>
-            <div id="vrDetailBadges" class="flex flex-wrap items-center gap-1.5 mt-2"></div>
+            <div id="vrDetailBadges" class="flex flex-nowrap items-center gap-1.5 mt-2 overflow-x-auto no-scrollbar"></div>
           </div>
         </div>
         <div class="flex items-center justify-end gap-2 shrink-0 pt-2 sm:pt-0 border-t sm:border-t-0 border-white/10">
@@ -4291,10 +4291,10 @@
       document.getElementById("vrDetailTitle").textContent = displayTitle;
       document.getElementById("vrDetailLocationSub").textContent = `• ${vr.city}, ${vr.state}`;
       document.getElementById("vrDetailBadges").innerHTML = `
-        <span class="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase whitespace-nowrap ${badgeCls}">${escapeHtml(vr.status)}</span>
-        ${formatVrDueDateBadge(vr.dueDate, vr.status)}
-        <span class="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold bg-[#FBC738] text-[#0D2561] whitespace-nowrap"><i class="fa-solid fa-user-tie mr-1"></i>VR Owner: ${escapeHtml(assignedNamName)}</span>
-        <span class="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold bg-white/15 text-white whitespace-nowrap">${candidates.length} Interested Vendor${candidates.length === 1 ? "" : "s"}</span>
+        <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase whitespace-nowrap shrink-0 ${badgeCls}">${escapeHtml(vr.status)}</span>
+        <span class="inline-flex items-center shrink-0 whitespace-nowrap">${formatVrDueDateBadge(vr.dueDate, vr.status)}</span>
+        <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-extrabold bg-[#FBC738] text-[#0D2561] whitespace-nowrap shrink-0"><i class="fa-solid fa-user-tie mr-1"></i>VR Owner: ${escapeHtml(assignedNamName)}</span>
+        <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-extrabold bg-white/15 text-white whitespace-nowrap shrink-0">${candidates.length} Interested Vendor${candidates.length === 1 ? "" : "s"}</span>
       `;
 
       const copyBtn = document.getElementById("vrDetailCopyBtn");
