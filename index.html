@@ -4278,6 +4278,10 @@
       const assignedNamName = vr.assignedNam || vr.createdBy || "Team";
       const isAdmin = currentAuthProfile && currentAuthProfile.role === "admin";
       const namOptions = getAvailableNamOptions(assignedNamName);
+      const matchedOwnerObj = namOptions.find(opt => opt.name.toLowerCase() === assignedNamName.toLowerCase());
+      const ownerDisplayWithPosition = matchedOwnerObj && matchedOwnerObj.title
+        ? `${matchedOwnerObj.name}, ${matchedOwnerObj.title}`
+        : assignedNamName;
       const statusBadgeMap = {
         "Open / Sourcing": "bg-amber-300 text-amber-950 border border-amber-400",
         "In Progress / Vetting": "bg-[#0095D9] text-white",
@@ -4408,14 +4412,14 @@
             </span>
             <div class="min-w-0">
               <span class="text-[10px] font-extrabold uppercase tracking-wider text-slate-500 block">VR Owner</span>
-              ${isAdmin ? "" : `<strong class="text-xs font-extrabold text-[#0D2561] block truncate">${escapeHtml(assignedNamName)}</strong>`}
+              ${isAdmin ? "" : `<strong class="text-xs font-extrabold text-[#0D2561] block truncate">${escapeHtml(ownerDisplayWithPosition)}</strong>`}
             </div>
           </div>
           ${isAdmin ? `
             <select onchange="reassignVrNam('${vr.id}', this.value)" class="w-full sm:w-72 max-w-full min-w-0 truncate px-3 py-1.5 text-xs font-extrabold bg-white border border-slate-300 focus:border-[#0095D9] rounded-xl text-[#0D2561] outline-none">
-              ${namOptions.map(opt => `<option value="${escapeHtml(opt.name)}" ${opt.name.toLowerCase() === assignedNamName.toLowerCase() ? "selected" : ""}>${escapeHtml(opt.name)}${opt.title ? ` (${escapeHtml(opt.title)})` : ""}</option>`).join("")}
+              ${namOptions.map(opt => `<option value="${escapeHtml(opt.name)}" ${opt.name.toLowerCase() === assignedNamName.toLowerCase() ? "selected" : ""}>${escapeHtml(opt.name)}${opt.title ? `, ${escapeHtml(opt.title)}` : ""}</option>`).join("")}
             </select>
-          ` : `<span class="px-2.5 py-1 rounded-full bg-[#0D2561] text-[#FBC738] text-[10px] font-extrabold self-start sm:self-center shrink-0">Assigned Owner</span>`}
+          ` : ""}
         </div>
       `;
 
