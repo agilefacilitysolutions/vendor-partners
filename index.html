@@ -1547,7 +1547,7 @@
               <input type="text" id="adminNewUserName" required placeholder="Full Name (e.g. Peter Vance) *" class="sm:col-span-4 px-3 py-2 text-xs bg-white border border-slate-300 rounded-xl focus:ring-2 focus:ring-[#0095D9] outline-none" />
               <select id="adminNewUserRole" onchange="toggleNewUserPagePermissionsBox()" class="sm:col-span-3 px-2.5 py-2 text-xs font-bold bg-white border border-slate-300 rounded-xl focus:ring-2 focus:ring-[#0095D9] outline-none">
                 <option value="member">Team Member</option>
-                <option value="admin">Admin (All Pages)</option>
+                <option value="admin">VMS Admin (All Pages)</option>
               </select>
             </div>
 
@@ -2636,7 +2636,7 @@
 
     function promptCloudSyncDisconnect() {
       if (!currentAuthProfile || currentAuthProfile.role !== "admin") {
-        showToast("Only Portal Admins can inspect Live Cloud Sync settings.", "warning");
+        showToast("Only VMS Admins can inspect Live Cloud Sync settings.", "warning");
         return;
       }
       document.getElementById("cloudSyncAuthModal")?.classList.remove("hidden");
@@ -2720,7 +2720,7 @@
                 <div class="flex items-center gap-2 flex-wrap">
                   <span class="font-extrabold text-[#0D2561] truncate">${escapeHtml(u.name || u.email)}</span>
                   <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold uppercase ${isAdmin ? "bg-emerald-100 text-emerald-800" : "bg-sky-100 text-sky-800"}">
-                    ${isAdmin ? "Admin" : "Member"}
+                    ${isAdmin ? "VMS Admin" : "Member"}
                   </span>
                   ${isOwner ? '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800">Owner</span>' : ""}
                   ${lastSeenDisplay}
@@ -3127,7 +3127,6 @@
           return fallbackMs || 0;
         };
 
-        // 1. Vendor & Lead Directory events (additions, updates, comments — excluding deletions)
         vendors.forEach(v => {
           const idNum = parseInt(String(v.id || "").replace(/\D/g, ""), 10) || 0;
 
@@ -3172,7 +3171,6 @@
           });
         });
 
-        // 2. Vendor Requests Queue (VR) events (submissions, updates, comments — excluding deletions)
         vendorRequests.forEach(vr => {
           const vrTitle = `${vr.clientName} - ${vr.city}, ${vr.state}`;
           const vrIdNum = parseInt(String(vr.id || "").replace(/\D/g, ""), 10) || (vr.createdTs || 0);
@@ -4856,13 +4854,13 @@
       const driveMins = item.distInfo ? item.distInfo.totalMinutes : 999999;
 
       if (!isAnago) {
-        if (cov.isStatewide) return 1;        // 1. Statewide coverage vendors (Agile Network)
-        if (cov.cityCovered) return 2;        // 2. Searched City & State recorded on Vendor Card
-        if (cov.coversState) return 3;        // 3. Same state, covering other nearby cities
-        if (driveMins <= 90) return 4;        // 4. Within 1 to 1.5 hours drive (<= 90 mins)
-        return 6;                             // 6. Out-of-area Agile vendors
+        if (cov.isStatewide) return 1;
+        if (cov.cityCovered) return 2;
+        if (cov.coversState) return 3;
+        if (driveMins <= 90) return 4;
+        return 6;
       } else {
-        return 5;                             // 5. Anago Masters
+        return 5;
       }
     }
 
