@@ -1901,7 +1901,7 @@
               email,
               name: firebaseUser.displayName || "Jowie Corrado",
               role: "admin",
-              title: "Vendor Coordinator & Portal Admin",
+              title: "Vendor Coordinator & VMS Admin",
               allowedPages: ["overview", "map", "requests", "directory", "deleted"],
               addedBy: "System Bootstrap",
               addedAt: new Date().toISOString(),
@@ -1920,16 +1920,20 @@
           }
 
           const authData = allowSnap.data();
-          const resolvedRole = email === BOOTSTRAP_ADMIN_EMAIL.toLowerCase() ? "admin" : (authData.role || "member");
+          const isBootstrapAdmin = email === BOOTSTRAP_ADMIN_EMAIL.toLowerCase();
+          const resolvedRole = isBootstrapAdmin ? "admin" : (authData.role || "member");
           const resolvedPages = resolvedRole === "admin"
             ? ["overview", "map", "requests", "directory", "deleted"]
             : (Array.isArray(authData.allowedPages) && authData.allowedPages.length > 0 ? authData.allowedPages : ["overview", "requests", "directory"]);
+          const resolvedTitle = (authData.title && authData.title.trim())
+            ? authData.title.trim()
+            : (isBootstrapAdmin ? "Vendor Coordinator & VMS Admin" : (resolvedRole === "admin" ? "VMS Admin" : "Team Member"));
 
           this.userRecord = {
             email,
             name: authData.name || firebaseUser.displayName || email.split("@")[0],
             role: resolvedRole,
-            title: authData.title || (resolvedRole === "admin" ? "Portal Admin" : "Team Member"),
+            title: resolvedTitle,
             allowedPages: resolvedPages
           };
 
@@ -2081,7 +2085,7 @@
       },
       async removeAuthorizedUser(email) {
         const cleanEmail = email.trim().toLowerCase();
-        if (cleanEmail === BOOTSTRAP_ADMIN_EMAIL.toLowerCase()) throw new Error("Primary portal owner cannot be removed.");
+        if (cleanEmail === BOOTSTRAP_ADMIN_EMAIL.toLowerCase()) throw new Error("Primary VMS owner cannot be removed.");
         if (this.enabled && this.db) {
           await deleteDoc(doc(this.db, "artifacts", this.appId, "public", "data", "authorized_users", cleanEmail));
         }
@@ -2250,7 +2254,7 @@
     let vendorRequests = [];
     let deletedVendors = [];
     let teamRoster = [{ name: "Jowie Corrado", role: "Vendor Coordinator" }];
-    let authorizedUsers = [{ email: "jcorrado@agilefacilitysolutions.com", name: "Jowie Corrado", role: "admin", title: "Vendor Coordinator & Portal Admin", allowedPages: ["overview", "map", "requests", "directory", "deleted"] }];
+    let authorizedUsers = [{ email: "jcorrado@agilefacilitysolutions.com", name: "Jowie Corrado", role: "admin", title: "Vendor Coordinator & VMS Admin", allowedPages: ["overview", "map", "requests", "directory", "deleted"] }];
     let onlineUsers = [];
     let currentAuthProfile = null;
     let isRegisterMode = false;
@@ -2366,7 +2370,7 @@
           email: "jcorrado@agilefacilitysolutions.com",
           name: "Jowie Corrado",
           role: "admin",
-          title: "Vendor Coordinator & Portal Admin",
+          title: "Vendor Coordinator & VMS Admin",
           allowedPages: ["overview", "map", "requests", "directory", "deleted"]
         });
         if (window.CloudSync) {
@@ -2726,7 +2730,7 @@
                   <i class="fa-solid fa-briefcase text-[#0095D9] text-[10px] shrink-0"></i>
                   <input type="text"
                     id="adminEditTitle-${escapeHtml(u.email)}"
-                    value="${escapeHtml(u.title || "")}"
+                    value="${escapeHtml(u.title || (isOwner ? "Vendor Coordinator & VMS Admin" : ""))}"
                     placeholder="Type position / job title..."
                     onchange="updateMemberPositionFromAdmin('${escapeHtml(u.email)}', this.value)"
                     class="flex-1 px-2 py-1 text-[11px] bg-[#F4F7FB] hover:bg-white focus:bg-white border border-slate-200 focus:border-[#0095D9] rounded-lg outline-none font-semibold text-[#0D2561]" />
@@ -2821,7 +2825,7 @@
       }
 
       if (currentAuthProfile && currentAuthProfile.email === email) {
-        currentAuthProfile.title = cleanTitle || (currentAuthProfile.role === "admin" ? "Portal Admin" : "Team Member");
+        currentAuthProfile.title = cleanTitle || (currentAuthProfile.role === "admin" ? "VMS Admin" : "Team Member");
       }
 
       renderAdminAuthorizedUsersList();
@@ -3809,31 +3813,39 @@
       if (prev) prev.textContent = `${client} - ${city}, ${state}`;
     }
 
+    function getDefaultOwnerTitleByName(name) {
+      const clean = (name || "").trim().toLowerCase();
+      if (clean === "jowie corrado") return "Vendor Coordinator & VMS Admin";
+      return "";
+    }
+
     function getAvailableNamOptions(extraName = "") {
       const namesMap = new Map();
-      const addEntry = (name, title = "") => {
+      const addEntry = (name, title = "", email = "") => {
         const clean = (name || "").trim();
         if (!clean || clean.includes("@")) return;
+        const resolvedTitle = (title || "").trim()
+          || (email.toLowerCase() === "jcorrado@agilefacilitysolutions.com" ? "Vendor Coordinator & VMS Admin" : getDefaultOwnerTitleByName(clean));
         const key = clean.toLowerCase();
         if (!namesMap.has(key)) {
-          namesMap.set(key, { name: clean, title: (title || "").trim() });
-        } else if (title && !namesMap.get(key).title) {
-          namesMap.get(key).title = title.trim();
+          namesMap.set(key, { name: clean, title: resolvedTitle });
+        } else if (resolvedTitle && !namesMap.get(key).title) {
+          namesMap.get(key).title = resolvedTitle;
         }
       };
 
       (authorizedUsers || []).forEach(u => {
         if (u && u.name) {
-          addEntry(u.name, u.title || "");
+          addEntry(u.name, u.title || "", u.email || "");
         }
       });
 
       if (namesMap.size === 0 && currentAuthProfile && currentAuthProfile.name) {
-        addEntry(currentAuthProfile.name, currentAuthProfile.title || "");
+        addEntry(currentAuthProfile.name, currentAuthProfile.title || "", currentAuthProfile.email || "");
       }
 
       if (extraName) {
-        addEntry(extraName, "");
+        addEntry(extraName, "", "");
       }
 
       return Array.from(namesMap.values()).sort((a, b) => a.name.localeCompare(b.name));
@@ -3868,7 +3880,7 @@
 
     function reassignVrNam(vrId, newNamName) {
       if (!currentAuthProfile || currentAuthProfile.role !== "admin") {
-        showToast("Only Portal Admins can update the VR Owner.", "warning");
+        showToast("Only VMS Admins can update the VR Owner.", "warning");
         return;
       }
       const idx = vendorRequests.findIndex(item => item.id === vrId);
@@ -3895,37 +3907,6 @@
         openVrDetailModal(vrId);
       }
       showToast(`VR Owner set to ${cleanNam}`);
-    }
-
-    function reassignVrNam(vrId, newNamName) {
-      if (!currentAuthProfile || currentAuthProfile.role !== "admin") {
-        showToast("Only Portal Admins can reassign the National Account Manager.", "warning");
-        return;
-      }
-      const idx = vendorRequests.findIndex(item => item.id === vrId);
-      if (idx === -1) return;
-      const cleanNam = (newNamName || "").trim();
-      if (!cleanNam || vendorRequests[idx].assignedNam === cleanNam) return;
-
-      const actorName = getResolvedLoggedInActorName();
-      const now = formatAuditTimestamp();
-      vendorRequests[idx].assignedNam = cleanNam;
-      vendorRequests[idx].updatedBy = actorName;
-      vendorRequests[idx].updatedAt = now;
-      vendorRequests[idx].comments = vendorRequests[idx].comments || [];
-      vendorRequests[idx].comments.push({
-        id: `vrc-${Date.now()}`,
-        author: actorName,
-        text: `Assigned National Account Manager (NAM) / Owner to ${cleanNam}.`,
-        timestamp: now
-      });
-
-      syncVrToCloud(vendorRequests[idx]);
-      renderAllViews();
-      if (!document.getElementById("vrDetailModal").classList.contains("hidden")) {
-        openVrDetailModal(vrId);
-      }
-      showToast(`Assigned VR to ${cleanNam}`);
     }
 
     function getVrCandidateStageBadgeClass(stage) {
@@ -4298,9 +4279,9 @@
       const matchedOwnerObj = namOptions.find(opt => opt.name.toLowerCase() === assignedNamName.toLowerCase());
       const resolvedOwnerTitle = (matchedOwnerObj && matchedOwnerObj.title)
         ? matchedOwnerObj.title
-        : ((currentAuthProfile && currentAuthProfile.name && currentAuthProfile.name.toLowerCase() === assignedNamName.toLowerCase())
-            ? (currentAuthProfile.title || "")
-            : "");
+        : ((currentAuthProfile && currentAuthProfile.name && currentAuthProfile.name.toLowerCase() === assignedNamName.toLowerCase() && currentAuthProfile.title)
+            ? currentAuthProfile.title
+            : getDefaultOwnerTitleByName(assignedNamName));
       const ownerDisplayWithPosition = resolvedOwnerTitle
         ? `${assignedNamName}, ${resolvedOwnerTitle}`
         : assignedNamName;
