@@ -2235,6 +2235,7 @@
     let modalTempStatewideStates = [];
     let modalTempCities = [];
     let modalTempComments = [];
+    let modalEditingCommentIdx = null;
     let modalTempVrCandidates = [];
     let currentMatrixFilter = "ALL";
     let selectedMatrixStateCode = null;
@@ -5632,12 +5633,77 @@
         listEl.innerHTML = `<p class="text-[11px] text-slate-400 italic text-center py-2">No comments yet.</p>`;
         return;
       }
-      listEl.innerHTML = modalTempComments.map(c => `
-        <div class="p-2 rounded bg-white border border-slate-200 text-[11px]">
-          <div class="flex justify-between text-[10px] text-slate-500"><strong class="text-[#0D2561]">${escapeHtml(c.author)}</strong><span>${escapeHtml(c.timestamp)}</span></div>
-          <p class="text-slate-700 mt-0.5">${escapeHtml(c.text)}</p>
-        </div>
-      `).join("");
+      listEl.innerHTML = modalTempComments.map((c, idx) => {
+        const isEditing = modalEditingCommentIdx === idx;
+        return `
+          <div class="p-2 rounded-lg bg-white border ${isEditing ? "border-[#0095D9] ring-1 ring-[#0095D9]" : "border-slate-200"} text-[11px] space-y-1">
+            <div class="flex items-center justify-between gap-2 text-[10px] text-slate-500">
+              <div class="truncate">
+                <strong class="text-[#0D2561]">${escapeHtml(c.author)}</strong>
+                <span class="ml-1">${escapeHtml(c.timestamp)}</span>
+              </div>
+              <div class="flex items-center gap-1 shrink-0">
+                ${isEditing ? `
+                  <button type="button" onclick="saveEditedCommentInModal(${idx})" class="px-1.5 py-0.5 rounded bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-[10px]" title="Save comment">Save</button>
+                  <button type="button" onclick="cancelEditCommentInModal()" class="px-1.5 py-0.5 rounded bg-slate-200 hover:bg-slate-300 text-slate-700 font-bold text-[10px]" title="Cancel edit">Cancel</button>
+                ` : `
+                  <button type="button" onclick="startEditCommentInModal(${idx})" class="w-5 h-5 rounded bg-[#EBF1F8] hover:bg-[#0095D9] text-[#0D2561] hover:text-white flex items-center justify-center transition" title="Edit comment">
+                    <i class="fa-solid fa-pen text-[9px]"></i>
+                  </button>
+                  <button type="button" onclick="deleteCommentInModal(${idx})" class="w-5 h-5 rounded bg-rose-50 hover:bg-rose-600 text-rose-600 hover:text-white flex items-center justify-center transition" title="Delete comment">
+                    <i class="fa-solid fa-trash text-[9px]"></i>
+                  </button>
+                `}
+              </div>
+            </div>
+            ${isEditing ? `
+              <input type="text" id="modalEditCommentInput-${idx}" value="${escapeHtml(c.text)}" onkeydown="if(event.key==='Enter'){event.preventDefault();saveEditedCommentInModal(${idx});}else if(event.key==='Escape'){event.preventDefault();cancelEditCommentInModal();}" class="w-full px-2 py-1 text-xs bg-[#F4F7FB] border border-[#0095D9] rounded-md text-[#0D2561] outline-none" />
+            ` : `
+              <p class="text-slate-700 break-words">${escapeHtml(c.text)}</p>
+            `}
+          </div>
+        `;
+      }).join("");
+    }
+
+    function startEditCommentInModal(idx) {
+      modalEditingCommentIdx = idx;
+      renderModalCommentsList();
+      const inp = document.getElementById(`modalEditCommentInput-${idx}`);
+      if (inp) {
+        inp.focus();
+        inp.setSelectionRange(inp.value.length, inp.value.length);
+      }
+    }
+
+    function cancelEditCommentInModal() {
+      modalEditingCommentIdx = null;
+      renderModalCommentsList();
+    }
+
+    function saveEditedCommentInModal(idx) {
+      const inp = document.getElementById(`modalEditCommentInput-${idx}`);
+      if (!inp || !modalTempComments[idx]) return;
+      const updatedText = inp.value.trim();
+      if (!updatedText) {
+        showToast("Comment text cannot be empty.", "warning");
+        return;
+      }
+      modalTempComments[idx].text = updatedText;
+      modalTempComments[idx].editedBy = getResolvedLoggedInActorName();
+      modalTempComments[idx].editedAt = formatAuditTimestamp();
+      modalEditingCommentIdx = null;
+      renderModalCommentsList();
+      showToast("Comment updated! Click 'Save Vendor / Lead' to save changes.");
+    }
+
+    function deleteCommentInModal(idx) {
+      if (!modalTempComments[idx]) return;
+      modalTempComments.splice(idx, 1);
+      if (modalEditingCommentIdx === idx) modalEditingCommentIdx = null;
+      else if (modalEditingCommentIdx !== null && modalEditingCommentIdx > idx) modalEditingCommentIdx--;
+      renderModalCommentsList();
+      showToast("Comment removed! Click 'Save Vendor / Lead' to save changes.", "warning");
     }
 
     function addCommentInModal() {
@@ -5650,6 +5716,7 @@
         timestamp: formatAuditTimestamp()
       });
       inp.value = "";
+      modalEditingCommentIdx = null;
       renderModalCommentsList();
     }
 
@@ -5663,44 +5730,39 @@
       modalTempStatewideStates = [];
       modalTempCities = [];
       modalTempComments = [];
+      modalEditingCommentIdx = null;
 
-      document.getElementById("modalSignedInActorDisplay").textContent = getResolvedLoggedInActorName();
       const appWrap = document.getElementById("formOnAppWrapper");
       if (appWrap) appWrap.classList.remove("ring-2", "ring-indigo-500", "rounded-xl", "p-1", "bg-indigo-50/50");
+      const customPos = document.getElementById("formCustomPosition");
+      if (customPos) customPos.classList.add("hidden");
 
-      const posSelect = document.getElementById("formPosition");
-      const customPosInput = document.getElementById("formCustomPosition");
-      if (customPosInput) {
-        customPosInput.classList.add("hidden");
-        customPosInput.required = false;
-        customPosInput.value = "";
-      }
+      const actorEl = document.getElementById("modalSignedInActorDisplay");
+      if (actorEl) actorEl.textContent = getResolvedLoggedInActorName();
 
       if (vendorId) {
         const v = vendors.find(item => item.id === vendorId);
         if (!v) return;
         document.getElementById("modalTitle").textContent = `Edit Vendor: ${v.company}`;
-        document.getElementById("modalAuditSummary").textContent = `Created by ${v.createdBy || "Jowie Corrado"} • Last edited by ${v.updatedBy || "Jowie Corrado"}`;
+        document.getElementById("modalAuditSummary").textContent = `Created by ${v.createdBy || "Jowie Corrado"} (${v.createdAt || ""}) • Last updated by ${v.updatedBy || v.createdBy || "Jowie Corrado"} (${v.updatedAt || v.createdAt || ""})`;
         document.getElementById("vendorId").value = v.id;
         document.getElementById("formCompany").value = v.company || "";
         document.getElementById("formStatus").value = v.status || "Active";
         document.getElementById("formOnApp").value = v.onApp ? "true" : "false";
         document.getElementById("formNetwork").value = isAnagoMaster(v) ? "ANAGO" : "AGILE";
-        document.getElementById("formDispatchStatus").value = v.dispatchStatus || "auto";
-        document.getElementById("formDispatchReason").value = v.dispatchReason || "";
         document.getElementById("formRepName").value = v.repName || "";
 
+        const posSel = document.getElementById("formPosition");
         const savedPos = (v.position || "Representative").trim();
-        const presetValues = posSelect
-          ? Array.from(posSelect.options).map(opt => opt.value).filter(val => val && val !== "__CUSTOM__")
+        const presetPositions = posSel
+          ? Array.from(posSel.options).map(o => o.value).filter(val => val && val !== "__CUSTOM__")
           : [];
-        if (posSelect && presetValues.includes(savedPos)) {
-          posSelect.value = savedPos;
-        } else if (posSelect && customPosInput) {
-          posSelect.value = "__CUSTOM__";
-          customPosInput.value = savedPos;
-          customPosInput.classList.remove("hidden");
-          customPosInput.required = true;
+        if (posSel && presetPositions.includes(savedPos)) {
+          posSel.value = savedPos;
+        } else if (posSel && customPos) {
+          posSel.value = "__CUSTOM__";
+          customPos.value = savedPos;
+          customPos.classList.remove("hidden");
         }
 
         document.getElementById("formEmail").value = v.email || "";
@@ -5708,31 +5770,38 @@
         document.getElementById("formStreet").value = v.street || "";
         document.getElementById("formHqCity").value = v.hqCity || "";
         document.getElementById("formHqState").value = v.hqState || "FL";
+
         document.getElementById("formCoiGeneralLiability").value = v.coiGeneralLiability || "";
         document.getElementById("formCoiWorkersComp").value = v.coiWorkersComp || "";
         document.getElementById("formCoiAutoLiability").value = v.coiAutoLiability || "";
         document.getElementById("formCoiTradeRiderBond").value = v.coiTradeRiderBond || "";
-        document.getElementById("formNotes").value = v.notes || "";
 
-        modalTempStates = Array.from(new Set([v.hqState, ...(v.coverageStates || [])])).filter(Boolean);
-        modalTempStatewideStates = [...getVendorStatewideStates(v)];
-        modalTempCities = [...(v.coverageCities || [])];
-        modalTempComments = Array.isArray(v.comments) ? v.comments.map(c => ({ ...c })) : [];
+        document.getElementById("formDispatchStatus").value = v.dispatchStatus || "auto";
+        document.getElementById("formDispatchReason").value = v.dispatchReason || "";
+        document.getElementById("formNotes").value = v.notes || "";
 
         document.querySelectorAll('input[name="vendorServices"]').forEach(cb => {
           cb.checked = (v.services || []).includes(cb.value);
         });
+
+        modalTempStates = Array.from(new Set([v.hqState, ...(v.coverageStates || [])])).filter(Boolean);
+        modalTempStatewideStates = [...getVendorStatewideStates(v)];
+        modalTempCities = Array.isArray(v.coverageCities) ? [...v.coverageCities] : [];
+        modalTempComments = Array.isArray(v.comments) ? v.comments.map(c => ({ ...c })) : [];
       } else {
         document.getElementById("modalTitle").textContent = "Add New Vendor Partner / Lead";
         document.getElementById("modalAuditSummary").textContent = "New record";
         document.getElementById("vendorId").value = "";
+        document.getElementById("formStatus").value = "Active";
+        document.getElementById("formOnApp").value = "true";
         document.getElementById("formNetwork").value = "AGILE";
+        document.getElementById("formPosition").value = "Representative";
         document.getElementById("formHqState").value = "FL";
+        document.getElementById("formDispatchStatus").value = "auto";
         document.getElementById("formCoiGeneralLiability").value = "";
         document.getElementById("formCoiWorkersComp").value = "";
         document.getElementById("formCoiAutoLiability").value = "";
         document.getElementById("formCoiTradeRiderBond").value = "";
-        modalTempStates = [];
       }
 
       renderModalCoverageTags();
