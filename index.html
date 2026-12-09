@@ -771,14 +771,7 @@
           </div>
         </div>
 
-        <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
-          <div class="flex flex-wrap items-center gap-1.5">
-            <span class="text-slate-500 font-semibold">Quick Site Test:</span>
-            <button onclick="setQuickClientSite('Manchester, NH', 42.9956, -71.4548, 'NH', 'Manchester')" class="px-2.5 py-1 rounded-md bg-[#EBF1F8] hover:bg-[#0095D9] hover:text-white text-[#0D2561] font-semibold transition">Manchester, NH</button>
-            <button onclick="setQuickClientSite('Orlando, FL', 28.5383, -81.3792, 'FL', 'Orlando')" class="px-2.5 py-1 rounded-md bg-[#EBF1F8] hover:bg-[#0095D9] hover:text-white text-[#0D2561] font-semibold transition">Orlando, FL</button>
-            <button onclick="setQuickClientSite('Toronto, ON', 43.6532, -79.3832, 'ON', 'Toronto')" class="px-2.5 py-1 rounded-md bg-[#EBF1F8] hover:bg-[#0095D9] hover:text-white text-[#0D2561] font-semibold transition">Toronto, ON</button>
-            <button onclick="setQuickClientSite('Vancouver, BC', 49.2827, -123.1207, 'BC', 'Vancouver')" class="px-2.5 py-1 rounded-md bg-[#EBF1F8] hover:bg-[#0095D9] hover:text-white text-[#0D2561] font-semibold transition">Vancouver, BC</button>
-          </div>
+        <div class="flex flex-wrap items-center justify-end gap-2 text-xs">
           <div class="flex flex-wrap items-center gap-3 text-[11px] font-semibold text-slate-600">
             <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-[#16a34a] inline-block"></span> Active / Ready</span>
             <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-[#0095D9] inline-block"></span> Available</span>
@@ -2416,6 +2409,9 @@
           } else if (update.type === "online_presence") {
             onlineUsers = update.data;
             renderOnlinePresenceUI();
+            if (typeof window.refreshOpenVrDetailIfVisible === "function") {
+              window.refreshOpenVrDetailIfVisible();
+            }
           }
         });
       }
@@ -2827,6 +2823,17 @@
 
       if (currentAuthProfile && currentAuthProfile.email === email) {
         currentAuthProfile.title = cleanTitle || (currentAuthProfile.role === "admin" ? "VMS Admin" : "Team Member");
+      }
+
+      const targetName = (authorizedUsers[idx].name || "").trim().toLowerCase();
+      if (targetName) {
+        vendorRequests.forEach(vr => {
+          const owner = (vr.assignedNam || vr.createdBy || "").trim().toLowerCase();
+          if (owner === targetName && vr.assignedNamTitle !== cleanTitle) {
+            vr.assignedNamTitle = cleanTitle;
+            syncVrToCloud(vr);
+          }
+        });
       }
 
       renderAdminAuthorizedUsersList();
@@ -3858,7 +3865,13 @@
         }
       });
 
-      if (namesMap.size === 0 && currentAuthProfile && currentAuthProfile.name) {
+      (onlineUsers || []).forEach(ou => {
+        if (ou && ou.name) {
+          addEntry(ou.name, ou.title || "", ou.email || "");
+        }
+      });
+
+      if (currentAuthProfile && currentAuthProfile.name) {
         addEntry(currentAuthProfile.name, currentAuthProfile.title || "", currentAuthProfile.email || "");
       }
 
@@ -3893,8 +3906,7 @@
       const sel = document.getElementById("vrAssignedNamSelect");
       if (!badge) return;
       const chosen = (sel && sel.value) ? sel.value : getResolvedLoggedInActorName();
-      const ownerInfo = getResolvedVrOwnerDisplay({ assignedNam: chosen });
-      badge.innerHTML = `<i class="fa-solid fa-user-tie mr-1"></i> VR Owner: ${escapeHtml(ownerInfo.displayWithPosition)}`;
+      badge.innerHTML = `<i class="fa-solid fa-user-tie mr-1"></i> VR Owner: ${escapeHtml(chosen)}`;
     }
 
     function reassignVrNam(vrId, newNamName) {
@@ -4299,6 +4311,10 @@
       const ownerInfo = getResolvedVrOwnerDisplay(vr);
       const assignedNamName = ownerInfo.name;
       const isAdmin = currentAuthProfile && currentAuthProfile.role === "admin";
+      if (isAdmin && ownerInfo.title && vr.assignedNamTitle !== ownerInfo.title) {
+        vr.assignedNamTitle = ownerInfo.title;
+        syncVrToCloud(vr);
+      }
       const namOptions = getAvailableNamOptions(assignedNamName);
       const ownerDisplayWithPosition = ownerInfo.displayWithPosition;
       const statusBadgeMap = {
@@ -4889,6 +4905,7 @@
       routeLinesLayer.clearLayers();
 
       let filtered = getFilteredMapVendors();
+      const selectedNetwork = document.getElementById("mapFilterNetwork")?.value || "ALL";
       const countEl = document.getElementById("mapFilteredCount");
       if (countEl) countEl.textContent = filtered.length;
 
@@ -4897,6 +4914,11 @@
           const distInfo = estimateDriveMetrics(v.lat, v.lng, currentClientSite.lat, currentClientSite.lng);
           const coverageEval = evaluateVendorSiteCoverage(v, currentClientSite);
           return { ...v, distInfo, coverageEval };
+        }).filter(v => {
+          if (isAnagoMaster(v) && selectedNetwork !== "ANAGO") {
+            return v.distInfo && v.distInfo.totalMinutes <= 90;
+          }
+          return true;
         }).sort((a, b) => {
           const rankA = getProximityPriorityRank(a);
           const rankB = getProximityPriorityRank(b);
@@ -4907,8 +4929,9 @@
           return a.distInfo.drivingMiles - b.distInfo.drivingMiles;
         });
 
+        if (countEl) countEl.textContent = filtered.length;
         document.getElementById("mapSidebarTitle").textContent = "Nearest Vendors by Coverage & Driving Time";
-        document.getElementById("mapSidebarSubtitle").textContent = `Prioritized: Statewide → City Match → Same State → ≤1.5 Hr Drive → Anago Masters`;
+        document.getElementById("mapSidebarSubtitle").textContent = `Prioritized: Statewide → City Match → Same State → Agile ≤1.5 Hr → Anago Masters (≤1.5 Hr)`;
       } else {
         filtered = filtered.map(v => ({ ...v, coverageEval: evaluateVendorSiteCoverage(v, null) }));
         document.getElementById("mapSidebarTitle").textContent = "Vendor Locations & Territory Coverage";
@@ -4932,7 +4955,7 @@
 
         const drivePopupLine = v.distInfo
           ? `<div style="margin-top:6px; padding:4px 8px; background:#EBF1F8; border:1px solid #0095D9; border-radius:6px; color:#0D2561; font-weight:bold;">
-               🚗 Est. Drive: ${v.distInfo.durationText} (${v.distInfo.drivingMiles} mi)
+               🚗 ${v.distInfo.isExactRoute ? "Road Drive" : "Est. Drive"}: ${v.distInfo.durationText} (${v.distInfo.drivingMiles} mi)
              </div>`
           : "";
 
@@ -5045,7 +5068,10 @@
           ${v.distInfo ? `
             <div class="p-2.5 rounded-lg bg-[#0095D9]/10 border border-[#0095D9]/30 flex items-center justify-between">
               <div>
-                <div class="text-[11px] font-bold text-[#0095D9]">Estimated Drive to Client Site</div>
+                <div class="text-[11px] font-bold text-[#0095D9] flex items-center gap-1.5">
+                  <span>${v.distInfo.isExactRoute ? "Exact Road Drive to Client Site" : "Estimated Drive to Client Site"}</span>
+                  ${v.distInfo.isExactRoute ? `<span class="px-1.5 py-0.2 rounded bg-emerald-100 text-emerald-800 text-[9px] font-extrabold uppercase">OSRM Route</span>` : ""}
+                </div>
                 <div class="text-sm font-display font-extrabold text-[#0D2561]">
                   <i class="fa-solid fa-car-side text-[#0095D9] mr-1"></i> ${v.distInfo.durationText} <span class="text-xs font-normal text-slate-600">(${v.distInfo.drivingMiles} miles)</span>
                 </div>
@@ -5096,7 +5122,7 @@
       try {
         const parsed = parseCityAndStateFromAddress(input);
         const resolved = await resolveLocationCoords(input);
-        placeClientPin(
+        await placeClientPin(
           input,
           resolved.lat,
           resolved.lng,
@@ -5109,14 +5135,76 @@
       }
     }
 
-    function setQuickClientSite(label, lat, lng, stateCode, cityName = "") {
+    async function setQuickClientSite(label, lat, lng, stateCode, cityName = "") {
       const inp = document.getElementById("clientSiteInput");
       if (inp) inp.value = label;
       const derivedCity = cityName || label.split(",")[0].trim();
-      placeClientPin(label, lat, lng, stateCode, derivedCity);
+      const resolved = await resolveLocationCoords(label, derivedCity, stateCode);
+      await placeClientPin(label, resolved.lat || lat, resolved.lng || lng, resolved.stateCode || stateCode, resolved.cityName || derivedCity);
     }
 
-    function placeClientPin(label, lat, lng, stateCode, cityName = "") {
+    const osrmRouteCache = new Map();
+
+    function formatDriveDuration(totalMinutes) {
+      const minsRounded = Math.max(1, Math.round(totalMinutes));
+      const hrs = Math.floor(minsRounded / 60);
+      const mins = minsRounded % 60;
+      return hrs > 0 ? `${hrs} hr${hrs > 1 ? "s" : ""} ${mins} mins` : `${mins} mins`;
+    }
+
+    async function fetchRealRoadRouteMetrics(lat1, lng1, lat2, lng2) {
+      const cacheKey = `${Number(lat1).toFixed(4)},${Number(lng1).toFixed(4)}->${Number(lat2).toFixed(4)},${Number(lng2).toFixed(4)}`;
+      if (osrmRouteCache.has(cacheKey)) {
+        return osrmRouteCache.get(cacheKey);
+      }
+      try {
+        const controller = new AbortController();
+        const timeoutId = setTimeout(() => controller.abort(), 5000);
+        const url = `https://router.project-osrm.org/route/v1/driving/${lng1},${lat1};${lng2},${lat2}?overview=false`;
+        const resp = await fetch(url, { signal: controller.signal });
+        clearTimeout(timeoutId);
+        if (resp.ok) {
+          const data = await resp.json();
+          if (data && data.code === "Ok" && Array.isArray(data.routes) && data.routes.length > 0) {
+            const route = data.routes[0];
+            const drivingMiles = Math.max(1, Math.round(route.distance / 1609.344));
+            const totalMinutes = Math.max(2, Math.round(route.duration / 60));
+            const result = {
+              drivingMiles,
+              totalMinutes,
+              durationText: formatDriveDuration(totalMinutes),
+              isExactRoute: true
+            };
+            osrmRouteCache.set(cacheKey, result);
+            return result;
+          }
+        }
+      } catch (e) {}
+      return null;
+    }
+
+    async function enrichTopCandidatesWithRoadRoutes(site) {
+      if (!site) return;
+      const candidates = getFilteredMapVendors()
+        .map(v => ({
+          vendor: v,
+          approx: estimateDriveMetrics(v.lat, v.lng, site.lat, site.lng)
+        }))
+        .sort((a, b) => a.approx.drivingMiles - b.approx.drivingMiles)
+        .slice(0, 18);
+
+      await Promise.all(candidates.map(async ({ vendor }) => {
+        const exact = await fetchRealRoadRouteMetrics(vendor.lat, vendor.lng, site.lat, site.lng);
+        if (exact && currentClientSite && currentClientSite.lat === site.lat && currentClientSite.lng === site.lng) {
+          vendor._liveRouteCache = {
+            siteKey: `${site.lat.toFixed(4)},${site.lng.toFixed(4)}`,
+            metrics: exact
+          };
+        }
+      }));
+    }
+
+    async function placeClientPin(label, lat, lng, stateCode, cityName = "") {
       currentClientSite = { label, lat, lng, stateCode, cityName };
       if (clientMarkerLayer) clientMarkerLayer.clearLayers();
 
@@ -5138,7 +5226,10 @@
 
       refreshMapAndRankings();
       if (mapInstance) mapInstance.setView([lat, lng], 6);
-      showToast(`Calculated driving times & coverage match for ${label}!`);
+
+      await enrichTopCandidatesWithRoadRoutes(currentClientSite);
+      refreshMapAndRankings();
+      showToast(`Calculated exact road driving times & coverage match for ${label}!`);
     }
 
     function clearClientSite() {
@@ -5153,39 +5244,40 @@
     }
 
     async function resolveLocationCoords(queryText, fallbackCity = "", fallbackState = "") {
-      const clean = queryText.toLowerCase();
+      const clean = (queryText || "").trim();
+      const lower = clean.toLowerCase();
+
+      if (clean) {
+        try {
+          const url = `https://geocode.arcgis.com/arcgis/rest/services/World/GeocodeServer/findAddressCandidates?SingleLine=${encodeURIComponent(clean)}&countryCode=USA,CAN&maxLocations=1&f=pjson`;
+          const resp = await fetch(url);
+          if (resp.ok) {
+            const data = await resp.json();
+            if (data && data.candidates && data.candidates.length > 0 && (data.candidates[0].score || 0) >= 65) {
+              const loc = data.candidates[0].location;
+              const parsed = parseCityAndStateFromAddress(data.candidates[0].address || clean);
+              return {
+                lat: parseFloat(loc.y),
+                lng: parseFloat(loc.x),
+                stateCode: parsed.stateCode || fallbackState || extractStateFromText(clean),
+                cityName: parsed.cityName || fallbackCity
+              };
+            }
+          }
+        } catch (e) {}
+      }
 
       for (const [cityKey, data] of Object.entries(CITY_COORDS)) {
-        if (clean.includes(cityKey)) {
-          const jitterLat = (Math.random() - 0.5) * 0.03;
-          const jitterLng = (Math.random() - 0.5) * 0.03;
-          return { lat: data.lat + jitterLat, lng: data.lng + jitterLng, stateCode: data.state, cityName: data.city };
+        if (lower.includes(cityKey)) {
+          return { lat: data.lat, lng: data.lng, stateCode: data.state, cityName: data.city };
         }
       }
 
-      try {
-        const url = `https://geocode.arcgis.com/arcgis/rest/services/World/GeocodeServer/findAddressCandidates?SingleLine=${encodeURIComponent(queryText)}&countryCode=USA,CAN&maxLocations=1&f=pjson`;
-        const resp = await fetch(url);
-        if (resp.ok) {
-          const data = await resp.json();
-          if (data && data.candidates && data.candidates.length > 0) {
-            const loc = data.candidates[0].location;
-            const parsed = parseCityAndStateFromAddress(data.candidates[0].address || queryText);
-            return {
-              lat: parseFloat(loc.y),
-              lng: parseFloat(loc.x),
-              stateCode: parsed.stateCode || extractStateFromText(queryText),
-              cityName: parsed.cityName
-            };
-          }
-        }
-      } catch (e) {}
-
-      const stCode = fallbackState || extractStateFromText(queryText) || "FL";
+      const stCode = fallbackState || extractStateFromText(clean) || "FL";
       const stObj = ALL_REGIONS_AND_STATES.find(s => s.code === stCode) || US_STATES[8];
       return {
-        lat: stObj.lat + (Math.random() - 0.5) * 0.4,
-        lng: stObj.lng + (Math.random() - 0.5) * 0.4,
+        lat: stObj.lat,
+        lng: stObj.lng,
         stateCode: stObj.code,
         cityName: fallbackCity
       };
@@ -6094,7 +6186,11 @@
 
       const finalStates = Array.from(new Set([hqState, ...modalTempStates])).filter(Boolean);
       const finalSwStates = modalTempStatewideStates.filter(s => finalStates.includes(s));
-      const coords = existingV && existingV.hqCity === hqCity && existingV.hqState === hqState
+      const addressUnchanged = existingV &&
+        (existingV.street || "").trim().toLowerCase() === street.toLowerCase() &&
+        (existingV.hqCity || "").trim().toLowerCase() === hqCity.toLowerCase() &&
+        (existingV.hqState || "") === hqState;
+      const coords = addressUnchanged
         ? { lat: existingV.lat, lng: existingV.lng }
         : await resolveLocationCoords(`${street} ${hqCity}, ${hqState}`, hqCity, hqState);
 
