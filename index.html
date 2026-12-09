@@ -917,7 +917,7 @@
                 <i class="fa-solid fa-table-list"></i> Table
               </button>
             </div>
-            <button onclick="exportFilteredCSV()" class="px-3 py-2 rounded-xl bg-[#0D2561] hover:bg-[#13327A] text-white text-xs font-bold transition flex items-center gap-1.5">
+            <button type="button" id="exportCsvDirectoryBtn" onclick="exportFilteredCSV()" class="hidden px-3 py-2 rounded-xl bg-[#0D2561] hover:bg-[#13327A] text-white text-xs font-bold transition flex items-center gap-1.5">
               <i class="fa-solid fa-file-csv text-[#FBC738]"></i> Export CSV
             </button>
             <button onclick="openVendorModal()" class="px-3.5 py-2 rounded-xl bg-[#FBC738] hover:bg-[#facc15] text-[#0D2561] text-xs font-extrabold shadow-sm transition flex items-center gap-1.5">
@@ -2622,6 +2622,7 @@
       document.getElementById("batchGeocodeHeaderBtn")?.classList.toggle("hidden", !isAdmin);
       document.getElementById("backupJsonHeaderBtn")?.classList.toggle("hidden", !isAdmin);
       document.getElementById("restoreJsonHeaderLabel")?.classList.toggle("hidden", !isAdmin);
+      document.getElementById("exportCsvDirectoryBtn")?.classList.toggle("hidden", !isAdmin);
 
       backfillVrOwnerTitlesIfAdmin();
       applyPageAccessControls();
@@ -5560,6 +5561,10 @@
     }
 
     function exportFilteredCSV() {
+      if (!currentAuthProfile || currentAuthProfile.role !== "admin") {
+        showToast("Only VMS Admins can export directory CSV files.", "warning");
+        return;
+      }
       const list = getFilteredDirectoryVendors();
       if (list.length === 0) {
         showToast("No vendors to export.", "warning");
