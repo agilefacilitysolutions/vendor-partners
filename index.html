@@ -1925,10 +1925,16 @@
           const resolvedTitle = (authData.title && authData.title.trim())
             ? authData.title.trim()
             : (isBootstrapAdmin ? "Vendor Coordinator & VMS Admin" : (resolvedRole === "admin" ? "VMS Admin" : "Team Member"));
+          const rawAuthName = (authData.name || "").trim();
+          const dispName = (firebaseUser.displayName || "").trim();
+          const emailPrefixName = email.split("@")[0].replace(/[._-]+/g, " ").replace(/\b\w/g, ch => ch.toUpperCase());
+          const resolvedPersonName = (rawAuthName && rawAuthName.toLowerCase() !== resolvedTitle.toLowerCase())
+            ? rawAuthName
+            : (dispName && dispName.toLowerCase() !== resolvedTitle.toLowerCase() ? dispName : (rawAuthName || emailPrefixName));
 
           this.userRecord = {
             email,
-            name: authData.name || firebaseUser.displayName || email.split("@")[0],
+            name: resolvedPersonName,
             role: resolvedRole,
             title: resolvedTitle,
             allowedPages: resolvedPages
@@ -2533,7 +2539,23 @@
     }
 
     function getResolvedLoggedInActorName() {
-      return (currentAuthProfile && currentAuthProfile.name) || currentUserName || "Jowie Corrado";
+      if (currentAuthProfile) {
+        const storedName = (currentAuthProfile.name || "").trim();
+        const storedTitle = (currentAuthProfile.title || "").trim();
+        const fbDisplayName = (window.CloudSync?.user?.displayName || "").trim();
+        if (storedName && storedName.toLowerCase() !== storedTitle.toLowerCase()) {
+          return storedName;
+        }
+        if (fbDisplayName && fbDisplayName.toLowerCase() !== storedTitle.toLowerCase()) {
+          return fbDisplayName;
+        }
+        if (currentAuthProfile.email) {
+          const emailName = currentAuthProfile.email.split("@")[0].replace(/[._-]+/g, " ").replace(/\b\w/g, ch => ch.toUpperCase());
+          if (emailName) return emailName;
+        }
+        if (storedName) return storedName;
+      }
+      return currentUserName || "Jowie Corrado";
     }
 
     window.showAuthLoginScreen = function (errorMsg = "", infoMsg = "") {
@@ -2732,55 +2754,108 @@
                   ${lastSeenDisplay}
                 </div>
                 <div class="text-slate-600 font-medium mt-0.5 truncate">${escapeHtml(u.email)}</div>
-                <div class="mt-1.5 flex items-center gap-1.5 max-w-md">
-                  <i class="fa-solid fa-briefcase text-[#0095D9] text-[10px] shrink-0"></i>
-                  <input type="text"
-                    id="adminEditTitle-${escapeHtml(u.email)}"
-                    value="${escapeHtml(u.title || (isOwner ? "Vendor Coordinator & VMS Admin" : ""))}"
-                    placeholder="Type position / job title..."
-                    onchange="updateMemberPositionFromAdmin('${escapeHtml(u.email)}', this.value)"
-                    class="flex-1 px-2 py-1 text-[11px] bg-[#F4F7FB] hover:bg-white focus:bg-white border border-slate-200 focus:border-[#0095D9] rounded-lg outline-none font-semibold text-[#0D2561]" />
+                <div class="mt-1.5 flex flex-wrap items-center gap-1.5 max-w-xl">
+                  <div class="flex items-center gap-1.5 flex-1 min-w-[160px]">
+                    <i class="fa-solid fa-user text-[#0D2561] text-[10px] shrink-0"></i>
+                    <input type="text"
+                      id="adminEditName-${escapeHtml(u.email)}"
+                      value="${escapeHtml(u.name || "")}"
+                      placeholder="Full Name..."
+                      onchange="updateMemberProfileFromAdmin('${escapeHtml(u.email)}')"
+                      class="flex-1 px-2 py-1 text-[11px] bg-[#F4F7FB] hover:bg-white focus:bg-white border border-slate-200 focus:border-[#0095D9] rounded-lg outline-none font-bold text-[#0D2561]" />
+                  </div>
+                  <div class="flex items-center gap-1.5 flex-1 min-w-[180px]">
+                    <i class="fa-solid fa-briefcase text-[#0095D9] text-[10px] shrink-0"></i>
+                    <input type="text"
+                      id="adminEditTitle-${escapeHtml(u.email)}"
+                      value="${escapeHtml(u.title || (isOwner ? "Vendor Coordinator & VMS Admin" : ""))}"
+                      placeholder="Position / job title..."
+                      onchange="updateMemberProfileFromAdmin('${escapeHtml(u.email)}')"
+                      class="flex-1 px-2 py-1 text-[11px] bg-[#F4F7FB] hover:bg-white focus:bg-white border border-slate-200 focus:border-[#0095D9] rounded-lg outline-none font-semibold text-[#0D2561]" />
+                  </div>
                   <button type="button"
-                    onclick="updateMemberPositionFromAdmin('${escapeHtml(u.email)}', document.getElementById('adminEditTitle-${escapeHtml(u.email)}').value)"
-                    class="px-2 py-1 rounded-lg bg-[#EBF1F8] hover:bg-[#0095D9] text-[#0D2561] hover:text-white text-[10px] font-bold transition shrink-0">
-                    Save Title
+                    onclick="updateMemberProfileFromAdmin('${escapeHtml(u.email)}')"
+                    class="px-2.5 py-1 rounded-lg bg-[#EBF1F8] hover:bg-[#0095D9] text-[#0D2561] hover:text-white text-[10px] font-bold transition shrink-0">
+                    Save
                   </button>
                 </div>
               </div>
-              <div class="flex items-center gap-1.5 shrink-0">
-                ${!isOwner ? `
-                  <button type="button" onclick="toggleUserAdminRole('${escapeHtml(u.email)}', '${isAdmin ? "member" : "admin"}')" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-[#0095D9] text-slate-700 hover:text-white font-bold text-[11px] transition">
-                    ${isAdmin ? "Make Member" : "Make Admin"}
+              ${!isOwner ? `
+                <div class="flex items-center gap-1.5 shrink-0">
+                  <button type="button" onclick="toggleUserAdminRole('${escapeHtml(u.email)}', '${isAdmin ? "member" : "admin"}')" class="px-2.5 py-1 rounded-lg bg-[#EBF1F8] hover:bg-[#0D2561] hover:text-white text-[#0D2561] text-[11px] font-bold transition">
+                    ${isAdmin ? "Set Member" : "Make Admin"}
                   </button>
                   <button type="button" onclick="removeAuthorizedUserFromAdmin('${escapeHtml(u.email)}')" class="w-7 h-7 rounded-lg bg-rose-50 hover:bg-rose-600 text-rose-600 hover:text-white flex items-center justify-center transition" title="Revoke Access">
                     <i class="fa-solid fa-trash text-[11px]"></i>
                   </button>
-                ` : '<span class="text-[11px] text-slate-400 font-semibold px-1.5">Protected</span>'}
-              </div>
+                </div>
+              ` : ""}
             </div>
 
-            <div class="pt-2 border-t border-slate-100 flex flex-wrap items-center gap-1.5">
-              <span class="text-[10px] font-bold text-slate-500 mr-1">Allowed Pages:</span>
-              ${["overview", "map", "requests", "directory", "deleted"].map(pageKey => {
-                const hasAccess = allowed.includes(pageKey);
-                const meta = PORTAL_PAGES_META[pageKey];
-                return `
-                  <button type="button"
-                    ${isAdmin ? "disabled" : `onclick="toggleMemberPagePermission('${escapeHtml(u.email)}', '${pageKey}')"`}
-                    class="px-2 py-1 rounded-lg text-[10px] font-bold border transition flex items-center gap-1 ${
-                      hasAccess
-                        ? "bg-[#0D2561] text-white border-[#0D2561]"
-                        : "bg-slate-100 text-slate-400 border-slate-200 hover:border-[#0095D9] hover:text-[#0D2561]"
-                    } ${isAdmin ? "opacity-80 cursor-default" : "cursor-pointer"}">
-                    <i class="fa-solid ${hasAccess ? "fa-eye text-[#FBC738]" : "fa-eye-slash"}"></i>
-                    <span>${meta.short}</span>
-                  </button>
-                `;
-              }).join("")}
+            <div class="pt-2 border-t border-slate-100">
+              ${isAdmin ? `
+                <span class="text-[11px] font-semibold text-emerald-700"><i class="fa-solid fa-check-double mr-1"></i> Full Access to All 5 Portal Pages</span>
+              ` : `
+                <div class="flex flex-wrap items-center gap-1.5">
+                  <span class="text-[10px] font-bold text-slate-500 mr-1">Allowed Pages:</span>
+                  ${Object.keys(PORTAL_PAGES_META).map(pKey => {
+                    const checked = allowed.includes(pKey);
+                    return `
+                      <label class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md border text-[11px] cursor-pointer transition ${checked ? "bg-[#0095D9]/15 border-[#0095D9]/40 text-[#0D2561] font-bold" : "bg-slate-50 border-slate-200 text-slate-400"}">
+                        <input type="checkbox" ${checked ? "checked" : ""} onchange="toggleMemberPagePermission('${escapeHtml(u.email)}', '${pKey}')" class="rounded text-[#0095D9] w-3 h-3" />
+                        <span>${PORTAL_PAGES_META[pKey].short}</span>
+                      </label>
+                    `;
+                  }).join("")}
+                </div>
+              `}
             </div>
           </div>
         `;
       }).join("");
+    }
+
+    async function updateMemberProfileFromAdmin(email) {
+      const idx = authorizedUsers.findIndex(u => u.email === email);
+      if (idx === -1) return;
+
+      const nameInput = document.getElementById(`adminEditName-${email}`);
+      const titleInput = document.getElementById(`adminEditTitle-${email}`);
+      const oldName = (authorizedUsers[idx].name || "").trim();
+      const cleanName = (nameInput ? nameInput.value : oldName).trim() || oldName || email.split("@")[0];
+      const cleanTitle = (titleInput ? titleInput.value : (authorizedUsers[idx].title || "")).trim();
+
+      authorizedUsers[idx].name = cleanName;
+      authorizedUsers[idx].title = cleanTitle;
+      saveLocalAuthorizedUsers();
+
+      if (window.CloudSync) {
+        await window.CloudSync.addAuthorizedUser(authorizedUsers[idx]);
+      }
+
+      if (currentAuthProfile && currentAuthProfile.email === email) {
+        currentAuthProfile.name = cleanName;
+        currentAuthProfile.title = cleanTitle || (currentAuthProfile.role === "admin" ? "VMS Admin" : "Team Member");
+        setActiveUser(cleanName);
+        const userBadge = document.getElementById("authUserBadgeText");
+        if (userBadge) userBadge.textContent = cleanName;
+      }
+
+      const matchTargets = [oldName.toLowerCase(), cleanName.toLowerCase()].filter(Boolean);
+      if (matchTargets.length > 0) {
+        vendorRequests.forEach(vr => {
+          const owner = (vr.assignedNam || vr.createdBy || "").trim().toLowerCase();
+          if (matchTargets.includes(owner)) {
+            vr.assignedNam = cleanName;
+            vr.assignedNamTitle = cleanTitle;
+            syncVrToCloud(vr);
+          }
+        });
+      }
+
+      renderAdminAuthorizedUsersList();
+      renderAllViews();
+      showToast(`Updated profile for ${cleanName}!`);
     }
 
     async function toggleMemberPagePermission(email, pageKey) {
@@ -3929,6 +4004,16 @@
       const state = document.getElementById("vrState")?.value || "ST";
       const prev = document.getElementById("vrAutoTitlePreview");
       if (prev) prev.textContent = `${client} - ${city}, ${state}`;
+    }
+
+    function handleVrFacilityTypeChange() {
+      const sel = document.getElementById("vrFacilityType");
+      const customInp = document.getElementById("vrCustomFacilityType");
+      if (!sel || !customInp) return;
+      const isCustom = sel.value === "__CUSTOM__";
+      customInp.classList.toggle("hidden", !isCustom);
+      customInp.required = isCustom;
+      if (isCustom) customInp.focus();
     }
 
     function getDefaultOwnerTitleByName(name) {
