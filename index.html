@@ -3505,7 +3505,7 @@
               ${formatVrDueDateBadge(vr.dueDate, vr.status)}
               <span class="px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-800 border border-indigo-200 text-[10px] font-bold">${candidatesCount} Vendor${candidatesCount === 1 ? "" : "s"}</span>
               <span class="px-2 py-0.5 rounded-full bg-[#0D2561] text-[#FBC738] text-[10px] font-extrabold" title="VR Owner">
-                <i class="fa-solid fa-user-tie mr-0.5"></i> VR Owner: ${escapeHtml(ownerInfo.displayWithPosition)}
+                <i class="fa-solid fa-user-tie mr-0.5"></i> VR Owner: ${escapeHtml(ownerInfo.name)}
               </span>
             </div>
             <div onclick="openVrDetailModal('${vr.id}')" class="cursor-pointer font-display font-extrabold text-sm text-[#0D2561] hover:text-[#0095D9] truncate transition">${escapeHtml(displayTitle)}</div>
@@ -5825,7 +5825,7 @@
             </form>
             <div class="flex items-center justify-between pt-1">
               <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#0D2561] text-[#FBC738] text-[10px] font-extrabold" title="VR Owner">
-                <i class="fa-solid fa-user-tie"></i> VR Owner: ${escapeHtml(ownerInfo.displayWithPosition)}
+                <i class="fa-solid fa-user-tie"></i> VR Owner: ${escapeHtml(ownerInfo.name)}
               </span>
             </div>
           </div>
