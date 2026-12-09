@@ -1405,13 +1405,7 @@
       </div>
       <div class="p-5 space-y-4 text-xs">
         <div class="p-4 rounded-xl bg-[#F4F7FB] border border-slate-200 space-y-2.5">
-          <div class="flex items-center justify-between gap-2">
-            <span class="text-slate-500 shrink-0">Logged In As:</span>
-            <div class="flex items-center gap-1.5 flex-1 justify-end min-w-0">
-              <input type="text" id="profileModalEditNameInput" class="px-2.5 py-1 text-xs font-extrabold text-[#0D2561] bg-white border border-slate-300 focus:border-[#0095D9] rounded-lg outline-none text-right w-44 max-w-full" />
-              <button type="button" onclick="saveOwnDisplayNameFromProfile()" class="px-2.5 py-1 rounded-lg bg-[#0095D9] hover:bg-[#0284c7] text-white text-[11px] font-bold shrink-0 transition">Save</button>
-            </div>
-          </div>
+          <div class="flex items-center justify-between"><span class="text-slate-500">Logged In As:</span><strong id="profileModalName" class="text-[#0D2561] font-extrabold">—</strong></div>
           <div class="flex items-center justify-between"><span class="text-slate-500">Position / Role Title:</span><span id="profileModalPosition" class="font-bold text-[#0D2561]">—</span></div>
           <div class="flex items-center justify-between"><span class="text-slate-500">Authenticated Email:</span><span id="profileModalEmail" class="font-semibold text-[#0095D9]">—</span></div>
           <div class="flex items-center justify-between"><span class="text-slate-500">Access Role:</span><span id="profileModalRole" class="px-2 py-0.5 rounded-full bg-[#0D2561] text-[#FBC738] font-extrabold uppercase text-[10px]">—</span></div>
@@ -1931,9 +1925,9 @@
           const resolvedTitle = (authData.title && authData.title.trim())
             ? authData.title.trim()
             : (isBootstrapAdmin ? "Vendor Coordinator & VMS Admin" : (resolvedRole === "admin" ? "VMS Admin" : "Team Member"));
-          const resolvedPersonName = window.resolveCleanPersonName
-            ? window.resolveCleanPersonName(authData.name, resolvedTitle, email, firebaseUser.displayName)
-            : (authData.name || email);
+          const resolvedPersonName = (authData.name && authData.name.trim())
+            ? authData.name.trim()
+            : (firebaseUser.displayName || email);
 
           this.userRecord = {
             email,
@@ -2411,10 +2405,8 @@
             if (currentAuthProfile) {
               const latestMe = authorizedUsers.find(u => u.email === currentAuthProfile.email);
               if (latestMe) {
-                currentAuthProfile.title = latestMe.title || currentAuthProfile.title;
-                currentAuthProfile.name = window.resolveCleanPersonName
-                  ? window.resolveCleanPersonName(latestMe.name, currentAuthProfile.title, currentAuthProfile.email, window.CloudSync?.user?.displayName)
-                  : (latestMe.name || currentAuthProfile.name);
+                currentAuthProfile.title = (latestMe.title || "").trim() || currentAuthProfile.title;
+                currentAuthProfile.name = (latestMe.name || "").trim() || currentAuthProfile.name;
                 setActiveUser(currentAuthProfile.name);
                 const userBadge = document.getElementById("authUserBadgeText");
                 if (userBadge) userBadge.textContent = currentAuthProfile.name;
@@ -2547,17 +2539,14 @@
     }
 
     function getResolvedLoggedInActorName() {
-      if (currentAuthProfile) {
-        return resolveCleanPersonName(
-          currentAuthProfile.name,
-          currentAuthProfile.title,
-          currentAuthProfile.email,
-          window.CloudSync?.user?.displayName
-        );
+      if (currentAuthProfile && currentAuthProfile.name && currentAuthProfile.name.trim()) {
+        return currentAuthProfile.name.trim();
       }
       const fbUser = window.CloudSync?.user;
-      if (fbUser) {
-        return resolveCleanPersonName(fbUser.displayName, "", fbUser.email, fbUser.displayName);
+      if (fbUser && fbUser.email) {
+        const matched = authorizedUsers.find(u => u.email === fbUser.email.trim().toLowerCase());
+        if (matched && matched.name && matched.name.trim()) return matched.name.trim();
+        if (fbUser.displayName) return fbUser.displayName.trim();
       }
       return currentUserName || "Team Member";
     }
@@ -2642,50 +2631,15 @@
 
     function openUserProfileModal() {
       if (!currentAuthProfile) return;
-      const cleanName = getResolvedLoggedInActorName();
-      const nameInp = document.getElementById("profileModalEditNameInput");
-      if (nameInp) nameInp.value = cleanName;
+      const adminAssignedName = getResolvedLoggedInActorName();
+      document.getElementById("profileModalName").textContent = adminAssignedName;
       document.getElementById("profileModalPosition").textContent = currentAuthProfile.title || "Portal Member";
       document.getElementById("profileModalEmail").textContent = currentAuthProfile.email;
       document.getElementById("profileModalRole").textContent = currentAuthProfile.role;
-      document.getElementById("profileModalAuditName").textContent = cleanName;
+      document.getElementById("profileModalAuditName").textContent = adminAssignedName;
       const allowed = currentAuthProfile.role === "admin" ? ["overview", "map", "requests", "directory", "deleted"] : (currentAuthProfile.allowedPages || []);
       document.getElementById("profileModalAllowedPages").innerHTML = allowed.map(p => `<span class="px-2 py-0.5 rounded bg-[#0095D9]/15 text-[#0D2561] font-bold">${PORTAL_PAGES_META[p]?.label || p}</span>`).join("");
       document.getElementById("userProfileModal")?.classList.remove("hidden");
-    }
-    function closeUserProfileModal() { document.getElementById("userProfileModal")?.classList.add("hidden"); }
-
-    async function saveOwnDisplayNameFromProfile() {
-      if (!currentAuthProfile) return;
-      const inp = document.getElementById("profileModalEditNameInput");
-      const newName = (inp?.value || "").trim();
-      if (!newName) {
-        showToast("Please enter your full name.", "warning");
-        return;
-      }
-      currentAuthProfile.name = newName;
-      setActiveUser(newName);
-      const userBadge = document.getElementById("authUserBadgeText");
-      if (userBadge) userBadge.textContent = newName;
-      document.getElementById("profileModalAuditName").textContent = newName;
-
-      const idx = authorizedUsers.findIndex(u => u.email === currentAuthProfile.email);
-      if (idx !== -1) {
-        authorizedUsers[idx].name = newName;
-        saveLocalAuthorizedUsers();
-      }
-      if (window.CloudSync) {
-        await window.CloudSync.addAuthorizedUser({
-          email: currentAuthProfile.email,
-          name: newName,
-          role: currentAuthProfile.role,
-          title: currentAuthProfile.title || "",
-          allowedPages: currentAuthProfile.allowedPages
-        });
-        await window.CloudSync.sendPresencePing();
-      }
-      renderAllViews();
-      showToast(`Display name updated to ${newName}!`);
     }
     function closeUserProfileModal() { document.getElementById("userProfileModal")?.classList.add("hidden"); }
 
