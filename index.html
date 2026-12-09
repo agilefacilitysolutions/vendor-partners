@@ -282,8 +282,8 @@
           <button type="button" onclick="openVendorModal()" class="px-2.5 py-1 rounded-lg bg-[#FBC738] text-[#0D2561] font-extrabold text-[11px] flex items-center gap-1">
             <i class="fa-solid fa-plus"></i> Add
           </button>
-          <button type="button" onclick="toggleMobileHeaderCollapse(false)" class="px-2.5 py-1 rounded-lg bg-[#081842] border border-[#0095D9]/40 text-[#7dd3fc] text-[11px] font-bold flex items-center gap-1" title="Slide Header Down">
-            <i class="fa-solid fa-chevron-down"></i> Menu
+          <button type="button" onclick="toggleMobileHeaderCollapse(false)" class="px-2.5 py-1 rounded-lg bg-[#081842] border border-[#0095D9]/40 text-[#7dd3fc] text-[11px] font-bold flex items-center gap-1" title="Show Full Header">
+            <i class="fa-solid fa-down-left-and-up-right-to-center"></i> Header
           </button>
         </div>
       </div>
@@ -371,11 +371,11 @@
           </button>
         </nav>
 
-        <!-- Mobile Slide-Up Full-Screen Handle -->
+        <!-- Mobile Full-Screen Toggle Button -->
         <div class="md:hidden border-t border-white/10 py-1.5 flex justify-center">
           <button type="button" onclick="toggleMobileHeaderCollapse(true)" class="w-full py-1 rounded-lg bg-[#081842]/70 hover:bg-[#081842] text-[#7dd3fc] text-[11px] font-bold flex items-center justify-center gap-1.5 transition">
-            <i class="fa-solid fa-chevron-up text-[#FBC738]"></i>
-            <span>Slide Header Up (Full Screen View)</span>
+            <i class="fa-solid fa-up-right-and-down-left-from-center text-[#FBC738]"></i>
+            <span>Tap for Full-Screen View</span>
           </button>
         </div>
       </div>
@@ -1925,12 +1925,9 @@
           const resolvedTitle = (authData.title && authData.title.trim())
             ? authData.title.trim()
             : (isBootstrapAdmin ? "Vendor Coordinator & VMS Admin" : (resolvedRole === "admin" ? "VMS Admin" : "Team Member"));
-          const rawAuthName = (authData.name || "").trim();
-          const dispName = (firebaseUser.displayName || "").trim();
-          const emailPrefixName = email.split("@")[0].replace(/[._-]+/g, " ").replace(/\b\w/g, ch => ch.toUpperCase());
-          const resolvedPersonName = (rawAuthName && rawAuthName.toLowerCase() !== resolvedTitle.toLowerCase())
-            ? rawAuthName
-            : (dispName && dispName.toLowerCase() !== resolvedTitle.toLowerCase() ? dispName : (rawAuthName || emailPrefixName));
+          const resolvedPersonName = window.resolveCleanPersonName
+            ? window.resolveCleanPersonName(authData.name, resolvedTitle, email, firebaseUser.displayName)
+            : (authData.name || email);
 
           this.userRecord = {
             email,
@@ -2409,7 +2406,12 @@
               const latestMe = authorizedUsers.find(u => u.email === currentAuthProfile.email);
               if (latestMe) {
                 currentAuthProfile.title = latestMe.title || currentAuthProfile.title;
-                currentAuthProfile.name = latestMe.name || currentAuthProfile.name;
+                currentAuthProfile.name = window.resolveCleanPersonName
+                  ? window.resolveCleanPersonName(latestMe.name, currentAuthProfile.title, currentAuthProfile.email, window.CloudSync?.user?.displayName)
+                  : (latestMe.name || currentAuthProfile.name);
+                setActiveUser(currentAuthProfile.name);
+                const userBadge = document.getElementById("authUserBadgeText");
+                if (userBadge) userBadge.textContent = currentAuthProfile.name;
                 if (currentAuthProfile.role !== "admin") {
                   currentAuthProfile.allowedPages = Array.isArray(latestMe.allowedPages) && latestMe.allowedPages.length > 0
                     ? latestMe.allowedPages
@@ -2540,23 +2542,40 @@
 
     function getResolvedLoggedInActorName() {
       if (currentAuthProfile) {
-        const storedName = (currentAuthProfile.name || "").trim();
-        const storedTitle = (currentAuthProfile.title || "").trim();
-        const fbDisplayName = (window.CloudSync?.user?.displayName || "").trim();
-        if (storedName && storedName.toLowerCase() !== storedTitle.toLowerCase()) {
-          return storedName;
-        }
-        if (fbDisplayName && fbDisplayName.toLowerCase() !== storedTitle.toLowerCase()) {
-          return fbDisplayName;
-        }
-        if (currentAuthProfile.email) {
-          const emailName = currentAuthProfile.email.split("@")[0].replace(/[._-]+/g, " ").replace(/\b\w/g, ch => ch.toUpperCase());
-          if (emailName) return emailName;
-        }
-        if (storedName) return storedName;
+        return resolveCleanPersonName(
+          currentAuthProfile.name,
+          currentAuthProfile.title,
+          currentAuthProfile.email,
+          window.CloudSync?.user?.displayName
+        );
       }
       return currentUserName || "Jowie Corrado";
     }
+
+    function resolveCleanPersonName(rawName, rawTitle, email, fbDisplayName) {
+      const storedName = (rawName || "").trim();
+      const storedTitle = (rawTitle || "").trim();
+      const dispName = (fbDisplayName || "").trim();
+      const lowerStored = storedName.toLowerCase();
+      const lowerTitle = storedTitle.toLowerCase();
+
+      const looksLikeRoleTitle = !storedName
+        || (lowerTitle && lowerStored === lowerTitle)
+        || /^(quality inspector|vendor coordinator|national account manager|account manager|admin|member|team member|inspector|coordinator|manager|director|supervisor)$/i.test(storedName);
+
+      if (!looksLikeRoleTitle) {
+        return storedName;
+      }
+      if (dispName && dispName.toLowerCase() !== lowerTitle) {
+        return dispName;
+      }
+      if (email) {
+        const emailName = email.split("@")[0].replace(/[._-]+/g, " ").replace(/\b\w/g, ch => ch.toUpperCase());
+        if (emailName) return emailName;
+      }
+      return storedName || "Team Member";
+    }
+    window.resolveCleanPersonName = resolveCleanPersonName;
 
     window.showAuthLoginScreen = function (errorMsg = "", infoMsg = "") {
       document.getElementById("authLoadingState")?.classList.add("hidden");
