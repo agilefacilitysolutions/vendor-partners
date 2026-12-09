@@ -1404,8 +1404,14 @@
         <button type="button" onclick="closeUserProfileModal()" class="text-white/80 hover:text-white"><i class="fa-solid fa-xmark"></i></button>
       </div>
       <div class="p-5 space-y-4 text-xs">
-        <div class="p-4 rounded-xl bg-[#F4F7FB] border border-slate-200 space-y-2">
-          <div class="flex items-center justify-between"><span class="text-slate-500">Logged In As:</span><strong id="profileModalName" class="text-sm text-[#0D2561]">—</strong></div>
+        <div class="p-4 rounded-xl bg-[#F4F7FB] border border-slate-200 space-y-2.5">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-slate-500 shrink-0">Logged In As:</span>
+            <div class="flex items-center gap-1.5 flex-1 justify-end min-w-0">
+              <input type="text" id="profileModalEditNameInput" class="px-2.5 py-1 text-xs font-extrabold text-[#0D2561] bg-white border border-slate-300 focus:border-[#0095D9] rounded-lg outline-none text-right w-44 max-w-full" />
+              <button type="button" onclick="saveOwnDisplayNameFromProfile()" class="px-2.5 py-1 rounded-lg bg-[#0095D9] hover:bg-[#0284c7] text-white text-[11px] font-bold shrink-0 transition">Save</button>
+            </div>
+          </div>
           <div class="flex items-center justify-between"><span class="text-slate-500">Position / Role Title:</span><span id="profileModalPosition" class="font-bold text-[#0D2561]">—</span></div>
           <div class="flex items-center justify-between"><span class="text-slate-500">Authenticated Email:</span><span id="profileModalEmail" class="font-semibold text-[#0095D9]">—</span></div>
           <div class="flex items-center justify-between"><span class="text-slate-500">Access Role:</span><span id="profileModalRole" class="px-2 py-0.5 rounded-full bg-[#0D2561] text-[#FBC738] font-extrabold uppercase text-[10px]">—</span></div>
@@ -2549,28 +2555,36 @@
           window.CloudSync?.user?.displayName
         );
       }
-      return currentUserName || "Jowie Corrado";
+      const fbUser = window.CloudSync?.user;
+      if (fbUser) {
+        return resolveCleanPersonName(fbUser.displayName, "", fbUser.email, fbUser.displayName);
+      }
+      return currentUserName || "Team Member";
     }
 
     function resolveCleanPersonName(rawName, rawTitle, email, fbDisplayName) {
+      const cleanEmail = (email || "").trim().toLowerCase();
       const storedName = (rawName || "").trim();
       const storedTitle = (rawTitle || "").trim();
       const dispName = (fbDisplayName || "").trim();
       const lowerStored = storedName.toLowerCase();
       const lowerTitle = storedTitle.toLowerCase();
 
+      const isWronglyCopiedAdminName = cleanEmail && cleanEmail !== "jcorrado@agilefacilitysolutions.com" && lowerStored === "jowie corrado";
+
       const looksLikeRoleTitle = !storedName
+        || isWronglyCopiedAdminName
         || (lowerTitle && lowerStored === lowerTitle)
         || /^(quality inspector|vendor coordinator|national account manager|account manager|admin|member|team member|inspector|coordinator|manager|director|supervisor)$/i.test(storedName);
 
       if (!looksLikeRoleTitle) {
         return storedName;
       }
-      if (dispName && dispName.toLowerCase() !== lowerTitle) {
+      if (dispName && dispName.toLowerCase() !== lowerTitle && !(cleanEmail !== "jcorrado@agilefacilitysolutions.com" && dispName.toLowerCase() === "jowie corrado")) {
         return dispName;
       }
-      if (email) {
-        const emailName = email.split("@")[0].replace(/[._-]+/g, " ").replace(/\b\w/g, ch => ch.toUpperCase());
+      if (cleanEmail) {
+        const emailName = cleanEmail.split("@")[0].replace(/[._-]+/g, " ").replace(/\b\w/g, ch => ch.toUpperCase());
         if (emailName) return emailName;
       }
       return storedName || "Team Member";
@@ -2628,14 +2642,50 @@
 
     function openUserProfileModal() {
       if (!currentAuthProfile) return;
-      document.getElementById("profileModalName").textContent = currentAuthProfile.name;
+      const cleanName = getResolvedLoggedInActorName();
+      const nameInp = document.getElementById("profileModalEditNameInput");
+      if (nameInp) nameInp.value = cleanName;
       document.getElementById("profileModalPosition").textContent = currentAuthProfile.title || "Portal Member";
       document.getElementById("profileModalEmail").textContent = currentAuthProfile.email;
       document.getElementById("profileModalRole").textContent = currentAuthProfile.role;
-      document.getElementById("profileModalAuditName").textContent = currentAuthProfile.name;
+      document.getElementById("profileModalAuditName").textContent = cleanName;
       const allowed = currentAuthProfile.role === "admin" ? ["overview", "map", "requests", "directory", "deleted"] : (currentAuthProfile.allowedPages || []);
       document.getElementById("profileModalAllowedPages").innerHTML = allowed.map(p => `<span class="px-2 py-0.5 rounded bg-[#0095D9]/15 text-[#0D2561] font-bold">${PORTAL_PAGES_META[p]?.label || p}</span>`).join("");
       document.getElementById("userProfileModal")?.classList.remove("hidden");
+    }
+    function closeUserProfileModal() { document.getElementById("userProfileModal")?.classList.add("hidden"); }
+
+    async function saveOwnDisplayNameFromProfile() {
+      if (!currentAuthProfile) return;
+      const inp = document.getElementById("profileModalEditNameInput");
+      const newName = (inp?.value || "").trim();
+      if (!newName) {
+        showToast("Please enter your full name.", "warning");
+        return;
+      }
+      currentAuthProfile.name = newName;
+      setActiveUser(newName);
+      const userBadge = document.getElementById("authUserBadgeText");
+      if (userBadge) userBadge.textContent = newName;
+      document.getElementById("profileModalAuditName").textContent = newName;
+
+      const idx = authorizedUsers.findIndex(u => u.email === currentAuthProfile.email);
+      if (idx !== -1) {
+        authorizedUsers[idx].name = newName;
+        saveLocalAuthorizedUsers();
+      }
+      if (window.CloudSync) {
+        await window.CloudSync.addAuthorizedUser({
+          email: currentAuthProfile.email,
+          name: newName,
+          role: currentAuthProfile.role,
+          title: currentAuthProfile.title || "",
+          allowedPages: currentAuthProfile.allowedPages
+        });
+        await window.CloudSync.sendPresencePing();
+      }
+      renderAllViews();
+      showToast(`Display name updated to ${newName}!`);
     }
     function closeUserProfileModal() { document.getElementById("userProfileModal")?.classList.add("hidden"); }
 
