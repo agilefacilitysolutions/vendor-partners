@@ -323,6 +323,10 @@
             <button type="button" id="adminPanelHeaderBtn" onclick="openAdminPanelModal()" class="hidden px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-extrabold border border-emerald-400/40 shadow transition flex items-center gap-1.5">
               <i class="fa-solid fa-user-lock"></i> Admin Panel
             </button>
+            <button type="button" id="batchGeocodeHeaderBtn" onclick="runBatchGeocodeAllVendors()" title="Verify & Geocode all vendor HQ street addresses for exact map pins & drive times" class="hidden px-3 py-1.5 rounded-lg bg-[#081842] hover:bg-[#13327A] text-slate-100 text-xs font-medium border border-[#0095D9]/30 transition flex items-center gap-1.5">
+              <i class="fa-solid fa-location-crosshairs text-emerald-400"></i>
+              <span id="batchGeocodeBtnLabel">Verify & Geocode All</span>
+            </button>
             <button type="button" id="backupJsonHeaderBtn" onclick="exportDataJSON()" class="hidden px-3 py-1.5 rounded-lg bg-[#081842] hover:bg-[#13327A] text-slate-100 text-xs font-medium border border-[#0095D9]/30 transition flex items-center gap-1.5">
               <i class="fa-solid fa-download text-[#0095D9]"></i> Backup JSON
             </button>
@@ -2381,6 +2385,7 @@
           } else if (update.type === "vendor_requests") {
             vendorRequests = update.data;
             saveVendorRequestsToStorage();
+            backfillVrOwnerTitlesIfAdmin();
             renderAllViews();
           } else if (update.type === "deleted") {
             deletedVendors = update.data;
@@ -2389,6 +2394,7 @@
           } else if (update.type === "authorized_users" && Array.isArray(update.data) && update.data.length > 0) {
             authorizedUsers = update.data;
             saveLocalAuthorizedUsers();
+            backfillVrOwnerTitlesIfAdmin();
             renderAllViews();
             if (!document.getElementById("adminPanelModal")?.classList.contains("hidden")) {
               renderAdminAuthorizedUsersList();
@@ -2409,6 +2415,7 @@
           } else if (update.type === "online_presence") {
             onlineUsers = update.data;
             renderOnlinePresenceUI();
+            renderAllViews();
             if (typeof window.refreshOpenVrDetailIfVisible === "function") {
               window.refreshOpenVrDetailIfVisible();
             }
@@ -2568,9 +2575,11 @@
       if (roleBadge) roleBadge.textContent = isAdmin ? "Admin" : "Member";
       document.getElementById("adminPanelHeaderBtn")?.classList.toggle("hidden", !isAdmin);
       document.getElementById("adminOnlineIndicatorBtn")?.classList.toggle("hidden", !isAdmin);
+      document.getElementById("batchGeocodeHeaderBtn")?.classList.toggle("hidden", !isAdmin);
       document.getElementById("backupJsonHeaderBtn")?.classList.toggle("hidden", !isAdmin);
       document.getElementById("restoreJsonHeaderLabel")?.classList.toggle("hidden", !isAdmin);
 
+      backfillVrOwnerTitlesIfAdmin();
       applyPageAccessControls();
       renderAllViews();
       if (mapInstance) setTimeout(() => mapInstance.invalidateSize(), 200);
@@ -2903,6 +2912,91 @@
       showToast("Synced local data to cloud!");
     }
 
+    let isBatchGeocodingRunning = false;
+
+    function isVendorMissingExactStreetCoords(v) {
+      if (!v) return false;
+      const lat = Number(v.lat);
+      const lng = Number(v.lng);
+      if (!isFinite(lat) || !isFinite(lng) || (lat === 0 && lng === 0)) return true;
+      if (v.street && v.street.trim().length > 0 && !v.streetGeocoded) return true;
+      const stObj = ALL_REGIONS_AND_STATES.find(s => s.code === v.hqState);
+      if (stObj && Math.abs(lat - stObj.lat) < 0.002 && Math.abs(lng - stObj.lng) < 0.002) {
+        return true;
+      }
+      return false;
+    }
+
+    async function runBatchGeocodeAllVendors(onlyUnverified = false) {
+      if (!currentAuthProfile || currentAuthProfile.role !== "admin") {
+        showToast("Only VMS Admins can run Batch Geocoding.", "warning");
+        return;
+      }
+      if (isBatchGeocodingRunning) {
+        showToast("Batch geocoding is already in progress...", "warning");
+        return;
+      }
+
+      const targets = onlyUnverified
+        ? vendors.filter(v => isVendorMissingExactStreetCoords(v))
+        : vendors.filter(v => (v.hqCity || v.street || v.hqState));
+
+      if (targets.length === 0) {
+        showToast("All vendor headquarters addresses already have verified coordinates!");
+        return;
+      }
+
+      isBatchGeocodingRunning = true;
+      const btn = document.getElementById("batchGeocodeHeaderBtn");
+      const labelEl = document.getElementById("batchGeocodeBtnLabel");
+      if (btn) btn.disabled = true;
+
+      let updatedCount = 0;
+      let processedCount = 0;
+      const total = targets.length;
+
+      try {
+        showToast(`Verifying & geocoding ${total} vendor address${total === 1 ? "" : "es"}...`);
+        for (const v of targets) {
+          processedCount++;
+          if (labelEl) labelEl.textContent = `Geocoding ${processedCount}/${total}...`;
+
+          const queryParts = [v.street, v.hqCity, v.hqState].filter(Boolean).join(", ");
+          if (!queryParts) continue;
+
+          const resolved = await resolveLocationCoords(queryParts, v.hqCity || "", v.hqState || "");
+          if (resolved && isFinite(resolved.lat) && isFinite(resolved.lng)) {
+            const idx = vendors.findIndex(item => item.id === v.id);
+            if (idx !== -1) {
+              vendors[idx].lat = resolved.lat;
+              vendors[idx].lng = resolved.lng;
+              vendors[idx].streetGeocoded = Boolean((v.street || "").trim());
+              delete vendors[idx]._liveRouteCache;
+              await syncVendorUpsertToCloud(vendors[idx]);
+              updatedCount++;
+            }
+          }
+
+          await new Promise(r => setTimeout(r, 85));
+        }
+
+        osrmRouteCache.clear();
+        saveVendorsToStorage();
+        renderAllViews();
+        if (currentClientSite) {
+          await enrichTopCandidatesWithRoadRoutes(currentClientSite);
+          refreshMapAndRankings();
+        }
+        showToast(`Verified & geocoded ${updatedCount} of ${total} vendor HQ addresses!`);
+      } catch (err) {
+        showToast("Batch geocode interrupted: " + err.message, "warning");
+      } finally {
+        isBatchGeocodingRunning = false;
+        if (btn) btn.disabled = false;
+        if (labelEl) labelEl.textContent = "Verify & Geocode All";
+      }
+    }
+
     function loadVendorsFromStorage() {
       try {
         const raw = localStorage.getItem(STORAGE_KEY);
@@ -2939,6 +3033,23 @@
     function syncVrToCloud(vr) {
       saveVendorRequestsToStorage();
       if (window.CloudSync?.enabled) window.CloudSync.saveVendorRequest(vr);
+    }
+
+    function backfillVrOwnerTitlesIfAdmin() {
+      if (!currentAuthProfile || currentAuthProfile.role !== "admin") return;
+      if (!Array.isArray(vendorRequests) || vendorRequests.length === 0) return;
+      let changedCount = 0;
+      vendorRequests.forEach(vr => {
+        const ownerInfo = getResolvedVrOwnerDisplay(vr);
+        if (ownerInfo.title && vr.assignedNamTitle !== ownerInfo.title) {
+          vr.assignedNamTitle = ownerInfo.title;
+          syncVrToCloud(vr);
+          changedCount++;
+        }
+      });
+      if (changedCount > 0) {
+        saveVendorRequestsToStorage();
+      }
     }
 
     function populateDropdownOptions() {
@@ -4131,7 +4242,10 @@
       const adminSelectedNam = document.getElementById("vrAssignedNamSelect")?.value?.trim();
       const baseOwner = existingVr ? (existingVr.assignedNam || existingVr.createdBy || actorName) : actorName;
       const resolvedAssignedNam = (isAdmin && adminSelectedNam) ? adminSelectedNam : baseOwner;
-      const resolvedOwnerInfo = getResolvedVrOwnerDisplay({ assignedNam: resolvedAssignedNam });
+      const resolvedOwnerInfo = getResolvedVrOwnerDisplay({
+        assignedNam: resolvedAssignedNam,
+        assignedNamTitle: existingVr ? existingVr.assignedNamTitle : ""
+      });
 
       const clientName = document.getElementById("vrClientName").value.trim();
       const city = document.getElementById("vrCity").value.trim();
@@ -4911,7 +5025,10 @@
 
       if (currentClientSite) {
         filtered = filtered.map(v => {
-          const distInfo = estimateDriveMetrics(v.lat, v.lng, currentClientSite.lat, currentClientSite.lng);
+          const siteKey = `${currentClientSite.lat.toFixed(4)},${currentClientSite.lng.toFixed(4)}`;
+          const distInfo = (v._liveRouteCache && v._liveRouteCache.siteKey === siteKey)
+            ? v._liveRouteCache.metrics
+            : estimateDriveMetrics(v.lat, v.lng, currentClientSite.lat, currentClientSite.lng);
           const coverageEval = evaluateVendorSiteCoverage(v, currentClientSite);
           return { ...v, distInfo, coverageEval };
         }).filter(v => {
@@ -5402,7 +5519,7 @@
       const file = event.target.files[0];
       if (!file) return;
       const reader = new FileReader();
-      reader.onload = function (e) {
+      reader.onload = async function (e) {
         try {
           const imported = JSON.parse(e.target.result);
           if (Array.isArray(imported)) {
@@ -5424,7 +5541,13 @@
             deletedVendors.forEach(d => window.CloudSync.saveDeletedVendor(d));
           }
           renderAllViews();
-          showToast(`Restored ${vendors.length} vendors from backup!`);
+          const needsGeocodeCount = vendors.filter(v => isVendorMissingExactStreetCoords(v)).length;
+          if (needsGeocodeCount > 0) {
+            showToast(`Restored ${vendors.length} vendors! Auto-geocoding ${needsGeocodeCount} addresses...`);
+            await runBatchGeocodeAllVendors(true);
+          } else {
+            showToast(`Restored ${vendors.length} vendors from backup!`);
+          }
         } catch (err) {
           showToast("Could not parse JSON file.", "warning");
         }
@@ -6215,6 +6338,7 @@
         hqState,
         lat: coords.lat,
         lng: coords.lng,
+        streetGeocoded: Boolean(street),
         coverageStates: finalStates,
         statewideStates: finalSwStates,
         statewide: finalSwStates.length > 0,
