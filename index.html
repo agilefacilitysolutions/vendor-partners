@@ -2396,6 +2396,7 @@
           } else if (update.type === "authorized_users" && Array.isArray(update.data) && update.data.length > 0) {
             authorizedUsers = update.data;
             saveLocalAuthorizedUsers();
+            renderAllViews();
             if (!document.getElementById("adminPanelModal")?.classList.contains("hidden")) {
               renderAdminAuthorizedUsersList();
             }
@@ -2829,6 +2830,7 @@
       }
 
       renderAdminAuthorizedUsersList();
+      renderAllViews();
       showToast(`Updated position for ${authorizedUsers[idx].name || email}!`);
     }
 
@@ -3267,7 +3269,7 @@
       const sortedVrs = [...vendorRequests].sort((a, b) => (a.dueDate || "9999-12-31").localeCompare(b.dueDate || "9999-12-31"));
       sortedVrs.forEach(vr => {
         const displayTitle = `${vr.clientName} - ${vr.city}, ${vr.state}`;
-        const assignedNamName = vr.assignedNam || vr.createdBy || "Team";
+        const ownerInfo = getResolvedVrOwnerDisplay(vr);
         const candidatesCount = (vr.vendorCandidates || []).length;
         const vrStatusBadgeMap = {
           "Open / Sourcing": "bg-amber-100 text-amber-900 border border-amber-300",
@@ -3286,7 +3288,7 @@
               ${formatVrDueDateBadge(vr.dueDate, vr.status)}
               <span class="px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-800 border border-indigo-200 text-[10px] font-bold">${candidatesCount} Vendor${candidatesCount === 1 ? "" : "s"}</span>
               <span class="px-2 py-0.5 rounded-full bg-[#0D2561] text-[#FBC738] text-[10px] font-extrabold" title="VR Owner">
-                <i class="fa-solid fa-user-tie mr-0.5"></i> VR Owner: ${escapeHtml(assignedNamName)}
+                <i class="fa-solid fa-user-tie mr-0.5"></i> VR Owner: ${escapeHtml(ownerInfo.displayWithPosition)}
               </span>
             </div>
             <div onclick="openVrDetailModal('${vr.id}')" class="cursor-pointer font-display font-extrabold text-sm text-[#0D2561] hover:text-[#0095D9] truncate transition">${escapeHtml(displayTitle)}</div>
@@ -3817,6 +3819,24 @@
       return "";
     }
 
+    function getResolvedVrOwnerDisplay(vr) {
+      const ownerName = (vr && (vr.assignedNam || vr.createdBy)) || "Team";
+      const namOptions = getAvailableNamOptions(ownerName);
+      const matchedOwnerObj = namOptions.find(opt => opt.name.toLowerCase() === ownerName.toLowerCase());
+      const resolvedTitle = (matchedOwnerObj && matchedOwnerObj.title)
+        ? matchedOwnerObj.title
+        : ((vr && vr.assignedNamTitle && vr.assignedNamTitle.trim())
+            ? vr.assignedNamTitle.trim()
+            : ((currentAuthProfile && currentAuthProfile.name && currentAuthProfile.name.toLowerCase() === ownerName.toLowerCase() && currentAuthProfile.title)
+                ? currentAuthProfile.title
+                : getDefaultOwnerTitleByName(ownerName)));
+      return {
+        name: ownerName,
+        title: resolvedTitle,
+        displayWithPosition: resolvedTitle ? `${ownerName}, ${resolvedTitle}` : ownerName
+      };
+    }
+
     function getAvailableNamOptions(extraName = "") {
       const namesMap = new Map();
       const addEntry = (name, title = "", email = "") => {
@@ -3873,7 +3893,8 @@
       const sel = document.getElementById("vrAssignedNamSelect");
       if (!badge) return;
       const chosen = (sel && sel.value) ? sel.value : getResolvedLoggedInActorName();
-      badge.innerHTML = `<i class="fa-solid fa-user-tie mr-1"></i> VR Owner: ${escapeHtml(chosen)}`;
+      const ownerInfo = getResolvedVrOwnerDisplay({ assignedNam: chosen });
+      badge.innerHTML = `<i class="fa-solid fa-user-tie mr-1"></i> VR Owner: ${escapeHtml(ownerInfo.displayWithPosition)}`;
     }
 
     function reassignVrNam(vrId, newNamName) {
@@ -3888,14 +3909,16 @@
 
       const actorName = getResolvedLoggedInActorName();
       const now = formatAuditTimestamp();
+      const ownerInfo = getResolvedVrOwnerDisplay({ assignedNam: cleanNam });
       vendorRequests[idx].assignedNam = cleanNam;
+      vendorRequests[idx].assignedNamTitle = ownerInfo.title || "";
       vendorRequests[idx].updatedBy = actorName;
       vendorRequests[idx].updatedAt = now;
       vendorRequests[idx].comments = vendorRequests[idx].comments || [];
       vendorRequests[idx].comments.push({
         id: `vrc-${Date.now()}`,
         author: actorName,
-        text: `Updated VR Owner to ${cleanNam}.`,
+        text: `Updated VR Owner to ${ownerInfo.displayWithPosition}.`,
         timestamp: now
       });
 
@@ -3904,7 +3927,7 @@
       if (!document.getElementById("vrDetailModal").classList.contains("hidden")) {
         openVrDetailModal(vrId);
       }
-      showToast(`VR Owner set to ${cleanNam}`);
+      showToast(`VR Owner set to ${ownerInfo.displayWithPosition}`);
     }
 
     function getVrCandidateStageBadgeClass(stage) {
@@ -4096,6 +4119,7 @@
       const adminSelectedNam = document.getElementById("vrAssignedNamSelect")?.value?.trim();
       const baseOwner = existingVr ? (existingVr.assignedNam || existingVr.createdBy || actorName) : actorName;
       const resolvedAssignedNam = (isAdmin && adminSelectedNam) ? adminSelectedNam : baseOwner;
+      const resolvedOwnerInfo = getResolvedVrOwnerDisplay({ assignedNam: resolvedAssignedNam });
 
       const clientName = document.getElementById("vrClientName").value.trim();
       const city = document.getElementById("vrCity").value.trim();
@@ -4122,7 +4146,7 @@
         updatedComments.push({
           id: `vrc-${Date.now()}`,
           author: actorName,
-          text: `Updated VR Owner from ${baseOwner} to ${resolvedAssignedNam}.`,
+          text: `Updated VR Owner from ${baseOwner} to ${resolvedOwnerInfo.displayWithPosition}.`,
           timestamp: now
         });
       }
@@ -4142,6 +4166,7 @@
         notes: document.getElementById("vrNotes").value.trim(),
         vendorCandidates: cleanedCandidates,
         assignedNam: resolvedAssignedNam,
+        assignedNamTitle: resolvedOwnerInfo.title || "",
         createdBy: existingVr ? existingVr.createdBy : actorName,
         createdAt: existingVr ? existingVr.createdAt : now,
         createdTs: existingVr ? (existingVr.createdTs || Date.now()) : Date.now(),
@@ -4246,7 +4271,7 @@
       const vr = vendorRequests.find(item => item.id === vrId);
       if (!vr) return;
       const displayTitle = `${vr.clientName} - ${vr.city}, ${vr.state}`;
-      const assignedNamName = vr.assignedNam || vr.createdBy || "Team";
+      const ownerInfo = getResolvedVrOwnerDisplay(vr);
       const candidates = vr.vendorCandidates || [];
       const candLines = candidates.length > 0
         ? `\nInterested Vendors (${candidates.length}):\n` + candidates.map((c, i) => `  ${i + 1}. ${c.company} [${c.stage}] — ${c.repName}${c.position ? ` (${c.position})` : ""} | ${c.email || "No email"} | ${c.phone || "No phone"}`).join("\n")
@@ -4254,7 +4279,7 @@
       const summary =
         `AGILE FACILITY SOLUTIONS - VENDOR REQUEST (VR)\n` +
         `Request: ${displayTitle} (${vr.status})\n` +
-        `VR Owner: ${assignedNamName}\n` +
+        `VR Owner: ${ownerInfo.displayWithPosition}\n` +
         `Site Address: ${vr.siteAddress}\n` +
         `Facility Type: ${vr.facilityType}\n` +
         `Required Service(s): ${(vr.services || []).join(", ")}\n` +
@@ -4271,18 +4296,11 @@
       if (!vr) return;
       activeVrDetailModalId = vr.id;
       const displayTitle = `${vr.clientName} - ${vr.city}, ${vr.state}`;
-      const assignedNamName = vr.assignedNam || vr.createdBy || "Team";
+      const ownerInfo = getResolvedVrOwnerDisplay(vr);
+      const assignedNamName = ownerInfo.name;
       const isAdmin = currentAuthProfile && currentAuthProfile.role === "admin";
       const namOptions = getAvailableNamOptions(assignedNamName);
-      const matchedOwnerObj = namOptions.find(opt => opt.name.toLowerCase() === assignedNamName.toLowerCase());
-      const resolvedOwnerTitle = (matchedOwnerObj && matchedOwnerObj.title)
-        ? matchedOwnerObj.title
-        : ((currentAuthProfile && currentAuthProfile.name && currentAuthProfile.name.toLowerCase() === assignedNamName.toLowerCase() && currentAuthProfile.title)
-            ? currentAuthProfile.title
-            : getDefaultOwnerTitleByName(assignedNamName));
-      const ownerDisplayWithPosition = resolvedOwnerTitle
-        ? `${assignedNamName}, ${resolvedOwnerTitle}`
-        : assignedNamName;
+      const ownerDisplayWithPosition = ownerInfo.displayWithPosition;
       const statusBadgeMap = {
         "Open / Sourcing": "bg-amber-300 text-amber-950 border border-amber-400",
         "In Progress / Vetting": "bg-[#0095D9] text-white",
@@ -5412,7 +5430,7 @@
 
       list.forEach(vr => {
         const displayTitle = `${vr.clientName} - ${vr.city}, ${vr.state}`;
-        const assignedNamName = vr.assignedNam || vr.createdBy || "Team";
+        const ownerInfo = getResolvedVrOwnerDisplay(vr);
         const candidates = vr.vendorCandidates || [];
         const comments = vr.comments || [];
         const vrCardStatusStyles = {
@@ -5479,7 +5497,7 @@
             </form>
             <div class="flex items-center justify-between pt-1">
               <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#0D2561] text-[#FBC738] text-[10px] font-extrabold" title="VR Owner">
-                <i class="fa-solid fa-user-tie"></i> VR Owner: ${escapeHtml(assignedNamName)}
+                <i class="fa-solid fa-user-tie"></i> VR Owner: ${escapeHtml(ownerInfo.displayWithPosition)}
               </span>
             </div>
           </div>
