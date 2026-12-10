@@ -5335,7 +5335,7 @@
           ` : ""}
 
           <div class="flex flex-wrap items-center justify-between gap-2 pt-1 text-[11px] text-slate-600">
-            <span><strong class="text-[#0D2561]">${escapeHtml(v.repName)}</strong> (${escapeHtml(v.phone)})</span>
+            <span><strong class="text-[#0D2561]">${escapeHtml(v.repName)}</strong>${v.phone ? ` &bull; ${escapeHtml(v.phone)}` : ""}</span>
             <button onclick="copyDispatchSummary('${v.id}')" class="text-[#0095D9] hover:underline font-bold flex items-center gap-1">
               <i class="fa-regular fa-clipboard"></i> Copy Vendor Card
             </button>
