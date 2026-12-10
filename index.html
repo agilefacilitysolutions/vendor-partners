@@ -2130,13 +2130,14 @@
     ];
 
     const VR_CANDIDATE_STAGES = [
-      "Waiting for Call / Engagement",
-      "Waiting for Email Information",
+      "NDA Signed — Standby for NAM",
+      "Waiting for Call / Email from NAM",
       "Waiting for Site Visit Coordination",
       "Site Visit Scheduled",
       "Site Visit Completed",
       "Vendor for Onboarding",
-      "Ready to Start Services"
+      "Ready to Start Services / Onboarded",
+      "Declined / Not Qualified"
     ];
 
     const US_STATES = [
@@ -3440,7 +3441,7 @@
         if (feedEvents.length === 0) {
           activityList.innerHTML = `<p class="text-xs text-slate-400 text-center py-6">No recent team activity recorded yet.</p>`;
         } else {
-          feedEvents.slice(0, 10).forEach(ev => {
+          feedEvents.slice(0, 15).forEach(ev => {
             const item = document.createElement("div");
             item.setAttribute("onclick", ev.onClickAttr);
             item.className = "cursor-pointer p-2.5 rounded-xl border border-slate-200 hover:border-[#0095D9] bg-[#F4F7FB] hover:bg-white text-xs space-y-1 transition";
@@ -4163,8 +4164,9 @@
     }
 
     function getVrCandidateStageBadgeClass(stage) {
-      if (stage === "Ready to Start Services" || stage === "Vendor for Onboarding") return "bg-emerald-100 text-emerald-900 border-emerald-300";
+      if (stage === "Ready to Start Services / Onboarded" || stage === "Ready to Start Services" || stage === "Vendor for Onboarding") return "bg-emerald-100 text-emerald-900 border-emerald-300";
       if (stage === "Site Visit Scheduled" || stage === "Site Visit Completed") return "bg-sky-100 text-sky-900 border-sky-300";
+      if (stage === "Declined / Not Qualified") return "bg-rose-100 text-rose-900 border-rose-300";
       return "bg-amber-100 text-amber-900 border-amber-300";
     }
 
@@ -4176,7 +4178,7 @@
         position: "",
         email: "",
         phone: "",
-        stage: "Waiting for Call / Engagement"
+        stage: "NDA Signed — Standby for NAM"
       });
       renderVrVendorCandidatesEditor();
     }
@@ -4304,7 +4306,7 @@
             position: "",
             email: "",
             phone: "",
-            stage: "Waiting for Call / Engagement"
+            stage: "NDA Signed — Standby for NAM"
           });
         }
         if (candidatesWrapper) candidatesWrapper.classList.remove("hidden");
@@ -4373,7 +4375,7 @@
           position: (c.position || "").trim(),
           email: (c.email || "").trim(),
           phone: (c.phone || "").trim(),
-          stage: c.stage || "Waiting for Call / Engagement"
+          stage: c.stage || "NDA Signed — Standby for NAM"
         }));
 
       const updatedComments = existingVr && Array.isArray(existingVr.comments) ? [...existingVr.comments] : [];
@@ -4383,6 +4385,61 @@
           author: actorName,
           text: `Updated VR Owner from ${baseOwner} to ${resolvedOwnerInfo.displayWithPosition}.`,
           timestamp: now
+        });
+      }
+
+      if (existingVr) {
+        const prevCandidates = Array.isArray(existingVr.vendorCandidates) ? existingVr.vendorCandidates : [];
+        const prevMap = new Map(prevCandidates.map(c => [c.id, c]));
+        cleanedCandidates.forEach((cand, cIdx) => {
+          const prev = prevMap.get(cand.id);
+          const candLabel = cand.company || cand.repName || `Candidate #${cIdx + 1}`;
+          if (!prev) {
+            updatedComments.push({
+              id: `vrc-${Date.now()}-add-${cIdx}`,
+              author: actorName,
+              text: `Added vendor candidate "${candLabel}" (${cand.stage}) to VR.`,
+              timestamp: now
+            });
+          } else {
+            const changes = [];
+            if ((prev.company || "") !== cand.company) changes.push(`company to "${cand.company}"`);
+            if ((prev.repName || "") !== cand.repName) changes.push(`rep to "${cand.repName}"`);
+            if ((prev.position || "") !== cand.position) changes.push(`position to "${cand.position}"`);
+            if ((prev.email || "") !== cand.email) changes.push(`email to "${cand.email}"`);
+            if ((prev.phone || "") !== cand.phone) changes.push(`phone to "${cand.phone}"`);
+            if ((prev.stage || "") !== cand.stage) changes.push(`status to "${cand.stage}"`);
+            if (changes.length > 0) {
+              updatedComments.push({
+                id: `vrc-${Date.now()}-upd-${cIdx}`,
+                author: actorName,
+                text: `Updated vendor candidate "${candLabel}" (${changes.join(", ")}).`,
+                timestamp: now
+              });
+            }
+          }
+        });
+        const newIds = new Set(cleanedCandidates.map(c => c.id));
+        prevCandidates.forEach((prev, pIdx) => {
+          if (!newIds.has(prev.id)) {
+            const prevLabel = prev.company || prev.repName || `Candidate #${pIdx + 1}`;
+            updatedComments.push({
+              id: `vrc-${Date.now()}-rem-${pIdx}`,
+              author: actorName,
+              text: `Removed vendor candidate "${prevLabel}" from VR.`,
+              timestamp: now
+            });
+          }
+        });
+      } else if (cleanedCandidates.length > 0) {
+        cleanedCandidates.forEach((cand, cIdx) => {
+          const candLabel = cand.company || cand.repName || `Candidate #${cIdx + 1}`;
+          updatedComments.push({
+            id: `vrc-${Date.now()}-init-${cIdx}`,
+            author: actorName,
+            text: `Added vendor candidate "${candLabel}" (${cand.stage}) to VR.`,
+            timestamp: now
+          });
         });
       }
 
@@ -4445,7 +4502,7 @@
       });
 
       syncVrToCloud(vendorRequests[vrIdx]);
-      renderVendorRequestsPage();
+      renderAllViews();
       if (!document.getElementById("vrDetailModal").classList.contains("hidden")) {
         openVrDetailModal(vrId);
       }
@@ -4495,7 +4552,49 @@
       vendorRequests[idx].updatedAt = now;
       inp.value = "";
       syncVrToCloud(vendorRequests[idx]);
-      renderVendorRequestsPage();
+      renderAllViews();
+      if (!document.getElementById("vrDetailModal").classList.contains("hidden")) {
+        openVrDetailModal(vrId);
+      }
+      showToast("Update added to VR Card History!");
+    }
+
+    function postVrCandidateComment(event, vrId, candidateId) {
+      event.preventDefault();
+      const inp = document.getElementById(`vrCandCommentInput-${vrId}-${candidateId}`);
+      if (!inp || !inp.value.trim()) return;
+      const vrIdx = vendorRequests.findIndex(item => item.id === vrId);
+      if (vrIdx === -1) return;
+      const candidates = vendorRequests[vrIdx].vendorCandidates || [];
+      const cIdx = candidates.findIndex(c => c.id === candidateId);
+      if (cIdx === -1) return;
+
+      const actorName = getResolvedLoggedInActorName();
+      const now = formatAuditTimestamp();
+      const noteText = inp.value.trim();
+
+      candidates[cIdx].comments = Array.isArray(candidates[cIdx].comments) ? candidates[cIdx].comments : [];
+      candidates[cIdx].comments.push({
+        id: `vrcc-${Date.now()}`,
+        author: actorName,
+        text: noteText,
+        timestamp: now
+      });
+
+      const candLabel = candidates[cIdx].company || candidates[cIdx].repName || "Vendor Candidate";
+      vendorRequests[vrIdx].comments = vendorRequests[vrIdx].comments || [];
+      vendorRequests[vrIdx].comments.push({
+        id: `vrc-${Date.now()}-cand`,
+        author: actorName,
+        text: `[${candLabel}] ${noteText}`,
+        timestamp: now
+      });
+      vendorRequests[vrIdx].updatedBy = actorName;
+      vendorRequests[vrIdx].updatedAt = now;
+
+      inp.value = "";
+      syncVrToCloud(vendorRequests[vrIdx]);
+      renderAllViews();
       if (!document.getElementById("vrDetailModal").classList.contains("hidden")) {
         openVrDetailModal(vrId);
       }
@@ -4605,19 +4704,20 @@
           ` : `
             <div class="space-y-2">
               ${candidates.map((cand, idx) => `
-                <div class="p-3 rounded-xl bg-white border border-slate-200 space-y-1.5 shadow-sm">
-                  <div class="flex flex-wrap items-center justify-between gap-2">
-                    <div class="font-extrabold text-sm text-[#0D2561]">#${idx + 1} ${escapeHtml(cand.company)}</div>
-                    <select onchange="updateVrCandidateStageInline('${vr.id}', '${cand.id}', this.value)" class="px-2.5 py-1 rounded-lg text-[11px] font-extrabold border outline-none ${getVrCandidateStageBadgeClass(cand.stage)}">
+                <div class="p-3 rounded-xl bg-white border border-slate-200 space-y-1.5 shadow-sm min-w-0">
+                  <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                    <div class="font-extrabold text-sm text-[#0D2561] break-words">#${idx + 1} ${escapeHtml(cand.company)}</div>
+                    <select onchange="updateVrCandidateStageInline('${vr.id}', '${cand.id}', this.value)" class="w-full sm:w-auto max-w-full px-2.5 py-1 rounded-lg text-xs sm:text-[11px] font-extrabold border outline-none ${getVrCandidateStageBadgeClass(cand.stage)}">
                       ${VR_CANDIDATE_STAGES.map(st => `<option value="${st}" ${cand.stage === st ? "selected" : ""}>${st}</option>`).join("")}
+                      ${!VR_CANDIDATE_STAGES.includes(cand.stage) && cand.stage ? `<option value="${escapeHtml(cand.stage)}" selected>${escapeHtml(cand.stage)}</option>` : ""}
                     </select>
                   </div>
-                  <div class="text-xs text-slate-700">
+                  <div class="text-xs text-slate-700 break-words">
                     <strong>${escapeHtml(cand.repName)}</strong>${cand.position ? ` &bull; <span class="text-slate-500">${escapeHtml(cand.position)}</span>` : ""}
                   </div>
-                  <div class="flex flex-wrap items-center gap-3 text-[11px] pt-0.5">
-                    ${cand.email ? `<a href="mailto:${escapeHtml(cand.email)}" class="text-[#0095D9] font-bold hover:underline"><i class="fa-solid fa-envelope mr-1"></i>${escapeHtml(cand.email)}</a>` : ""}
-                    ${cand.phone ? `<a href="tel:${escapeHtml(cand.phone)}" class="text-[#0D2561] font-extrabold"><i class="fa-solid fa-phone text-[#0095D9] mr-1"></i>${escapeHtml(cand.phone)}</a>` : ""}
+                  <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] pt-0.5">
+                    ${cand.email ? `<a href="mailto:${escapeHtml(cand.email)}" class="text-[#0095D9] font-bold hover:underline break-all"><i class="fa-solid fa-envelope mr-1"></i>${escapeHtml(cand.email)}</a>` : ""}
+                    ${cand.phone ? `<a href="tel:${escapeHtml(cand.phone)}" class="text-[#0D2561] font-extrabold whitespace-nowrap"><i class="fa-solid fa-phone text-[#0095D9] mr-1"></i>${escapeHtml(cand.phone)}</a>` : ""}
                   </div>
                 </div>
               `).join("")}
@@ -4633,7 +4733,7 @@
         ` : ""}
 
         <div class="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-2.5">
-          <div class="flex items-center justify-between">
+          <div class="flex flex-wrap items-center justify-between gap-2">
             <span class="font-extrabold text-[#0D2561]"><i class="fa-solid fa-comments text-[#0095D9] mr-1"></i> Team Collaboration Notes (${comments.length})</span>
             <select onchange="updateVrQueueStatus('${vr.id}', this.value)" class="px-2.5 py-1 text-[11px] font-bold bg-white border border-slate-300 rounded-lg text-[#0D2561] outline-none">
               <option value="Open / Sourcing" ${vr.status === "Open / Sourcing" ? "selected" : ""}>Open / Sourcing</option>
@@ -4657,9 +4757,9 @@
             </div>
           ` : `<p class="text-[11px] text-slate-400 italic">No collaboration notes posted yet.</p>`}
 
-          <form onsubmit="postVrComment(event, '${vr.id}', '-modal')" class="flex gap-2 pt-1">
-            <input type="text" id="vrCommentInput-modal-${vr.id}" placeholder="Add update on vendor sourcing or endorsement..." class="flex-1 px-3 py-1.5 text-xs bg-white border border-slate-300 rounded-lg focus:ring-2 focus:ring-[#0095D9] outline-none" />
-            <button type="submit" class="px-3.5 py-1.5 rounded-lg bg-[#0095D9] hover:bg-[#0284c7] text-white text-xs font-bold shrink-0 transition">Post</button>
+          <form onsubmit="postVrComment(event, '${vr.id}', '-modal')" class="flex flex-col sm:flex-row gap-2 pt-1">
+            <input type="text" id="vrCommentInput-modal-${vr.id}" placeholder="Add update on vendor sourcing or endorsement..." class="w-full min-w-0 sm:flex-1 px-3 py-1.5 text-base sm:text-xs bg-white border border-slate-300 rounded-lg focus:ring-2 focus:ring-[#0095D9] outline-none" />
+            <button type="submit" class="w-full sm:w-auto px-3.5 py-1.5 rounded-lg bg-[#0095D9] hover:bg-[#0284c7] text-white text-xs font-bold shrink-0 transition">Post</button>
           </form>
         </div>
 
@@ -5811,6 +5911,7 @@
                     </div>
                     <select onchange="updateVrCandidateStageInline('${vr.id}', '${c.id}', this.value)" class="w-full sm:w-auto max-w-full px-2 py-1 sm:py-0.5 rounded-lg sm:rounded text-xs sm:text-[10px] font-bold border truncate ${getVrCandidateStageBadgeClass(c.stage)}">
                       ${VR_CANDIDATE_STAGES.map(st => `<option value="${st}" ${c.stage === st ? "selected" : ""}>${st}</option>`).join("")}
+                      ${!VR_CANDIDATE_STAGES.includes(c.stage) && c.stage ? `<option value="${escapeHtml(c.stage)}" selected>${escapeHtml(c.stage)}</option>` : ""}
                     </select>
                   </div>
                 `).join("")}
