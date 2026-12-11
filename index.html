@@ -888,9 +888,19 @@
             <h2 class="font-display font-extrabold text-xl text-[#0D2561]">Vendor Requests Queue (VR)</h2>
             <p class="text-xs text-slate-500 mt-0.5">Queue local vendor sourcing requests across US & Canada, track interested vendor candidates, facility type, required service, frequency, endorsement due date, and team collaboration notes.</p>
           </div>
-          <button onclick="openVrModal()" class="px-4 py-2.5 rounded-xl bg-[#FBC738] hover:bg-[#facc15] text-[#0D2561] text-xs sm:text-sm font-extrabold shadow-md transition flex items-center gap-2 shrink-0">
-            <i class="fa-solid fa-plus"></i> Create Vendor Request (VR)
-          </button>
+          <div class="flex flex-wrap items-center gap-2 shrink-0">
+            <div class="bg-[#EBF1F8] p-1 rounded-lg border border-slate-200 flex items-center gap-1">
+              <button id="btnVrCardView" type="button" onclick="setVrView('cards')" class="px-3 py-1.5 rounded-md text-xs font-bold bg-white text-[#0D2561] shadow-sm flex items-center gap-1.5 transition">
+                <i class="fa-solid fa-grip"></i> Cards
+              </button>
+              <button id="btnVrTableView" type="button" onclick="setVrView('table')" class="px-3 py-1.5 rounded-md text-xs font-semibold text-slate-600 hover:text-[#0D2561] flex items-center gap-1.5 transition">
+                <i class="fa-solid fa-table-list"></i> Table
+              </button>
+            </div>
+            <button onclick="openVrModal()" class="px-4 py-2.5 rounded-xl bg-[#FBC738] hover:bg-[#facc15] text-[#0D2561] text-xs sm:text-sm font-extrabold shadow-md transition flex items-center gap-2 shrink-0">
+              <i class="fa-solid fa-plus"></i> Create Vendor Request (VR)
+            </button>
+          </div>
         </div>
 
         <!-- VR KPI Summary Bar -->
@@ -959,6 +969,23 @@
 
       <!-- VR Cards Grid -->
       <div id="vrCardsContainer" class="grid grid-cols-1 lg:grid-cols-2 gap-5"></div>
+
+      <!-- VR Table View -->
+      <div id="vrTableContainer" class="hidden bg-white rounded-2xl border border-slate-200 shadow-sm overflow-x-auto">
+        <table class="w-full text-left border-collapse">
+          <thead>
+            <tr class="bg-[#0D2561] text-white text-xs uppercase tracking-wider">
+              <th class="py-3 px-4">Client Request & Status</th>
+              <th class="py-3 px-4">Site & Facility</th>
+              <th class="py-3 px-4">Required Service(s) & Freq.</th>
+              <th class="py-3 px-4">Interested Vendors</th>
+              <th class="py-3 px-4">Due Date & Owner</th>
+              <th class="py-3 px-4 text-right">Actions</th>
+            </tr>
+          </thead>
+          <tbody id="vrTableBody" class="divide-y divide-slate-200 text-xs"></tbody>
+        </table>
+      </div>
     </section>
 
     <!-- PAGE 4: VENDOR & LEAD DIRECTORY -->
@@ -2499,6 +2526,7 @@
     let isRegisterMode = false;
     let currentUserName = "";
     let currentDirectoryView = "cards";
+    let currentVrView = "cards";
     let modalTempStates = [];
     let modalTempStatewideStates = [];
     let modalTempCities = [];
@@ -6616,8 +6644,26 @@
       return `<span class="px-2 py-0.5 rounded-full bg-sky-100 text-[#0D2561] text-[10px] font-bold">Due: ${dueDateStr}</span>`;
     }
 
+    function setVrView(viewMode) {
+      currentVrView = viewMode;
+      const btnCard = document.getElementById("btnVrCardView");
+      const btnTable = document.getElementById("btnVrTableView");
+      if (btnCard && btnTable) {
+        if (viewMode === "cards") {
+          btnCard.className = "px-3 py-1.5 rounded-md text-xs font-bold bg-white text-[#0D2561] shadow-sm flex items-center gap-1.5 transition";
+          btnTable.className = "px-3 py-1.5 rounded-md text-xs font-semibold text-slate-600 hover:text-[#0D2561] flex items-center gap-1.5 transition";
+        } else {
+          btnTable.className = "px-3 py-1.5 rounded-md text-xs font-bold bg-white text-[#0D2561] shadow-sm flex items-center gap-1.5 transition";
+          btnCard.className = "px-3 py-1.5 rounded-md text-xs font-semibold text-slate-600 hover:text-[#0D2561] flex items-center gap-1.5 transition";
+        }
+      }
+      renderVendorRequestsPage();
+    }
+
     function renderVendorRequestsPage() {
       const container = document.getElementById("vrCardsContainer");
+      const tableWrap = document.getElementById("vrTableContainer");
+      const tbody = document.getElementById("vrTableBody");
       const emptyEl = document.getElementById("vrEmptyState");
       if (!container || !emptyEl) return;
 
@@ -6654,23 +6700,101 @@
       });
 
       container.innerHTML = "";
+      if (tbody) tbody.innerHTML = "";
+
       if (list.length === 0) {
         emptyEl.classList.remove("hidden");
+        container.classList.add("hidden");
+        if (tableWrap) tableWrap.classList.add("hidden");
         return;
       }
       emptyEl.classList.add("hidden");
+
+      const vrCardStatusStyles = {
+        "Open / Sourcing": "bg-amber-100 text-amber-900 border border-amber-300",
+        "In Progress / Vetting": "bg-[#0095D9] text-white",
+        "Endorsed / Ready": "bg-emerald-600 text-white",
+        "Closed": "bg-slate-200 text-slate-700"
+      };
+
+      if (currentVrView === "table" && tableWrap && tbody) {
+        container.classList.add("hidden");
+        tableWrap.classList.remove("hidden");
+
+        list.forEach(vr => {
+          const displayTitle = `${vr.clientName} - ${vr.city}, ${vr.state}`;
+          const ownerInfo = getResolvedVrOwnerDisplay(vr);
+          const candidates = vr.vendorCandidates || [];
+          const comments = vr.comments || [];
+          const vrStatusBadgeCls = vrCardStatusStyles[vr.status] || "bg-amber-100 text-amber-900 border border-amber-300";
+
+          const candSummaryHtml = candidates.length === 0
+            ? `<span class="text-slate-400 italic">None queued yet</span>`
+            : `<div class="space-y-1 max-w-[230px]">
+                ${candidates.slice(0, 2).map(c => `
+                  <div class="truncate">
+                    <strong class="text-[#0D2561]">${escapeHtml(c.company)}</strong>
+                    <span class="ml-1 px-1.5 py-0.2 rounded text-[9px] font-bold border ${getVrCandidateStageBadgeClass(c.stage)}">${escapeHtml(c.stage)}</span>
+                  </div>
+                `).join("")}
+                ${candidates.length > 2 ? `<span class="text-[10px] font-bold text-[#0095D9]">+${candidates.length - 2} more vendor(s)</span>` : ""}
+              </div>`;
+
+          const tr = document.createElement("tr");
+          tr.className = "hover:bg-[#F4F7FB] transition align-top";
+          tr.innerHTML = `
+            <td class="py-3.5 px-4">
+              <div onclick="openVrDetailModal('${vr.id}')" class="cursor-pointer font-display font-extrabold text-sm text-[#0D2561] hover:text-[#0095D9] transition">${escapeHtml(displayTitle)}</div>
+              <div class="flex flex-wrap items-center gap-1.5 mt-1">
+                <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold whitespace-nowrap ${vrStatusBadgeCls}">${escapeHtml(vr.status)}</span>
+                <span class="px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 text-[10px] font-bold"><i class="fa-solid fa-comments text-[#0095D9] mr-1"></i>${comments.length}</span>
+              </div>
+            </td>
+            <td class="py-3.5 px-4 max-w-[210px]">
+              <div class="font-semibold text-[#0D2561]"><i class="fa-solid fa-location-dot text-rose-600 mr-1"></i>${escapeHtml(vr.siteAddress)}</div>
+              <div class="text-[11px] text-slate-500 mt-0.5">${escapeHtml(vr.facilityType)}</div>
+            </td>
+            <td class="py-3.5 px-4 max-w-[220px]">
+              <div class="flex flex-wrap gap-1">
+                ${(vr.services || []).slice(0, 2).map(svc => `<span class="px-2 py-0.5 rounded bg-[#EBF1F8] text-[#0D2561] text-[10px] font-semibold">${escapeHtml(svc)}</span>`).join("")}
+                ${(vr.services || []).length > 2 ? `<span class="px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 text-[10px] font-bold">+${vr.services.length - 2}</span>` : ""}
+              </div>
+              <div class="text-[11px] text-slate-600 font-semibold mt-1"><i class="fa-solid fa-repeat text-[#0095D9] mr-1"></i>${escapeHtml(vr.frequency)}</div>
+            </td>
+            <td class="py-3.5 px-4">${candSummaryHtml}</td>
+            <td class="py-3.5 px-4 whitespace-nowrap">
+              <div>${formatVrDueDateBadge(vr.dueDate, vr.status)}</div>
+              <div class="mt-1.5">
+                <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#0D2561] text-[#FBC738] text-[10px] font-extrabold">
+                  <i class="fa-solid fa-user-tie"></i> ${escapeHtml(ownerInfo.name)}
+                </span>
+              </div>
+            </td>
+            <td class="py-3.5 px-4 text-right whitespace-nowrap">
+              <div class="inline-flex items-center gap-1">
+                <button onclick="openVrDetailModal('${vr.id}')" class="px-2.5 py-1.5 rounded-lg bg-[#0D2561] hover:bg-[#0095D9] text-white text-[11px] font-extrabold transition flex items-center gap-1">
+                  <i class="fa-solid fa-clipboard-list text-[#FBC738]"></i> VR Card
+                </button>
+                <button onclick="openVrModal('${vr.id}')" title="Edit VR" class="w-7 h-7 rounded-lg bg-[#EBF1F8] hover:bg-[#0095D9] hover:text-white text-[#0D2561] text-xs flex items-center justify-center transition"><i class="fa-solid fa-pen"></i></button>
+                <button onclick="deleteVrItem('${vr.id}')" title="Archive / Delete VR" class="w-7 h-7 rounded-lg bg-rose-50 hover:bg-rose-600 hover:text-white text-rose-600 text-xs flex items-center justify-center transition"><i class="fa-solid fa-trash"></i></button>
+              </div>
+            </td>
+          `;
+          tbody.appendChild(tr);
+        });
+
+        restoreActiveCommentDrafts(draftSnapshot);
+        return;
+      }
+
+      if (tableWrap) tableWrap.classList.add("hidden");
+      container.classList.remove("hidden");
 
       list.forEach(vr => {
         const displayTitle = `${vr.clientName} - ${vr.city}, ${vr.state}`;
         const ownerInfo = getResolvedVrOwnerDisplay(vr);
         const candidates = vr.vendorCandidates || [];
         const comments = vr.comments || [];
-        const vrCardStatusStyles = {
-          "Open / Sourcing": "bg-amber-100 text-amber-900 border border-amber-300",
-          "In Progress / Vetting": "bg-[#0095D9] text-white",
-          "Endorsed / Ready": "bg-emerald-600 text-white",
-          "Closed": "bg-slate-200 text-slate-700"
-        };
         const vrStatusBadgeCls = vrCardStatusStyles[vr.status] || "bg-amber-100 text-amber-900 border border-amber-300";
         const card = document.createElement("div");
         card.className = "bg-white rounded-2xl border border-slate-200 hover:border-[#0095D9] shadow-sm p-5 flex flex-col justify-between gap-4 transition";
