@@ -301,9 +301,9 @@
 
       <!-- Full Collapsible Header Content -->
       <div id="mobileExpandableHeaderContent" class="transition-all duration-300">
-        <div class="flex flex-col md:flex-row md:items-center md:justify-between py-3.5 gap-3">
-          <div>
-            <div class="flex flex-wrap items-center gap-2.5">
+        <div class="flex flex-col md:flex-row md:items-center md:justify-between py-3.5 gap-2.5">
+          <div class="shrink-0">
+            <div class="flex flex-wrap items-center gap-2">
               <h1 class="font-display font-extrabold text-lg sm:text-xl tracking-tight text-white">
                 Agile Facility Solutions
               </h1>
@@ -318,10 +318,10 @@
             </p>
           </div>
 
-          <div class="flex flex-wrap items-center gap-2">
+          <div class="flex flex-wrap md:flex-nowrap items-center gap-1.5 lg:gap-2">
             <!-- REAL-TIME IN-APP NOTIFICATION BELL BUTTON -->
-            <div class="relative" id="notificationBellWrapper">
-              <button type="button" id="notificationBellBtn" onclick="toggleNotificationCenter(event)" title="In-App Notifications & Alerts" class="relative flex items-center gap-1.5 bg-[#081842] hover:bg-[#13327A] px-3 py-1.5 rounded-lg border border-[#0095D9]/50 text-white text-xs font-bold transition cursor-pointer">
+            <div class="relative shrink-0" id="notificationBellWrapper">
+              <button type="button" id="notificationBellBtn" onclick="toggleNotificationCenter(event)" title="In-App Notifications & Alerts" class="relative flex items-center gap-1.5 bg-[#081842] hover:bg-[#13327A] px-2.5 py-1.5 rounded-lg border border-[#0095D9]/50 text-white text-xs font-bold whitespace-nowrap transition cursor-pointer">
                 <i id="notificationBellIcon" class="fa-solid fa-bell text-[#FBC738] text-sm"></i>
                 <span class="hidden sm:inline">Alerts</span>
                 <span id="notificationUnreadBadge" class="hidden px-1.5 py-0.2 rounded-full bg-rose-600 text-white text-[10px] font-extrabold animate-pulse">0</span>
@@ -359,27 +359,27 @@
               </div>
             </div>
 
-            <button type="button" onclick="openUserProfileModal()" class="flex items-center gap-1.5 bg-[#081842] hover:bg-[#13327A] px-3 py-1.5 rounded-lg border border-[#0095D9]/50 transition cursor-pointer">
+            <button type="button" onclick="openUserProfileModal()" class="flex items-center gap-1.5 bg-[#081842] hover:bg-[#13327A] px-2.5 py-1.5 rounded-lg border border-[#0095D9]/50 whitespace-nowrap shrink-0 transition cursor-pointer">
               <i class="fa-solid fa-user-check text-[#FBC738] text-xs"></i>
-              <span id="authUserBadgeText" class="text-white text-xs font-bold truncate max-w-[160px]">Not Signed In</span>
+              <span id="authUserBadgeText" class="text-white text-xs font-bold truncate max-w-[115px] lg:max-w-[140px]">Not Signed In</span>
               <span id="authRoleBadge" class="px-1.5 py-0.5 rounded bg-[#0095D9]/25 text-[#7dd3fc] text-[10px] font-extrabold uppercase">Member</span>
               <i class="fa-solid fa-chevron-down text-[10px] text-slate-400 ml-0.5"></i>
             </button>
 
-            <button type="button" id="adminOnlineIndicatorBtn" onclick="openAdminPanelModal()" class="hidden px-2.5 py-1.5 rounded-lg bg-emerald-950/90 hover:bg-emerald-900 text-emerald-200 text-xs font-bold border border-emerald-500/40 transition flex items-center gap-1.5">
+            <button type="button" id="adminOnlineIndicatorBtn" onclick="openAdminPanelModal()" class="hidden px-2.5 py-1.5 rounded-lg bg-emerald-950/90 hover:bg-emerald-900 text-emerald-200 text-xs font-bold border border-emerald-500/40 whitespace-nowrap shrink-0 transition flex items-center gap-1.5">
               <span class="w-2 h-2 rounded-full bg-emerald-400 animate-ping"></span>
               <span id="adminOnlineCountLabel">1 Online</span>
             </button>
 
-            <button type="button" id="adminPanelHeaderBtn" onclick="openAdminPanelModal()" class="hidden px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-extrabold border border-emerald-400/40 shadow transition flex items-center gap-1.5">
+            <button type="button" id="adminPanelHeaderBtn" onclick="openAdminPanelModal()" class="hidden px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-extrabold border border-emerald-400/40 shadow whitespace-nowrap shrink-0 transition flex items-center gap-1.5">
               <i class="fa-solid fa-user-lock"></i> Admin Panel
             </button>
-            <button onclick="openVendorModal()" class="px-3.5 py-1.5 rounded-lg bg-[#FBC738] hover:bg-[#facc15] text-[#0D2561] font-extrabold text-xs sm:text-sm shadow transition flex items-center gap-1.5">
+            <button onclick="openVendorModal()" class="px-3 py-1.5 rounded-lg bg-[#FBC738] hover:bg-[#facc15] text-[#0D2561] font-extrabold text-xs shadow whitespace-nowrap shrink-0 transition flex items-center gap-1.5">
               <i class="fa-solid fa-plus"></i> Add Vendor / Lead
             </button>
-            <button type="button" onclick="handleSignOut()" class="px-2.5 py-1.5 rounded-lg bg-rose-950/80 hover:bg-rose-700 text-rose-200 hover:text-white text-xs font-bold border border-rose-500/40 transition flex items-center gap-1.5">
+            <button type="button" onclick="handleSignOut()" title="Sign Out" class="px-2.5 py-1.5 rounded-lg bg-rose-950/80 hover:bg-rose-700 text-rose-200 hover:text-white text-xs font-bold border border-rose-500/40 whitespace-nowrap shrink-0 transition flex items-center gap-1.5">
               <i class="fa-solid fa-right-from-bracket"></i>
-              <span class="hidden sm:inline">Sign Out</span>
+              <span class="hidden xl:inline">Sign Out</span>
             </button>
           </div>
         </div>
