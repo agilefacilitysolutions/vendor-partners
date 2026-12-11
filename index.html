@@ -2319,8 +2319,34 @@
 
     function isAnagoMaster(v) {
       if (!v) return false;
-      if (v.network === "ANAGO" || v.isAnagoMaster === true) return true;
-      return String(v.company || "").toLowerCase().includes("anago");
+      const net = String(v.network || "").trim().toUpperCase();
+      if (net === "ANAGO" || net === "ANAGO MASTER" || v.isAnagoMaster === true) return true;
+      const companyStr = String(v.company || "").toLowerCase();
+      const notesStr = String(v.notes || "").toLowerCase();
+      return companyStr.includes("anago") || notesStr.includes("anago master");
+    }
+
+    function hasValidNorthAmericaCoords(v) {
+      if (!v) return false;
+      const lat = Number(v.lat);
+      const lng = Number(v.lng);
+      return isFinite(lat) && isFinite(lng) && lat >= 18 && lat <= 75 && lng >= -170 && lng <= -50;
+    }
+
+    function getVendorSafeCoords(v) {
+      if (hasValidNorthAmericaCoords(v)) {
+        return { lat: Number(v.lat), lng: Number(v.lng), isFallback: false };
+      }
+      const cityKey = String(v.hqCity || "").trim().toLowerCase();
+      if (cityKey && CITY_COORDS[cityKey]) {
+        return { lat: CITY_COORDS[cityKey].lat, lng: CITY_COORDS[cityKey].lng, isFallback: true };
+      }
+      const stCode = String(v.hqState || "").trim().toUpperCase();
+      const stObj = ALL_REGIONS_AND_STATES.find(s => s.code === stCode);
+      if (stObj) {
+        return { lat: stObj.lat, lng: stObj.lng, isFallback: true };
+      }
+      return { lat: 39.8283, lng: -98.5795, isFallback: true };
     }
 
     function normalizeVendorRecord(v) {
@@ -4952,9 +4978,15 @@
     function fitMapToPins() {
       if (!mapInstance) return;
       mapInstance.invalidateSize();
-      const points = vendors.filter(v => v.lat >= 24 && v.lat <= 72 && v.lng >= -142 && v.lng <= -52).map(v => [v.lat, v.lng]);
-      if (currentClientSite) points.push([currentClientSite.lat, currentClientSite.lng]);
-      if (points.length > 0) mapInstance.fitBounds(L.latLngBounds(points), { padding: [36, 36], maxZoom: 5 });
+      const activeList = typeof getFilteredMapVendors === "function" ? getFilteredMapVendors() : vendors;
+      const points = activeList.map(v => {
+        const c = getVendorSafeCoords(v);
+        return [c.lat, c.lng];
+      });
+      if (currentClientSite && isFinite(currentClientSite.lat) && isFinite(currentClientSite.lng)) {
+        points.push([currentClientSite.lat, currentClientSite.lng]);
+      }
+      if (points.length > 0) mapInstance.fitBounds(L.latLngBounds(points), { padding: [36, 36], maxZoom: 6 });
       else mapInstance.setView([43.5, -96.5], 4);
     }
 
@@ -5162,18 +5194,14 @@
       if (countEl) countEl.textContent = filtered.length;
 
       if (currentClientSite) {
+        const siteKey = `${currentClientSite.lat.toFixed(4)},${currentClientSite.lng.toFixed(4)}`;
         filtered = filtered.map(v => {
-          const siteKey = `${currentClientSite.lat.toFixed(4)},${currentClientSite.lng.toFixed(4)}`;
+          const safeCoords = getVendorSafeCoords(v);
           const distInfo = (v._liveRouteCache && v._liveRouteCache.siteKey === siteKey)
             ? v._liveRouteCache.metrics
-            : estimateDriveMetrics(v.lat, v.lng, currentClientSite.lat, currentClientSite.lng);
+            : estimateDriveMetrics(safeCoords.lat, safeCoords.lng, currentClientSite.lat, currentClientSite.lng);
           const coverageEval = evaluateVendorSiteCoverage(v, currentClientSite);
-          return { ...v, distInfo, coverageEval };
-        }).filter(v => {
-          if (isAnagoMaster(v) && selectedNetwork !== "ANAGO") {
-            return v.distInfo && v.distInfo.totalMinutes <= 90;
-          }
-          return true;
+          return { ...v, _renderLat: safeCoords.lat, _renderLng: safeCoords.lng, distInfo, coverageEval };
         }).sort((a, b) => {
           const rankA = getProximityPriorityRank(a);
           const rankB = getProximityPriorityRank(b);
@@ -5184,11 +5212,23 @@
           return a.distInfo.drivingMiles - b.distInfo.drivingMiles;
         });
 
+        const agileShown = filtered.filter(v => !isAnagoMaster(v)).length;
+        const anagoShown = filtered.filter(v => isAnagoMaster(v)).length;
         if (countEl) countEl.textContent = filtered.length;
         document.getElementById("mapSidebarTitle").textContent = "Nearest Vendors by Coverage & Driving Time";
-        document.getElementById("mapSidebarSubtitle").textContent = `Prioritized: Statewide → City Match → Same State → Agile ≤1.5 Hr → Anago Masters (≤1.5 Hr)`;
+        document.getElementById("mapSidebarSubtitle").textContent = selectedNetwork === "ALL"
+          ? `Showing ${agileShown} Agile Partner(s) & ${anagoShown} Anago Master(s) — Prioritized by Coverage & Road Drive Time`
+          : `Prioritized: Statewide → City Match → Same State → Closest Road Drive Time`;
       } else {
-        filtered = filtered.map(v => ({ ...v, coverageEval: evaluateVendorSiteCoverage(v, null) }));
+        filtered = filtered.map(v => {
+          const safeCoords = getVendorSafeCoords(v);
+          return {
+            ...v,
+            _renderLat: safeCoords.lat,
+            _renderLng: safeCoords.lng,
+            coverageEval: evaluateVendorSiteCoverage(v, null)
+          };
+        });
         document.getElementById("mapSidebarTitle").textContent = "Vendor Locations & Territory Coverage";
         document.getElementById("mapSidebarSubtitle").textContent = "Enter a client facility address above to measure drive time.";
       }
@@ -5200,10 +5240,12 @@
         const readiness = getVendorDispatchReadiness(v);
         const pinColor = isAnago ? "#FBC738" : (!readiness.isReady ? "#e11d48" : (isAvailable ? "#0095D9" : (isActive ? "#16a34a" : "#0d9488")));
         const textColor = isAnago ? "#0D2561" : "#ffffff";
+        const pinLat = v._renderLat;
+        const pinLng = v._renderLng;
 
         const iconHtml = `
-          <div class="custom-pin" style="background-color: ${pinColor}; color: ${textColor}; width: 32px; height: 32px; font-size: 12px;">
-            ${currentClientSite ? `#${idx + 1}` : `<i class="fa-solid fa-building"></i>`}
+          <div class="custom-pin" style="background-color: ${pinColor}; color: ${textColor}; width: 32px; height: 32px; font-size: 12px; ${isAnago ? "border-color: #0D2561;" : ""}">
+            ${currentClientSite ? `#${idx + 1}` : `<i class="fa-solid ${isAnago ? "fa-crown" : "fa-building"}"></i>`}
           </div>
         `;
         const markerIcon = L.divIcon({ html: iconHtml, className: "", iconSize: [32, 32], iconAnchor: [16, 16] });
@@ -5229,14 +5271,14 @@
           </div>
         `;
 
-        const marker = L.marker([v.lat, v.lng], { icon: markerIcon }).bindPopup(popupHtml);
+        const marker = L.marker([pinLat, pinLng], { icon: markerIcon, zIndexOffset: isAnago ? 150 : 100 }).bindPopup(popupHtml);
         vendorMarkersLayer.addLayer(marker);
 
-        if (currentClientSite && idx < 5) {
-          const lineColor = idx === 0 ? "#0095D9" : "#0D2561";
+        if (currentClientSite && idx < 6) {
+          const lineColor = isAnago ? "#D97706" : (idx === 0 ? "#0095D9" : "#0D2561");
           const line = L.polyline(
-            [[currentClientSite.lat, currentClientSite.lng], [v.lat, v.lng]],
-            { color: lineColor, weight: idx === 0 ? 3.5 : 2, dashArray: "6, 6", opacity: idx === 0 ? 0.95 : 0.45 }
+            [[currentClientSite.lat, currentClientSite.lng], [pinLat, pinLng]],
+            { color: lineColor, weight: idx === 0 ? 3.5 : 2, dashArray: "6, 6", opacity: idx === 0 ? 0.95 : 0.5 }
           );
           routeLinesLayer.addLayer(line);
         }
@@ -5314,7 +5356,7 @@
               <button onclick="openVendorProfileDetailModal('${v.id}')" class="px-2.5 py-1 rounded-lg bg-[#0D2561] hover:bg-[#0095D9] text-white text-[11px] font-extrabold transition flex items-center gap-1">
                 <i class="fa-solid fa-id-card text-[#FBC738]"></i> Vendor Card
               </button>
-              <button onclick="panToVendor(${v.lat}, ${v.lng})" class="px-2 py-1 rounded-lg bg-white hover:bg-[#0D2561] hover:text-white text-[#0D2561] border border-slate-200 text-[11px] font-bold transition">
+              <button onclick="panToVendor(${v._renderLat || v.lat}, ${v._renderLng || v.lng})" class="px-2 py-1 rounded-lg bg-white hover:bg-[#0D2561] hover:text-white text-[#0D2561] border border-slate-200 text-[11px] font-bold transition">
                 Zoom
               </button>
             </div>
@@ -5440,23 +5482,47 @@
 
     async function enrichTopCandidatesWithRoadRoutes(site) {
       if (!site) return;
-      const candidates = getFilteredMapVendors()
-        .map(v => ({
-          vendor: v,
-          approx: estimateDriveMetrics(v.lat, v.lng, site.lat, site.lng)
-        }))
-        .sort((a, b) => a.approx.drivingMiles - b.approx.drivingMiles)
-        .slice(0, 18);
+      const allMapVendors = getFilteredMapVendors();
+      const siteKey = `${site.lat.toFixed(4)},${site.lng.toFixed(4)}`;
 
-      await Promise.all(candidates.map(async ({ vendor }) => {
-        const exact = await fetchRealRoadRouteMetrics(vendor.lat, vendor.lng, site.lat, site.lng);
-        if (exact && currentClientSite && currentClientSite.lat === site.lat && currentClientSite.lng === site.lng) {
-          vendor._liveRouteCache = {
-            siteKey: `${site.lat.toFixed(4)},${site.lng.toFixed(4)}`,
-            metrics: exact
-          };
+      // Separate Agile Network and Anago Masters so BOTH networks receive exact OSRM road drive times
+      const agileCandidates = allMapVendors
+        .filter(v => !isAnagoMaster(v))
+        .map(v => {
+          const c = getVendorSafeCoords(v);
+          return { vendor: v, coords: c, approx: estimateDriveMetrics(c.lat, c.lng, site.lat, site.lng) };
+        })
+        .sort((a, b) => a.approx.drivingMiles - b.approx.drivingMiles)
+        .slice(0, 15);
+
+      const anagoCandidates = allMapVendors
+        .filter(v => isAnagoMaster(v))
+        .map(v => {
+          const c = getVendorSafeCoords(v);
+          return { vendor: v, coords: c, approx: estimateDriveMetrics(c.lat, c.lng, site.lat, site.lng) };
+        })
+        .sort((a, b) => a.approx.drivingMiles - b.approx.drivingMiles)
+        .slice(0, 15);
+
+      const combinedQueue = [...agileCandidates, ...anagoCandidates];
+      const batchSize = 5;
+
+      for (let i = 0; i < combinedQueue.length; i += batchSize) {
+        if (!currentClientSite || currentClientSite.lat !== site.lat || currentClientSite.lng !== site.lng) break;
+        const batch = combinedQueue.slice(i, i + batchSize);
+        await Promise.all(batch.map(async ({ vendor, coords }) => {
+          const exact = await fetchRealRoadRouteMetrics(coords.lat, coords.lng, site.lat, site.lng);
+          if (exact && currentClientSite && currentClientSite.lat === site.lat && currentClientSite.lng === site.lng) {
+            vendor._liveRouteCache = {
+              siteKey,
+              metrics: exact
+            };
+          }
+        }));
+        if (i + batchSize < combinedQueue.length) {
+          await new Promise(r => setTimeout(r, 90));
         }
-      }));
+      }
     }
 
     async function placeClientPin(label, lat, lng, stateCode, cityName = "") {
@@ -5498,24 +5564,66 @@
       fitMapToPins();
     }
 
+    function normalizeRegionToCode(rawRegion, fallbackText = "") {
+      if (rawRegion) {
+        const clean = String(rawRegion).trim();
+        const byCode = ALL_REGIONS_AND_STATES.find(s => s.code.toUpperCase() === clean.toUpperCase());
+        if (byCode) return byCode.code;
+        const byName = ALL_REGIONS_AND_STATES.find(s => s.name.toLowerCase() === clean.toLowerCase());
+        if (byName) return byName.code;
+      }
+      return extractStateFromText(fallbackText);
+    }
+
     async function resolveLocationCoords(queryText, fallbackCity = "", fallbackState = "") {
       const clean = (queryText || "").trim();
       const lower = clean.toLowerCase();
 
       if (clean) {
+        // 1. Primary Geocoder: ArcGIS World GeocodeServer with rooftop/street precision fields
         try {
-          const url = `https://geocode.arcgis.com/arcgis/rest/services/World/GeocodeServer/findAddressCandidates?SingleLine=${encodeURIComponent(clean)}&countryCode=USA,CAN&maxLocations=1&f=pjson`;
+          const url = `https://geocode.arcgis.com/arcgis/rest/services/World/GeocodeServer/findAddressCandidates?SingleLine=${encodeURIComponent(clean)}&countryCode=USA,CAN&outFields=Addr_type,StAddr,City,Region,Postal,Country&locationType=rooftop&maxLocations=3&f=pjson`;
           const resp = await fetch(url);
           if (resp.ok) {
             const data = await resp.json();
-            if (data && data.candidates && data.candidates.length > 0 && (data.candidates[0].score || 0) >= 65) {
-              const loc = data.candidates[0].location;
-              const parsed = parseCityAndStateFromAddress(data.candidates[0].address || clean);
+            if (data && Array.isArray(data.candidates) && data.candidates.length > 0) {
+              const rooftopTypes = new Set(["PointAddress", "StreetAddress", "StreetInt", "Subaddress", "BuildingName"]);
+              const exactCandidate = data.candidates.find(c => (c.score || 0) >= 75 && rooftopTypes.has(c.attributes?.Addr_type));
+              const bestCandidate = exactCandidate || data.candidates.find(c => (c.score || 0) >= 68);
+
+              if (bestCandidate && bestCandidate.location) {
+                const attrs = bestCandidate.attributes || {};
+                const parsed = parseCityAndStateFromAddress(bestCandidate.address || clean);
+                const resolvedState = normalizeRegionToCode(attrs.Region, bestCandidate.address || clean) || parsed.stateCode || fallbackState;
+                const resolvedCity = (attrs.City || "").trim() || parsed.cityName || fallbackCity;
+                return {
+                  lat: parseFloat(bestCandidate.location.y),
+                  lng: parseFloat(bestCandidate.location.x),
+                  stateCode: resolvedState,
+                  cityName: resolvedCity
+                };
+              }
+            }
+          }
+        } catch (e) {}
+
+        // 2. Secondary Geocoder Fallback: OpenStreetMap Nominatim (USA & Canada)
+        try {
+          const nomUrl = `https://nominatim.openstreetmap.org/search?format=json&addressdetails=1&countrycodes=us,ca&limit=1&q=${encodeURIComponent(clean)}`;
+          const nomResp = await fetch(nomUrl, { headers: { "Accept": "application/json" } });
+          if (nomResp.ok) {
+            const nomData = await nomResp.json();
+            if (Array.isArray(nomData) && nomData.length > 0) {
+              const hit = nomData[0];
+              const addr = hit.address || {};
+              const stateIso = addr["ISO3166-2-lvl4"] ? addr["ISO3166-2-lvl4"].split("-")[1] : "";
+              const resolvedState = normalizeRegionToCode(stateIso || addr.state, hit.display_name || clean) || fallbackState;
+              const resolvedCity = (addr.city || addr.town || addr.village || addr.municipality || addr.county || "").trim() || fallbackCity;
               return {
-                lat: parseFloat(loc.y),
-                lng: parseFloat(loc.x),
-                stateCode: parsed.stateCode || fallbackState || extractStateFromText(clean),
-                cityName: parsed.cityName || fallbackCity
+                lat: parseFloat(hit.lat),
+                lng: parseFloat(hit.lon),
+                stateCode: resolvedState,
+                cityName: resolvedCity
               };
             }
           }
