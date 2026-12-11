@@ -5244,8 +5244,8 @@
         const pinLng = v._renderLng;
 
         const iconHtml = `
-          <div class="custom-pin" style="background-color: ${pinColor}; color: ${textColor}; width: 32px; height: 32px; font-size: 12px; ${isAnago ? "border-color: #0D2561;" : ""}">
-            ${currentClientSite ? `#${idx + 1}` : `<i class="fa-solid ${isAnago ? "fa-crown" : "fa-building"}"></i>`}
+          <div class="custom-pin" style="background-color: ${pinColor}; color: ${textColor}; width: 32px; height: 32px; font-size: 12px;">
+            ${currentClientSite ? `#${idx + 1}` : `<i class="fa-solid fa-building"></i>`}
           </div>
         `;
         const markerIcon = L.divIcon({ html: iconHtml, className: "", iconSize: [32, 32], iconAnchor: [16, 16] });
