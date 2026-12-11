@@ -2675,7 +2675,9 @@
             authorizedUsers = update.data;
             saveLocalAuthorizedUsers();
             backfillVrOwnerTitlesIfAdmin();
-            renderAllViews();
+            if (!isUserActivelyTypingInVrOrChat()) {
+              renderAllViews();
+            }
             if (!document.getElementById("adminPanelModal")?.classList.contains("hidden")) {
               renderAdminAuthorizedUsersList();
             }
@@ -2698,11 +2700,64 @@
           } else if (update.type === "online_presence") {
             onlineUsers = update.data;
             renderOnlinePresenceUI();
-            renderAllViews();
+            if (!isUserActivelyTypingInVrOrChat()) {
+              renderAllViews();
+            }
           }
         });
       }
     };
+
+    function isUserActivelyTypingInVrOrChat() {
+      const activeEl = document.activeElement;
+      if (!activeEl) return false;
+      const tag = activeEl.tagName;
+      if (tag !== "INPUT" && tag !== "TEXTAREA" && tag !== "SELECT") return false;
+      const id = activeEl.id || "";
+      return (
+        id.startsWith("vrCommentInput") ||
+        id === "teamChatMessageInput" ||
+        id === "threadCommentInput" ||
+        id === "modalNewCommentInput" ||
+        id.startsWith("modalEditCommentInput-") ||
+        activeEl.closest("#vrDetailModal") !== null ||
+        activeEl.closest("#vrModal") !== null ||
+        activeEl.closest("#vendorModal") !== null ||
+        activeEl.closest("#commentThreadModal") !== null
+      );
+    }
+
+    function captureActiveCommentDrafts() {
+      const drafts = {};
+      document.querySelectorAll('input[id^="vrCommentInput"]').forEach(inp => {
+        if (inp.value) {
+          drafts[inp.id] = {
+            value: inp.value,
+            isFocused: document.activeElement === inp,
+            selectionStart: inp.selectionStart,
+            selectionEnd: inp.selectionEnd
+          };
+        }
+      });
+      return drafts;
+    }
+
+    function restoreActiveCommentDrafts(drafts) {
+      if (!drafts) return;
+      Object.entries(drafts).forEach(([id, state]) => {
+        const inp = document.getElementById(id);
+        if (!inp) return;
+        inp.value = state.value;
+        if (state.isFocused) {
+          inp.focus();
+          try {
+            if (typeof state.selectionStart === "number" && typeof state.selectionEnd === "number") {
+              inp.setSelectionRange(state.selectionStart, state.selectionEnd);
+            }
+          } catch (e) {}
+        }
+      });
+    }
 
     function selectChatChannel(channelKey) {
       if (!CHAT_CHANNELS_META[channelKey]) return;
@@ -5243,6 +5298,7 @@
     function openVrDetailModal(vrId) {
       const vr = vendorRequests.find(item => item.id === vrId);
       if (!vr) return;
+      const savedDrafts = captureActiveCommentDrafts();
       activeVrDetailModalId = vr.id;
       const displayTitle = `${vr.clientName} - ${vr.city}, ${vr.state}`;
       const ownerInfo = getResolvedVrOwnerDisplay(vr);
@@ -5410,6 +5466,7 @@
       `;
 
       document.getElementById("vrDetailModal").classList.remove("hidden");
+      restoreActiveCommentDrafts(savedDrafts);
       const commentsScrollBox = document.getElementById(`vrDetailCommentsScrollBox-${vr.id}`);
       if (commentsScrollBox) {
         commentsScrollBox.scrollTop = commentsScrollBox.scrollHeight;
@@ -5419,6 +5476,10 @@
     window.refreshOpenVrDetailIfVisible = function () {
       const modal = document.getElementById("vrDetailModal");
       if (modal && !modal.classList.contains("hidden") && activeVrDetailModalId) {
+        const modalInput = document.getElementById(`vrCommentInput-modal-${activeVrDetailModalId}`);
+        if (modalInput && (document.activeElement === modalInput || modalInput.value.trim().length > 0)) {
+          return;
+        }
         openVrDetailModal(activeVrDetailModalId);
       }
     };
@@ -6501,6 +6562,7 @@
       const container = document.getElementById("vrCardsContainer");
       const emptyEl = document.getElementById("vrEmptyState");
       if (!container || !emptyEl) return;
+      const savedDrafts = captureActiveCommentDrafts();
 
       const totalEl = document.getElementById("vrKpiTotal");
       const openEl = document.getElementById("vrKpiOpen");
@@ -6620,6 +6682,7 @@
         `;
         container.appendChild(card);
       });
+      restoreActiveCommentDrafts(savedDrafts);
     }
 
     // =========================================================================
