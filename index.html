@@ -4859,9 +4859,9 @@
             </div>
             <div class="sm:col-span-12">
               <label class="block text-[10px] font-bold text-[#0D2561] mb-0.5">
-                <i class="fa-solid fa-note-sticky text-[#0095D9] mr-1"></i> Coordinator Notes (Pricing, availability, COI/NDA notes, site visit details...)
+                <i class="fa-solid fa-note-sticky text-[#0095D9] mr-1"></i> Quick Details / Notes (Pricing, availability, COI/NDA notes, site visit details...)
               </label>
-              <textarea rows="2" oninput="updateVrCandidateField(${idx}, 'coordinatorNotes', this.value)" placeholder="Add specific notes about this vendor candidate for the VR Owner & operations team..." class="w-full px-2.5 py-1.5 text-xs bg-[#F4F7FB] focus:bg-white border border-slate-300 rounded-lg focus:ring-2 focus:ring-[#0095D9] outline-none">${escapeHtml(cand.coordinatorNotes || "")}</textarea>
+              <textarea rows="2" oninput="updateVrCandidateField(${idx}, 'coordinatorNotes', this.value)" placeholder="Add quick details or notes about this vendor candidate..." class="w-full px-2.5 py-1.5 text-xs bg-[#F4F7FB] focus:bg-white border border-slate-300 rounded-lg focus:ring-2 focus:ring-[#0095D9] outline-none">${escapeHtml(cand.coordinatorNotes || "")}</textarea>
             </div>
           </div>
         </div>
@@ -5172,56 +5172,6 @@
       showToast(`Vendor status updated to "${newStage}"`);
     }
 
-    function saveVrCandidateQuickNoteInline(vrId, candidateId) {
-      const vrIdx = vendorRequests.findIndex(item => item.id === vrId);
-      if (vrIdx === -1) return;
-      const candidates = vendorRequests[vrIdx].vendorCandidates || [];
-      const cIdx = candidates.findIndex(c => c.id === candidateId);
-      if (cIdx === -1) return;
-
-      const inp = document.getElementById(`vrCandQuickNote-${vrId}-${candidateId}`);
-      if (!inp) return;
-      const newNote = inp.value.trim();
-      const prevNote = (candidates[cIdx].coordinatorNotes || "").trim();
-      if (newNote === prevNote) {
-        showToast("No changes to vendor note.", "warning");
-        return;
-      }
-
-      const actorName = getResolvedLoggedInActorName();
-      const now = formatAuditTimestamp();
-      candidates[cIdx].coordinatorNotes = newNote;
-      vendorRequests[vrIdx].updatedBy = actorName;
-      vendorRequests[vrIdx].updatedAt = now;
-      vendorRequests[vrIdx].comments = vendorRequests[vrIdx].comments || [];
-      vendorRequests[vrIdx].comments.push({
-        id: `vrc-${Date.now()}`,
-        author: actorName,
-        text: newNote
-          ? `Updated quick note on "${candidates[cIdx].company || "Vendor Candidate"}": "${newNote}"`
-          : `Cleared quick note on "${candidates[cIdx].company || "Vendor Candidate"}".`,
-        timestamp: now
-      });
-
-      syncVrToCloud(vendorRequests[vrIdx]);
-      const vrTitle = `${vendorRequests[vrIdx].clientName} - ${vendorRequests[vrIdx].city}, ${vendorRequests[vrIdx].state}`;
-      if (newNote) {
-        pushInAppNotification({
-          type: "vr_vendor",
-          title: `Vendor Note Added (${vrTitle})`,
-          message: `${actorName} added details on "${candidates[cIdx].company || "Vendor Candidate"}": "${newNote}"`,
-          targetName: vendorRequests[vrIdx].assignedNam || vendorRequests[vrIdx].createdBy,
-          refType: "vr",
-          refId: vrId
-        });
-      }
-      renderAllViews();
-      if (!document.getElementById("vrDetailModal").classList.contains("hidden")) {
-        openVrDetailModal(vrId);
-      }
-      showToast(`Saved note for ${candidates[cIdx].company || "vendor"}!`);
-    }
-
     function updateVrQueueStatus(vrId, newStatus) {
       const idx = vendorRequests.findIndex(item => item.id === vrId);
       if (idx === -1) return;
@@ -5416,27 +5366,12 @@
                     ${cand.email ? `<a href="mailto:${escapeHtml(cand.email)}" class="text-[#0095D9] font-bold hover:underline"><i class="fa-solid fa-envelope mr-1"></i>${escapeHtml(cand.email)}</a>` : ""}
                     ${cand.phone ? `<a href="tel:${escapeHtml(cand.phone)}" class="text-[#0D2561] font-extrabold"><i class="fa-solid fa-phone text-[#0095D9] mr-1"></i>${escapeHtml(cand.phone)}</a>` : ""}
                   </div>
-                  <div class="mt-2 p-2.5 rounded-lg bg-sky-50/80 border border-sky-200 space-y-1.5">
-                    <div class="flex items-center justify-between gap-2">
-                      <label for="vrCandQuickNote-${vr.id}-${cand.id}" class="font-extrabold text-[#0095D9] uppercase text-[9px] tracking-wider flex items-center gap-1">
-                        <i class="fa-solid fa-note-sticky"></i> Quick Details / Notes for Assigned VR Owner
-                      </label>
-                      ${cand.coordinatorNotes ? `<span class="text-[9px] font-bold text-emerald-700 bg-emerald-100 px-1.5 py-0.2 rounded">Saved</span>` : ""}
+                  ${cand.coordinatorNotes ? `
+                    <div class="mt-2 p-2.5 rounded-lg bg-sky-50/80 border border-sky-200 text-[11px] text-slate-700">
+                      <span class="font-extrabold text-[#0095D9] uppercase text-[9px] tracking-wider block mb-0.5"><i class="fa-solid fa-note-sticky mr-1"></i>Quick Details / Notes</span>
+                      <p class="whitespace-pre-wrap">${escapeHtml(cand.coordinatorNotes)}</p>
                     </div>
-                    <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-1.5">
-                      <input type="text"
-                        id="vrCandQuickNote-${vr.id}-${cand.id}"
-                        value="${escapeHtml(cand.coordinatorNotes || "")}"
-                        onkeydown="if(event.key==='Enter'){event.preventDefault();saveVrCandidateQuickNoteInline('${vr.id}', '${cand.id}');}"
-                        placeholder="Add quick details (pricing, availability, COI/NDA status, shift coverage)..."
-                        class="flex-1 px-2.5 py-1.5 text-xs bg-white border border-sky-300 rounded-lg text-[#0D2561] focus:ring-2 focus:ring-[#0095D9] outline-none" />
-                      <button type="button"
-                        onclick="saveVrCandidateQuickNoteInline('${vr.id}', '${cand.id}')"
-                        class="px-3 py-1.5 rounded-lg bg-[#0D2561] hover:bg-[#0095D9] text-white text-[11px] font-extrabold shrink-0 transition flex items-center justify-center gap-1">
-                        <i class="fa-solid fa-check text-[#FBC738]"></i> Save Note
-                      </button>
-                    </div>
-                  </div>
+                  ` : ""}
                 </div>
               `;
               }).join("")}
