@@ -5910,11 +5910,62 @@
       const driveMins = item.distInfo ? item.distInfo.totalMinutes : 999999;
 
       if (!isAnago) {
-        if (cov.isStatewide) return 1;
-        if (cov.cityCovered) return 2;
-        if (cov.coversState) return 3;
+        // Local & Regional Agile Network Partners (within 2.5 hours / 150 mins drive)
+        if (cov.isStatewide && driveMins <= 150) return 1;
+        if (cov.cityCovered && driveMins <= 150) return 2;
+        if (cov.coversState && driveMins <= 150) return 3;
+        // Cross-border / Neighboring State Agile Partner within 1.5 hours (90 mins)
         if (driveMins <= 90) return 4;
-        return 6;
+        // Extended Distance (> 2.5 hrs) but City or State/Province is explicitly listed on Vendor Card
+        if (cov.isStatewide || cov.cityCovered || cov.coversState) return 6;
+        // Distant out-of-territory Agile vendors go at the very bottom
+        return 7;
+      } else {
+        // Anago Masters within 1.5 hours (90 mins) rank right after local/regional Agile partners
+        if (driveMins <= 90) return 5;
+        if (cov.coversState && driveMins <= 150) return 6;
+        return 7;
+      }
+    }
+
+    function refreshMapAndRankings() {
+      if (!mapInstance) return;
+
+      vendorMarkersLayer.clearLayers();
+      routeLinesLayer.clearLayers();
+
+      let filtered = getFilteredMapVendors();
+      const countEl = document.getElementById("mapFilteredCount");
+      if (countEl) countEl.textContent = filtered.length;
+
+      if (currentClientSite) {
+        filtered = filtered.map(v => {
+          const safeCoords = getVendorSafeCoords(v);
+          const siteKey = `${currentClientSite.lat.toFixed(4)},${currentClientSite.lng.toFixed(4)}`;
+          const distInfo = (v._liveRouteCache && v._liveRouteCache.siteKey === siteKey)
+            ? v._liveRouteCache.metrics
+            : estimateDriveMetrics(safeCoords.lat, safeCoords.lng, currentClientSite.lat, currentClientSite.lng);
+          const coverageEval = evaluateVendorSiteCoverage(v, currentClientSite);
+          return { ...v, lat: safeCoords.lat, lng: safeCoords.lng, distInfo, coverageEval };
+        }).sort((a, b) => {
+          const rankA = getProximityPriorityRank(a);
+          const rankB = getProximityPriorityRank(b);
+          if (rankA !== rankB) return rankA - rankB;
+          if (rankA === 5 && a.coverageEval.coversState !== b.coverageEval.coversState) {
+            return a.coverageEval.coversState ? -1 : 1;
+          }
+          if (rankA === 6 && a.coverageEval.cityCovered !== b.coverageEval.cityCovered) {
+            return a.coverageEval.cityCovered ? -1 : 1;
+          }
+          const minsA = a.distInfo ? a.distInfo.totalMinutes : 999999;
+          const minsB = b.distInfo ? b.distInfo.totalMinutes : 999999;
+          if (minsA !== minsB) return minsA - minsB;
+          return a.distInfo.drivingMiles - b.distInfo.drivingMiles;
+        });
+
+        if (countEl) countEl.textContent = filtered.length;
+        document.getElementById("mapSidebarTitle").textContent = "Nearest Vendors by Coverage & Driving Time";
+        document.getElementById("mapSidebarSubtitle").textContent = `Sequence: Statewide (≤2.5h) → City Match (≤2.5h) → Same State (≤2.5h) → Agile ≤1.5h → Anago ≤1.5h → Listed Coverage (>2.5h)`;
       } else {
         return 5;
       }
