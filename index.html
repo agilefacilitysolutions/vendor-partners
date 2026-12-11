@@ -401,36 +401,49 @@
         </div>
 
         <!-- 6 Main Navigation Pages -->
-        <nav class="flex items-center gap-1 sm:gap-3 border-t border-white/10 pt-1 overflow-x-auto overflow-y-hidden no-scrollbar">
-          <button id="tab-overview" onclick="switchPage('overview')" class="nav-tab active px-3 sm:px-3.5 py-3 text-sm font-semibold text-white whitespace-nowrap shrink-0 flex items-center gap-2">
-            <i class="fa-solid fa-chart-pie text-[#0095D9]"></i>
-            <span>1. Overview & Command Center</span>
+        <div class="relative flex items-center border-t border-white/10 pt-1">
+          <button type="button" id="navScrollLeftBtn" onclick="scrollNavTabs(-1)" title="Scroll tabs left" class="hidden mr-1.5 w-5 h-7 rounded-md bg-white/10 hover:bg-[#0095D9] text-[#FBC738] hover:text-white border border-white/20 backdrop-blur-sm flex items-center justify-center shrink-0 shadow-sm transition-all duration-200">
+            <i class="fa-solid fa-chevron-left text-[9px]"></i>
           </button>
-          <button id="tab-map" onclick="switchPage('map')" class="nav-tab px-3 sm:px-3.5 py-3 text-sm font-medium text-slate-200 hover:text-white whitespace-nowrap shrink-0 flex items-center gap-2">
-            <i class="fa-solid fa-map-location-dot text-[#0095D9]"></i>
-            <span>2. Site Proximity & Drive Time</span>
+
+          <div class="relative flex-1 min-w-0 flex items-center">
+            <nav id="mainPortalNavBar" onscroll="updateNavScrollIndicators()" class="flex-1 flex items-center gap-1 sm:gap-3.5 overflow-x-auto overflow-y-hidden no-scrollbar scroll-smooth pr-2">
+              <button id="tab-overview" onclick="switchPage('overview')" class="nav-tab active px-3 sm:px-3.5 py-3 text-xs sm:text-sm font-semibold text-white whitespace-nowrap shrink-0 flex items-center gap-2">
+                <i class="fa-solid fa-chart-pie text-[#0095D9]"></i>
+                <span>1. Overview & Command Center</span>
+              </button>
+              <button id="tab-map" onclick="switchPage('map')" class="nav-tab px-3 sm:px-3.5 py-3 text-xs sm:text-sm font-medium text-slate-200 hover:text-white whitespace-nowrap shrink-0 flex items-center gap-2">
+                <i class="fa-solid fa-map-location-dot text-[#0095D9]"></i>
+                <span>2. Site Proximity & Drive Time</span>
+              </button>
+              <button id="tab-requests" onclick="switchPage('requests')" class="nav-tab px-3 sm:px-3.5 py-3 text-xs sm:text-sm font-medium text-slate-200 hover:text-white whitespace-nowrap shrink-0 flex items-center gap-2">
+                <i class="fa-solid fa-clipboard-list text-[#FBC738]"></i>
+                <span>3. Vendor Requests Queue (VR)</span>
+                <span id="navVrCount" class="ml-0.5 px-2 py-0.5 text-xs font-bold rounded-full bg-[#081842] text-[#FBC738] border border-[#FBC738]/40">0</span>
+              </button>
+              <button id="tab-directory" onclick="switchPage('directory')" class="nav-tab px-3 sm:px-3.5 py-3 text-xs sm:text-sm font-medium text-slate-200 hover:text-white whitespace-nowrap shrink-0 flex items-center gap-2">
+                <i class="fa-solid fa-address-book text-[#0095D9]"></i>
+                <span>4. Vendor & Lead Directory</span>
+                <span id="navVendorCount" class="ml-0.5 px-2 py-0.5 text-xs font-bold rounded-full bg-[#081842] text-[#FBC738] border border-[#0095D9]/30">0</span>
+              </button>
+              <button id="tab-deleted" onclick="switchPage('deleted')" class="nav-tab px-3 sm:px-3.5 py-3 text-xs sm:text-sm font-medium text-slate-200 hover:text-white whitespace-nowrap shrink-0 flex items-center gap-2">
+                <i class="fa-solid fa-trash-can-arrow-up text-rose-400"></i>
+                <span>5. Deleted Leads & Archive Log</span>
+                <span id="navDeletedCount" class="ml-0.5 px-2 py-0.5 text-xs font-bold rounded-full bg-rose-950 text-rose-200 border border-rose-500/40">0</span>
+              </button>
+              <button id="tab-chat" onclick="switchPage('chat')" class="nav-tab px-3 sm:px-3.5 py-3 text-xs sm:text-sm font-medium text-slate-200 hover:text-white whitespace-nowrap shrink-0 flex items-center gap-2">
+                <i class="fa-solid fa-comments text-emerald-400"></i>
+                <span>6. Team Collaboration & Chat</span>
+                <span id="navChatCount" class="ml-0.5 px-2 py-0.5 text-xs font-bold rounded-full bg-emerald-950 text-emerald-200 border border-emerald-500/40">0</span>
+              </button>
+            </nav>
+            <div id="navRightFadeMask" class="hidden pointer-events-none absolute right-0 top-0 bottom-0 w-7 bg-gradient-to-l from-[#0D2561] to-transparent"></div>
+          </div>
+
+          <button type="button" id="navScrollRightBtn" onclick="scrollNavTabs(1)" title="More pages (Team Collaboration & Chat)" class="hidden ml-1.5 w-5 h-7 rounded-md bg-white/10 hover:bg-[#0095D9] text-[#FBC738] hover:text-white border border-white/20 backdrop-blur-sm flex items-center justify-center shrink-0 shadow-sm transition-all duration-200">
+            <i class="fa-solid fa-chevron-right text-[9px]"></i>
           </button>
-          <button id="tab-requests" onclick="switchPage('requests')" class="nav-tab px-3 sm:px-3.5 py-3 text-sm font-medium text-slate-200 hover:text-white whitespace-nowrap shrink-0 flex items-center gap-2">
-            <i class="fa-solid fa-clipboard-list text-[#FBC738]"></i>
-            <span>3. Vendor Requests Queue (VR)</span>
-            <span id="navVrCount" class="ml-1 px-2 py-0.5 text-xs font-bold rounded-full bg-[#081842] text-[#FBC738] border border-[#FBC738]/40">0</span>
-          </button>
-          <button id="tab-directory" onclick="switchPage('directory')" class="nav-tab px-3 sm:px-3.5 py-3 text-sm font-medium text-slate-200 hover:text-white whitespace-nowrap shrink-0 flex items-center gap-2">
-            <i class="fa-solid fa-address-book text-[#0095D9]"></i>
-            <span>4. Vendor & Lead Directory</span>
-            <span id="navVendorCount" class="ml-1 px-2 py-0.5 text-xs font-bold rounded-full bg-[#081842] text-[#FBC738] border border-[#0095D9]/30">0</span>
-          </button>
-          <button id="tab-deleted" onclick="switchPage('deleted')" class="nav-tab px-3 sm:px-3.5 py-3 text-sm font-medium text-slate-200 hover:text-white whitespace-nowrap shrink-0 flex items-center gap-2">
-            <i class="fa-solid fa-trash-can-arrow-up text-rose-400"></i>
-            <span>5. Deleted Leads & Archive Log</span>
-            <span id="navDeletedCount" class="ml-1 px-2 py-0.5 text-xs font-bold rounded-full bg-rose-950 text-rose-200 border border-rose-500/40">0</span>
-          </button>
-          <button id="tab-chat" onclick="switchPage('chat')" class="nav-tab px-3 sm:px-3.5 py-3 text-sm font-medium text-slate-200 hover:text-white whitespace-nowrap shrink-0 flex items-center gap-2">
-            <i class="fa-solid fa-comments text-emerald-400"></i>
-            <span>6. Team Collaboration & Chat</span>
-            <span id="navChatCount" class="ml-1 px-2 py-0.5 text-xs font-bold rounded-full bg-emerald-950 text-emerald-200 border border-emerald-500/40">0</span>
-          </button>
-        </nav>
+        </div>
 
         <!-- Mobile Full-Screen Toggle Button -->
         <div class="md:hidden border-t border-white/10 py-1.5 flex justify-center">
@@ -2688,6 +2701,7 @@
       });
 
       window.addEventListener("resize", () => {
+        updateNavScrollIndicators();
         if (window.innerWidth >= 768 && isMobileHeaderCollapsed) {
           isMobileHeaderCollapsed = false;
           const headerEl = document.getElementById("mainPortalHeader");
@@ -2880,6 +2894,36 @@
         const firstAllowed = allPages.find(p => canCurrentUserAccessPage(p)) || "overview";
         switchPage(firstAllowed);
       }
+      setTimeout(updateNavScrollIndicators, 50);
+    }
+
+    function updateNavScrollIndicators() {
+      const nav = document.getElementById("mainPortalNavBar");
+      const leftBtn = document.getElementById("navScrollLeftBtn");
+      const rightBtn = document.getElementById("navScrollRightBtn");
+      const rightFade = document.getElementById("navRightFadeMask");
+      if (!nav || !leftBtn || !rightBtn) return;
+
+      const hasOverflow = nav.scrollWidth > nav.clientWidth + 4;
+      if (!hasOverflow) {
+        leftBtn.classList.add("hidden");
+        rightBtn.classList.add("hidden");
+        if (rightFade) rightFade.classList.add("hidden");
+        return;
+      }
+
+      const canScrollLeft = nav.scrollLeft > 4;
+      const canScrollRight = nav.scrollLeft + nav.clientWidth < nav.scrollWidth - 4;
+      leftBtn.classList.toggle("hidden", !canScrollLeft);
+      rightBtn.classList.toggle("hidden", !canScrollRight);
+      if (rightFade) rightFade.classList.toggle("hidden", !canScrollRight);
+    }
+
+    function scrollNavTabs(direction) {
+      const nav = document.getElementById("mainPortalNavBar");
+      if (!nav) return;
+      nav.scrollBy({ left: direction * 260, behavior: "smooth" });
+      setTimeout(updateNavScrollIndicators, 320);
     }
 
     function getResolvedLoggedInActorName() {
@@ -5051,12 +5095,15 @@
       const nextCandIds = new Set(cleanedCandidates.map(c => c.id));
       let candLogOffset = 1;
       const newlyAddedCandidates = [];
+      const newlyOnboardedCandidates = [];
 
       cleanedCandidates.forEach(cand => {
         const prev = prevCandMap.get(cand.id);
         const candLabel = cand.company || cand.repName || "Vendor Candidate";
+        const isOnboardedStage = cand.stage === "Ready to Start Services / Onboarded" || cand.stage === "Ready to Start Services";
         if (!prev) {
           newlyAddedCandidates.push(cand);
+          if (isOnboardedStage) newlyOnboardedCandidates.push(cand);
           updatedComments.push({
             id: `vrc-${Date.now() + candLogOffset++}`,
             author: actorName,
@@ -5065,13 +5112,18 @@
           });
         } else {
           if ((prev.stage || "") !== (cand.stage || "")) {
+            if (isOnboardedStage) newlyOnboardedCandidates.push(cand);
             updatedComments.push({
               id: `vrc-${Date.now() + candLogOffset++}`,
               author: actorName,
               text: `Updated vendor candidate "${candLabel}" status to "${cand.stage}".`,
               timestamp: now
             });
-          } else if ((prev.company || "") !== (cand.company || "") || (prev.repName || "") !== (cand.repName || "") || (prev.coordinatorNotes || "") !== (cand.coordinatorNotes || "")) {
+          } else if (
+            (prev.company || "") !== (cand.company || "") ||
+            (prev.repName || "") !== (cand.repName || "") ||
+            (prev.coordinatorNotes || "") !== (cand.coordinatorNotes || "")
+          ) {
             updatedComments.push({
               id: `vrc-${Date.now() + candLogOffset++}`,
               author: actorName,
@@ -5129,34 +5181,73 @@
 
       syncVrToCloud(vrObj);
 
-      if (newlyAddedCandidates.length > 0) {
-        const namesStr = newlyAddedCandidates.map(c => c.company || c.repName).join(", ");
-        pushInAppNotification({
-          type: "vr_vendor",
-          title: `Interested Vendor Added (${vrObj.title})`,
-          message: `${actorName} added ${namesStr} (${newlyAddedCandidates[0].stage}) to your VR.`,
-          targetName: vrObj.assignedNam,
-          refType: "vr",
-          refId: vrObj.id
-        });
-      } else if (!existingId) {
+      if (!existingId) {
+        // New Vendor Request (VR) queued -> Alert everyone on the team
         pushInAppNotification({
           type: "vr_update",
-          title: `New Vendor Request Queued`,
-          message: `${actorName} submitted VR "${vrObj.title}" (${vrObj.services[0]}).`,
+          title: `New Vendor Request Queued: ${vrObj.title}`,
+          message: `${actorName} queued a new VR for ${vrObj.facilityType} (${vrObj.services.join(", ")}) • Due ${vrObj.dueDate || "TBD"}.`,
           targetScope: "ALL_TEAM",
           refType: "vr",
           refId: vrObj.id
         });
-      } else if (existingVr && resolvedAssignedNam !== baseOwner) {
+      } else {
+        if (newlyAddedCandidates.length > 0) {
+          const namesStr = newlyAddedCandidates.map(c => c.company || c.repName).join(", ");
+          pushInAppNotification({
+            type: "vr_vendor",
+            title: `Interested Vendor Added (${vrObj.title})`,
+            message: `${actorName} added ${namesStr} (${newlyAddedCandidates[0].stage}) to your VR.`,
+            targetName: vrObj.assignedNam,
+            targetScope: "VR_OWNER",
+            refType: "vr",
+            refId: vrObj.id
+          });
+        } else if (existingVr && resolvedAssignedNam !== baseOwner) {
+          pushInAppNotification({
+            type: "vr_update",
+            title: `VR Assigned to You`,
+            message: `${actorName} assigned VR "${vrObj.title}" to you.`,
+            targetName: resolvedAssignedNam,
+            targetScope: "VR_OWNER",
+            refType: "vr",
+            refId: vrObj.id
+          });
+        } else {
+          // Notify VR Owner (NAM) about updates to their VR
+          pushInAppNotification({
+            type: "vr_update",
+            title: `VR Card Updated (${vrObj.title})`,
+            message: `${actorName} updated your VR card (${vrObj.status}).`,
+            targetName: vrObj.assignedNam,
+            targetScope: "VR_OWNER",
+            refType: "vr",
+            refId: vrObj.id
+          });
+        }
+
+        // Also notify Vendor Coordinators when someone updates a VR card
         pushInAppNotification({
           type: "vr_update",
-          title: `VR Assigned to You`,
-          message: `${actorName} assigned VR "${vrObj.title}" to you.`,
-          targetName: resolvedAssignedNam,
+          title: `VR Card Updated (${vrObj.title})`,
+          message: `${actorName} updated VR "${vrObj.title}" (${vrObj.status}).`,
+          targetScope: "VENDOR_COORDINATORS",
           refType: "vr",
           refId: vrObj.id
         });
+
+        // If a vendor candidate on this VR was set to Ready to Start Services / Onboarded -> Alert Everyone on the Team
+        if (newlyOnboardedCandidates.length > 0) {
+          const onboardedNames = newlyOnboardedCandidates.map(c => c.company || c.repName).join(", ");
+          pushInAppNotification({
+            type: "vr_vendor",
+            title: `Vendor Onboarded for VR: ${vrObj.title}`,
+            message: `${actorName} updated "${onboardedNames}" to Ready to Start Services / Onboarded on VR "${vrObj.title}".`,
+            targetScope: "ALL_TEAM",
+            refType: "vr",
+            refId: vrObj.id
+          });
+        }
       }
 
       closeVrModal();
@@ -5185,14 +5276,39 @@
 
       syncVrToCloud(vendorRequests[vrIdx]);
       const vrTitle = `${vendorRequests[vrIdx].clientName} - ${vendorRequests[vrIdx].city}, ${vendorRequests[vrIdx].state}`;
-      pushInAppNotification({
-        type: "vr_vendor",
-        title: `Vendor Stage Updated (${vrTitle})`,
-        message: `${actorName} updated "${candidates[cIdx].company || "Vendor Candidate"}" to "${newStage}".`,
-        targetName: vendorRequests[vrIdx].assignedNam || vendorRequests[vrIdx].createdBy,
-        refType: "vr",
-        refId: vrId
-      });
+      const vrOwnerName = vendorRequests[vrIdx].assignedNam || vendorRequests[vrIdx].createdBy;
+      const candDisplayName = candidates[cIdx].company || candidates[cIdx].repName || "Vendor Candidate";
+      const isOnboardedStage = newStage === "Ready to Start Services / Onboarded" || newStage === "Ready to Start Services";
+
+      if (isOnboardedStage) {
+        // Notify everyone on the team when a VR vendor reaches Ready to Start Services / Onboarded
+        pushInAppNotification({
+          type: "vr_vendor",
+          title: `Vendor Onboarded for VR: ${vrTitle}`,
+          message: `${actorName} updated "${candDisplayName}" to "${newStage}" on VR "${vrTitle}".`,
+          targetScope: "ALL_TEAM",
+          refType: "vr",
+          refId: vrId
+        });
+      } else {
+        pushInAppNotification({
+          type: "vr_vendor",
+          title: `Vendor Stage Updated (${vrTitle})`,
+          message: `${actorName} updated "${candDisplayName}" to "${newStage}".`,
+          targetName: vrOwnerName,
+          targetScope: "VR_OWNER",
+          refType: "vr",
+          refId: vrId
+        });
+        pushInAppNotification({
+          type: "vr_vendor",
+          title: `VR Vendor Stage Updated (${vrTitle})`,
+          message: `${actorName} updated "${candDisplayName}" to "${newStage}".`,
+          targetScope: "VENDOR_COORDINATORS",
+          refType: "vr",
+          refId: vrId
+        });
+      }
       renderAllViews();
       if (!document.getElementById("vrDetailModal").classList.contains("hidden")) {
         openVrDetailModal(vrId);
@@ -5217,11 +5333,21 @@
       });
       syncVrToCloud(vendorRequests[idx]);
       const vrTitle = `${vendorRequests[idx].clientName} - ${vendorRequests[idx].city}, ${vendorRequests[idx].state}`;
+      const vrOwnerName = vendorRequests[idx].assignedNam || vendorRequests[idx].createdBy;
       pushInAppNotification({
         type: "vr_update",
         title: `VR Status: ${newStatus}`,
         message: `${actorName} moved "${vrTitle}" to ${newStatus}.`,
-        targetName: vendorRequests[idx].assignedNam || vendorRequests[idx].createdBy,
+        targetName: vrOwnerName,
+        targetScope: "VR_OWNER",
+        refType: "vr",
+        refId: vrId
+      });
+      pushInAppNotification({
+        type: "vr_update",
+        title: `VR Status Updated (${vrTitle})`,
+        message: `${actorName} moved "${vrTitle}" to ${newStatus}.`,
+        targetScope: "VENDOR_COORDINATORS",
         refType: "vr",
         refId: vrId
       });
@@ -5254,11 +5380,21 @@
       inp.value = "";
       syncVrToCloud(vendorRequests[idx]);
       const vrTitle = `${vendorRequests[idx].clientName} - ${vendorRequests[idx].city}, ${vendorRequests[idx].state}`;
+      const vrOwnerName = vendorRequests[idx].assignedNam || vendorRequests[idx].createdBy;
       pushInAppNotification({
         type: "vr_update",
-        title: `New Note on VR (${vrTitle})`,
+        title: `New Comment on VR (${vrTitle})`,
         message: `${actorName}: "${commentTxt}"`,
-        targetName: vendorRequests[idx].assignedNam || vendorRequests[idx].createdBy,
+        targetName: vrOwnerName,
+        targetScope: "VR_OWNER",
+        refType: "vr",
+        refId: vrId
+      });
+      pushInAppNotification({
+        type: "vr_update",
+        title: `New Comment on VR (${vrTitle})`,
+        message: `${actorName}: "${commentTxt}"`,
+        targetScope: "VENDOR_COORDINATORS",
         refType: "vr",
         refId: vrId
       });
@@ -5994,43 +6130,6 @@
         if (countEl) countEl.textContent = filtered.length;
         document.getElementById("mapSidebarTitle").textContent = "Nearest Vendors by Coverage & Driving Time";
         document.getElementById("mapSidebarSubtitle").textContent = `Sequence: Statewide (≤2.5h) → City Match (≤2.5h) → Same State (≤2.5h) → Agile ≤1.5h → Anago ≤1.5h → Listed Coverage (>2.5h)`;
-      } else {
-        return 5;
-      }
-    }
-
-    function refreshMapAndRankings() {
-      if (!mapInstance) return;
-
-      vendorMarkersLayer.clearLayers();
-      routeLinesLayer.clearLayers();
-
-      let filtered = getFilteredMapVendors();
-      const countEl = document.getElementById("mapFilteredCount");
-      if (countEl) countEl.textContent = filtered.length;
-
-      if (currentClientSite) {
-        filtered = filtered.map(v => {
-          const safeCoords = getVendorSafeCoords(v);
-          const siteKey = `${currentClientSite.lat.toFixed(4)},${currentClientSite.lng.toFixed(4)}`;
-          const distInfo = (v._liveRouteCache && v._liveRouteCache.siteKey === siteKey)
-            ? v._liveRouteCache.metrics
-            : estimateDriveMetrics(safeCoords.lat, safeCoords.lng, currentClientSite.lat, currentClientSite.lng);
-          const coverageEval = evaluateVendorSiteCoverage(v, currentClientSite);
-          return { ...v, lat: safeCoords.lat, lng: safeCoords.lng, distInfo, coverageEval };
-        }).sort((a, b) => {
-          const rankA = getProximityPriorityRank(a);
-          const rankB = getProximityPriorityRank(b);
-          if (rankA !== rankB) return rankA - rankB;
-          if (rankA === 5 && a.coverageEval.coversState !== b.coverageEval.coversState) {
-            return a.coverageEval.coversState ? -1 : 1;
-          }
-          return a.distInfo.drivingMiles - b.distInfo.drivingMiles;
-        });
-
-        if (countEl) countEl.textContent = filtered.length;
-        document.getElementById("mapSidebarTitle").textContent = "Nearest Vendors by Coverage & Driving Time";
-        document.getElementById("mapSidebarSubtitle").textContent = `Prioritized: Statewide → City Match → Same State → Agile ≤1.5 Hr → Anago Masters → All Other Partners`;
       } else {
         filtered = filtered.map(v => {
           const safeCoords = getVendorSafeCoords(v);
@@ -7065,17 +7164,6 @@
       renderPendingChatAttachments();
       syncChatMessageToCloud(msgObj);
 
-      const channelTitle = CHAT_CHANNELS_META[activeChatChannel]?.title || "#general-operations";
-      const preview = text || `Shared ${msgObj.attachments.length} attachment(s)`;
-      pushInAppNotification({
-        type: "chat",
-        title: `Team Chat (${channelTitle})`,
-        message: `${actorName}: ${preview}`,
-        targetScope: "ALL_TEAM",
-        refType: "chat",
-        refId: activeChatChannel
-      });
-
       renderAllViews();
       const stream = document.getElementById("teamChatMessagesContainer");
       if (stream) stream.scrollTop = stream.scrollHeight;
@@ -7920,6 +8008,14 @@
         const idx = vendors.findIndex(item => item.id === existingId);
         if (idx !== -1) vendors[idx] = vendorObj;
         showToast(`Updated ${vendorObj.company}!`);
+        pushInAppNotification({
+          type: "compliance",
+          title: `Vendor Card Updated: ${vendorObj.company}`,
+          message: `${actorName} updated ${vendorObj.status} record "${vendorObj.company}" (${vendorObj.hqCity}, ${vendorObj.hqState}).`,
+          targetScope: "VENDOR_COORDINATORS",
+          refType: "vendor",
+          refId: vendorObj.id
+        });
       } else {
         vendors.unshift(vendorObj);
         showToast(`Added ${vendorObj.company}!`);
@@ -8000,7 +8096,7 @@
         type: "compliance",
         title: `Compliance Update: ${vendors[idx].company}`,
         message: `${actorName}: ${presetMessage}`,
-        targetScope: "ALL_TEAM",
+        targetScope: "VENDOR_COORDINATORS",
         refType: "vendor",
         refId: vendors[idx].id
       });
@@ -8028,12 +8124,21 @@
       if (idx === -1) return;
       const actorName = getResolvedLoggedInActorName();
       const now = formatAuditTimestamp();
+      const commentTxt = inp.value.trim();
       vendors[idx].comments = vendors[idx].comments || [];
-      vendors[idx].comments.push({ id: `c-${Date.now()}`, author: actorName, text: inp.value.trim(), timestamp: now });
+      vendors[idx].comments.push({ id: `c-${Date.now()}`, author: actorName, text: commentTxt, timestamp: now });
       vendors[idx].updatedBy = actorName;
       vendors[idx].updatedAt = now;
       inp.value = "";
       syncVendorUpsertToCloud(vendors[idx]);
+      pushInAppNotification({
+        type: "compliance",
+        title: `New Comment on Vendor Card: ${vendors[idx].company}`,
+        message: `${actorName}: "${commentTxt}"`,
+        targetScope: "VENDOR_COORDINATORS",
+        refType: "vendor",
+        refId: vendors[idx].id
+      });
       renderCommentThreadFeed(vendors[idx]);
       renderAllViews();
       showToast("Comment posted!");
