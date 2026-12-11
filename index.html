@@ -4138,7 +4138,7 @@
         if (feedEvents.length === 0) {
           activityList.innerHTML = `<p class="text-xs text-slate-400 text-center py-6">No recent team activity recorded yet.</p>`;
         } else {
-          feedEvents.slice(0, 15).forEach(ev => {
+          feedEvents.slice(0, 30).forEach(ev => {
             const item = document.createElement("div");
             item.setAttribute("onclick", ev.onClickAttr);
             item.className = "cursor-pointer p-2.5 rounded-xl border border-slate-200 hover:border-[#0095D9] bg-[#F4F7FB] hover:bg-white text-xs space-y-1 transition";
