@@ -369,6 +369,11 @@
             <span>5. Deleted Leads & Archive Log</span>
             <span id="navDeletedCount" class="ml-1 px-2 py-0.5 text-xs font-bold rounded-full bg-rose-950 text-rose-200 border border-rose-500/40">0</span>
           </button>
+          <button id="tab-chat" onclick="switchPage('chat')" class="nav-tab px-3 sm:px-4 py-3 text-sm font-medium text-slate-200 hover:text-white whitespace-nowrap shrink-0 flex items-center gap-2">
+            <i class="fa-solid fa-comments text-emerald-400"></i>
+            <span>6. Team Collaboration & Chat</span>
+            <span id="navChatCount" class="ml-1 px-2 py-0.5 text-xs font-bold rounded-full bg-emerald-950 text-emerald-200 border border-emerald-400/40">0</span>
+          </button>
         </nav>
 
         <!-- Mobile Full-Screen Toggle Button -->
@@ -1037,6 +1042,164 @@
       </div>
     </section>
 
+    <!-- PAGE 6: TEAM COLLABORATION & OPERATIONS CHAT -->
+    <section id="page-chat" class="hidden fade-in space-y-6">
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+        <!-- Header Banner -->
+        <div class="bg-gradient-to-r from-[#081842] via-[#0D2561] to-[#13327A] px-6 py-4 text-white flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-[#0095D9]/30">
+          <div class="flex items-center gap-3">
+            <div class="w-10 h-10 rounded-xl bg-emerald-500/20 border border-emerald-400/50 flex items-center justify-center text-emerald-300 text-lg shrink-0">
+              <i class="fa-solid fa-comments"></i>
+            </div>
+            <div>
+              <div class="flex items-center gap-2">
+                <h2 class="font-display font-extrabold text-lg sm:text-xl text-white">Team Collaboration & Operations Hub</h2>
+                <span class="px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/40 text-[10px] font-extrabold uppercase">Live Team Sync</span>
+              </div>
+              <p class="text-xs text-slate-300 mt-0.5">Dedicated real-time workspace to chat with Operations, share photos, upload PDFs/COIs/scopes, and link Google Sheets or Drive folders.</p>
+            </div>
+          </div>
+          <div class="flex items-center gap-2 shrink-0">
+            <input type="text" id="chatSearchInput" oninput="renderTeamChatFeed()" placeholder="Search messages, files, links..." class="w-full sm:w-64 px-3 py-1.5 text-xs bg-[#081842]/80 text-white placeholder-slate-400 border border-[#0095D9]/40 rounded-xl focus:ring-2 focus:ring-[#FBC738] outline-none" />
+          </div>
+        </div>
+
+        <!-- Main Workspace Layout -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 min-h-[620px]">
+          <!-- Left Sidebar: Channels, Online Teammates & Shared Files Vault -->
+          <aside class="lg:col-span-3 bg-[#F4F7FB] border-b lg:border-b-0 lg:border-r border-slate-200 p-4 flex flex-col justify-between gap-5">
+            <div class="space-y-5">
+              <!-- Channels -->
+              <div class="space-y-1.5">
+                <div class="text-[10px] font-extrabold uppercase tracking-wider text-slate-500 px-2">Operations Channels</div>
+                <div id="chatChannelsList" class="space-y-1">
+                  <button type="button" onclick="selectChatChannel('general')" id="chatChan-general" class="w-full text-left px-3 py-2 rounded-xl text-xs font-extrabold bg-[#0D2561] text-white flex items-center justify-between transition">
+                    <span><i class="fa-solid fa-hashtag text-[#FBC738] mr-1.5"></i>general-operations</span>
+                    <span id="chatChanBadge-general" class="px-1.5 py-0.2 rounded-full bg-white/15 text-[10px]">0</span>
+                  </button>
+                  <button type="button" onclick="selectChatChannel('sourcing')" id="chatChan-sourcing" class="w-full text-left px-3 py-2 rounded-xl text-xs font-bold text-[#0D2561] hover:bg-white flex items-center justify-between transition">
+                    <span><i class="fa-solid fa-hashtag text-[#0095D9] mr-1.5"></i>vendor-sourcing-vr</span>
+                    <span id="chatChanBadge-sourcing" class="px-1.5 py-0.2 rounded-full bg-slate-200 text-[#0D2561] text-[10px]">0</span>
+                  </button>
+                  <button type="button" onclick="selectChatChannel('compliance')" id="chatChan-compliance" class="w-full text-left px-3 py-2 rounded-xl text-xs font-bold text-[#0D2561] hover:bg-white flex items-center justify-between transition">
+                    <span><i class="fa-solid fa-hashtag text-emerald-600 mr-1.5"></i>compliance-coi-docs</span>
+                    <span id="chatChanBadge-compliance" class="px-1.5 py-0.2 rounded-full bg-slate-200 text-[#0D2561] text-[10px]">0</span>
+                  </button>
+                  <button type="button" onclick="selectChatChannel('dispatch')" id="chatChan-dispatch" class="w-full text-left px-3 py-2 rounded-xl text-xs font-bold text-[#0D2561] hover:bg-white flex items-center justify-between transition">
+                    <span><i class="fa-solid fa-hashtag text-amber-600 mr-1.5"></i>dispatch-field-photos</span>
+                    <span id="chatChanBadge-dispatch" class="px-1.5 py-0.2 rounded-full bg-slate-200 text-[#0D2561] text-[10px]">0</span>
+                  </button>
+                </div>
+              </div>
+
+              <!-- Active Team Members -->
+              <div class="space-y-1.5">
+                <div class="flex items-center justify-between px-2">
+                  <span class="text-[10px] font-extrabold uppercase tracking-wider text-slate-500">Team Presence</span>
+                  <span id="chatOnlineCountPill" class="text-[10px] font-extrabold text-emerald-700 bg-emerald-100 px-2 py-0.5 rounded-full">1 Online</span>
+                </div>
+                <div id="chatPresenceRoster" class="space-y-1.5 max-h-36 overflow-y-auto pr-1"></div>
+              </div>
+
+              <!-- Recent Shared Attachments & Google Sheets Vault -->
+              <div class="space-y-1.5">
+                <div class="text-[10px] font-extrabold uppercase tracking-wider text-slate-500 px-2 flex items-center justify-between">
+                  <span>Shared Files & Sheets</span>
+                  <i class="fa-solid fa-paperclip text-[#0095D9]"></i>
+                </div>
+                <div id="chatSharedVaultList" class="space-y-1.5 max-h-48 overflow-y-auto pr-1"></div>
+              </div>
+            </div>
+
+            <div class="p-3 rounded-xl bg-white border border-slate-200 text-[11px] text-slate-600 space-y-1">
+              <div class="font-extrabold text-[#0D2561]"><i class="fa-solid fa-circle-info text-[#0095D9] mr-1"></i> Supported Sharing</div>
+              <p>Upload site photos (JPG/PNG/WebP), PDF scopes/COIs, Excel/CSV spreadsheets, or attach direct Google Sheets / Drive links.</p>
+            </div>
+          </aside>
+
+          <!-- Right Area: Active Channel Chat Feed & Rich Composer -->
+          <div class="lg:col-span-9 flex flex-col justify-between bg-white">
+            <!-- Active Channel Header & Pinned Messages -->
+            <div class="px-5 py-3 border-b border-slate-200 bg-slate-50/70 flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h3 id="activeChatChannelTitle" class="font-display font-extrabold text-sm sm:text-base text-[#0D2561] flex items-center gap-1.5">
+                  <i class="fa-solid fa-hashtag text-[#0095D9]"></i> general-operations
+                </h3>
+                <p id="activeChatChannelDesc" class="text-[11px] text-slate-500">Daily coordination between Vendor Management, National Accounts & Operations.</p>
+              </div>
+              <div class="flex items-center gap-2">
+                <button type="button" onclick="toggleChatFilterAttachmentsOnly()" id="btnChatFilterFiles" class="px-2.5 py-1 rounded-lg bg-white hover:bg-[#EBF1F8] text-[#0D2561] border border-slate-200 text-[11px] font-bold transition flex items-center gap-1.5">
+                  <i class="fa-solid fa-paperclip text-[#0095D9]"></i>
+                  <span>Files & Links Only</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- Pinned Banner (if any pinned message in current channel) -->
+            <div id="chatPinnedBanner" class="hidden px-5 py-2.5 bg-amber-50 border-b border-amber-200 flex items-center justify-between gap-3 text-xs"></div>
+
+            <!-- Scrollable Message Stream -->
+            <div id="teamChatMessagesContainer" class="flex-1 p-5 space-y-3.5 overflow-y-auto max-h-[430px] min-h-[340px] bg-[#F8FAFC]"></div>
+
+            <!-- Message Composer & File / Google Sheet Attachment Bar -->
+            <form onsubmit="submitTeamChatMessage(event)" class="p-4 border-t border-slate-200 bg-white space-y-2.5">
+              <!-- Pending Attachment Preview Strip -->
+              <div id="chatPendingAttachmentsBar" class="hidden flex flex-wrap gap-2 p-2.5 rounded-xl bg-[#F4F7FB] border border-[#0095D9]/40"></div>
+
+              <!-- Optional Google Sheet / Drive / External URL Input Popover -->
+              <div id="chatLinkInputBox" class="hidden p-3 rounded-xl bg-emerald-50/70 border border-emerald-200 grid grid-cols-1 sm:grid-cols-12 gap-2 items-center">
+                <div class="sm:col-span-4">
+                  <input type="text" id="chatLinkLabelInput" placeholder="Link Title (e.g. Q4 Pricing Google Sheet)" class="w-full px-2.5 py-1.5 text-xs bg-white border border-emerald-300 rounded-lg outline-none focus:ring-2 focus:ring-emerald-500" />
+                </div>
+                <div class="sm:col-span-6">
+                  <input type="url" id="chatLinkUrlInput" placeholder="Paste Google Sheets, Docs, Drive, or site URL..." class="w-full px-2.5 py-1.5 text-xs bg-white border border-emerald-300 rounded-lg outline-none focus:ring-2 focus:ring-emerald-500" />
+                </div>
+                <div class="sm:col-span-2 flex items-center gap-1">
+                  <button type="button" onclick="attachGoogleSheetOrLink()" class="flex-1 py-1.5 px-2.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold transition">Add Link</button>
+                  <button type="button" onclick="toggleChatLinkBox(false)" class="px-2 py-1.5 rounded-lg bg-white border border-slate-200 text-slate-600 text-xs font-bold">&times;</button>
+                </div>
+              </div>
+
+              <!-- Quick Action Attachment Toolbar -->
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div class="flex flex-wrap items-center gap-1.5">
+                  <label class="cursor-pointer px-2.5 py-1.5 rounded-lg bg-[#EBF1F8] hover:bg-[#0095D9] hover:text-white text-[#0D2561] text-[11px] font-bold transition flex items-center gap-1.5">
+                    <i class="fa-solid fa-image text-[#0095D9] group-hover:text-white"></i>
+                    <span>Upload Photo</span>
+                    <input type="file" id="chatImageUploadInput" accept="image/*" multiple class="hidden" onchange="handleChatFileUpload(event, 'image')" />
+                  </label>
+
+                  <label class="cursor-pointer px-2.5 py-1.5 rounded-lg bg-[#EBF1F8] hover:bg-rose-600 hover:text-white text-[#0D2561] text-[11px] font-bold transition flex items-center gap-1.5">
+                    <i class="fa-solid fa-file-pdf text-rose-600"></i>
+                    <span>Upload PDF / Doc</span>
+                    <input type="file" id="chatDocUploadInput" accept=".pdf,.doc,.docx,.xls,.xlsx,.csv,.txt" multiple class="hidden" onchange="handleChatFileUpload(event, 'file')" />
+                  </label>
+
+                  <button type="button" onclick="toggleChatLinkBox()" class="px-2.5 py-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-600 hover:text-white text-emerald-800 border border-emerald-200 text-[11px] font-bold transition flex items-center gap-1.5">
+                    <i class="fa-solid fa-table text-emerald-600"></i>
+                    <span>Share Google Sheet / Link</span>
+                  </button>
+                </div>
+
+                <span class="text-[11px] text-slate-500">
+                  Posting as <strong id="chatComposerActorLabel" class="text-[#0D2561]">Team Member</strong>
+                </span>
+              </div>
+
+              <!-- Text Input & Send Button -->
+              <div class="flex items-end gap-2">
+                <textarea id="teamChatMessageInput" rows="2" onkeydown="handleChatInputKeydown(event)" placeholder="Write a message to Operations or attach photos, PDFs, or Google Sheets... (Press Enter to send, Shift+Enter for new line)" class="flex-1 px-3.5 py-2.5 text-xs bg-[#F4F7FB] focus:bg-white border border-slate-300 rounded-xl focus:ring-2 focus:ring-[#0095D9] outline-none resize-none"></textarea>
+                <button type="submit" id="teamChatSendBtn" class="px-5 py-3 rounded-xl bg-[#0D2561] hover:bg-[#0095D9] text-white text-xs font-extrabold shadow-md transition flex items-center gap-1.5 shrink-0">
+                  <i class="fa-solid fa-paper-plane text-[#FBC738]"></i>
+                  <span>Send</span>
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      </div>
+    </section>
+
   </main>
 
   <!-- ===================================================================== -->
@@ -1571,6 +1734,10 @@
                   <input type="checkbox" name="newUserAllowedPages" value="deleted" class="rounded text-[#0095D9]" />
                   <span class="font-semibold text-[#0D2561]">5. Deleted Leads & Archive Log</span>
                 </label>
+                <label class="flex items-center gap-2 cursor-pointer p-1.5 rounded-lg hover:bg-slate-50">
+                  <input type="checkbox" name="newUserAllowedPages" value="chat" checked class="rounded text-[#0095D9]" />
+                  <span class="font-semibold text-[#0D2561]">6. Team Collaboration & Chat</span>
+                </label>
               </div>
             </div>
 
@@ -2026,6 +2193,12 @@
             window.refreshOpenVrDetailIfVisible();
           }
         });
+        const chatCol = collection(this.db, "artifacts", this.appId, "public", "data", "team_chat_messages");
+        const unsubChat = onSnapshot(chatCol, (snap) => {
+          const list = [];
+          snap.forEach(d => list.push(d.data()));
+          if (this._callback) this._callback({ type: "team_chat", data: list });
+        });
         const unsubPresence = onSnapshot(presenceCol, (snap) => {
           const list = [];
           const now = Date.now();
@@ -2036,7 +2209,7 @@
           if (this._callback) this._callback({ type: "online_presence", data: list });
         });
 
-        this.unsubscribers.push(unsubVendors, unsubVrs, unsubDeleted, unsubAuthUsers, unsubPresence);
+        this.unsubscribers.push(unsubVendors, unsubVrs, unsubDeleted, unsubAuthUsers, unsubChat, unsubPresence);
       },
 
       async signInWithGoogle() {
@@ -2065,8 +2238,8 @@
         const cleanEmail = userObj.email.trim().toLowerCase();
         const role = userObj.role || "member";
         const allowedPages = role === "admin"
-          ? ["overview", "map", "requests", "directory", "deleted"]
-          : (Array.isArray(userObj.allowedPages) && userObj.allowedPages.length > 0 ? userObj.allowedPages : ["overview", "requests", "directory"]);
+          ? ["overview", "map", "requests", "directory", "deleted", "chat"]
+          : (Array.isArray(userObj.allowedPages) && userObj.allowedPages.length > 0 ? userObj.allowedPages : ["overview", "requests", "directory", "chat"]);
         const payload = {
           email: cleanEmail,
           name: userObj.name.trim(),
@@ -2104,6 +2277,8 @@
       async removeVendorRequest(id) { if (this.enabled && this.user) await deleteDoc(doc(this.db, "artifacts", this.appId, "public", "data", "vendor_requests", id)); },
       async saveDeletedVendor(d) { if (this.enabled && this.user) await setDoc(doc(this.db, "artifacts", this.appId, "public", "data", "deleted_vendors", d.id), d); },
       async removeDeletedVendor(id) { if (this.enabled && this.user) await deleteDoc(doc(this.db, "artifacts", this.appId, "public", "data", "deleted_vendors", id)); },
+      async saveChatMessage(msg) { if (this.enabled && this.user) await setDoc(doc(this.db, "artifacts", this.appId, "public", "data", "team_chat_messages", msg.id), msg); },
+      async removeChatMessage(id) { if (this.enabled && this.user) await deleteDoc(doc(this.db, "artifacts", this.appId, "public", "data", "team_chat_messages", id)); },
       async saveTeamRoster(rosterArray) { if (this.enabled && this.user) await setDoc(doc(this.db, "artifacts", this.appId, "public", "data", "settings", "team_roster"), { roster: rosterArray, updatedAt: new Date().toISOString() }); }
     };
   </script>
@@ -2247,6 +2422,7 @@
     const STORAGE_KEY = "agile_facility_vendors_jowie_v7";
     const VR_STORAGE_KEY = "agile_facility_vendor_requests_v7";
     const DELETED_STORAGE_KEY = "agile_facility_deleted_vendors_jowie_v7";
+    const CHAT_STORAGE_KEY = "agile_facility_team_chat_v7";
     const USER_STORAGE_KEY = "agile_facility_active_user_v7";
     const TEAM_ROSTER_KEY = "agile_facility_team_roster_v7";
     const AUTH_USERS_LOCAL_KEY = "agile_facility_auth_users_v7";
@@ -2254,8 +2430,12 @@
     let vendors = [];
     let vendorRequests = [];
     let deletedVendors = [];
+    let teamChatMessages = [];
+    let activeChatChannel = "general";
+    let chatFilterAttachmentsOnly = false;
+    let pendingChatAttachments = [];
     let teamRoster = [{ name: "Jowie Corrado", role: "Vendor Coordinator" }];
-    let authorizedUsers = [{ email: "jcorrado@agilefacilitysolutions.com", name: "Jowie Corrado", role: "admin", title: "Vendor Coordinator & VMS Admin", allowedPages: ["overview", "map", "requests", "directory", "deleted"] }];
+    let authorizedUsers = [{ email: "jcorrado@agilefacilitysolutions.com", name: "Jowie Corrado", role: "admin", title: "Vendor Coordinator & VMS Admin", allowedPages: ["overview", "map", "requests", "directory", "deleted", "chat"] }];
     let onlineUsers = [];
     let currentAuthProfile = null;
     let isRegisterMode = false;
@@ -2286,8 +2466,99 @@
       map: { label: "2. Site Proximity & Drive Time", short: "2. Proximity Map" },
       requests: { label: "3. Vendor Requests Queue (VR)", short: "3. VR Queue" },
       directory: { label: "4. Vendor & Lead Directory", short: "4. Directory" },
-      deleted: { label: "5. Deleted Leads & Archive Log", short: "5. Archive Log" }
+      deleted: { label: "5. Deleted Leads & Archive Log", short: "5. Archive Log" },
+      chat: { label: "6. Team Collaboration & Chat", short: "6. Team Chat" }
     };
+
+    const CHAT_CHANNELS_META = {
+      general: {
+        name: "general-operations",
+        desc: "Daily coordination between Vendor Management, National Accounts & Operations."
+      },
+      sourcing: {
+        name: "vendor-sourcing-vr",
+        desc: "Live updates on active Vendor Requests (VR), candidate outreach, and endorsements."
+      },
+      compliance: {
+        name: "compliance-coi-docs",
+        desc: "Share updated COIs, W-9s, Master Service Agreements, and compliance clearances."
+      },
+      dispatch: {
+        name: "dispatch-field-photos",
+        desc: "Field inspection photos, before/after site pictures, and urgent dispatch notes."
+      }
+    };
+
+    function loadTeamRoster() {
+      try {
+        const r = JSON.parse(localStorage.getItem(TEAM_ROSTER_KEY));
+        if (Array.isArray(r) && r.length) teamRoster = r;
+      } catch (e) {}
+    }
+    function saveTeamRoster() {
+      try { localStorage.setItem(TEAM_ROSTER_KEY, JSON.stringify(teamRoster)); } catch (e) {}
+    }
+    function loadActiveUser() {
+      try {
+        const u = sessionStorage.getItem(USER_STORAGE_KEY);
+        if (u) currentUserName = u;
+      } catch (e) {}
+    }
+    function setActiveUser(name) {
+      currentUserName = name;
+      try { sessionStorage.setItem(USER_STORAGE_KEY, name); } catch (e) {}
+    }
+    function loadLocalAuthorizedUsers() {
+      try {
+        const u = JSON.parse(localStorage.getItem(AUTH_USERS_LOCAL_KEY));
+        if (Array.isArray(u) && u.length) authorizedUsers = u;
+      } catch (e) {}
+    }
+    function saveLocalAuthorizedUsers() {
+      try { localStorage.setItem(AUTH_USERS_LOCAL_KEY, JSON.stringify(authorizedUsers)); } catch (e) {}
+    }
+    function loadVendorsFromStorage() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed) && parsed.length) vendors = parsed.map(normalizeVendorRecord);
+        }
+        if (vendors.length === 0) vendors = EMBEDDED_INITIAL_BACKUP.vendors.map(normalizeVendorRecord);
+        const delRaw = localStorage.getItem(DELETED_STORAGE_KEY);
+        if (delRaw) deletedVendors = JSON.parse(delRaw) || [];
+      } catch (e) {
+        vendors = EMBEDDED_INITIAL_BACKUP.vendors.map(normalizeVendorRecord);
+      }
+    }
+    function saveVendorsToStorage() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(vendors));
+        localStorage.setItem(DELETED_STORAGE_KEY, JSON.stringify(deletedVendors));
+      } catch (e) {}
+    }
+    function loadVendorRequestsFromStorage() {
+      try {
+        const raw = localStorage.getItem(VR_STORAGE_KEY);
+        if (raw) vendorRequests = JSON.parse(raw) || [];
+      } catch (e) {}
+    }
+    function saveVendorRequestsToStorage() {
+      try { localStorage.setItem(VR_STORAGE_KEY, JSON.stringify(vendorRequests)); } catch (e) {}
+    }
+    function loadTeamChatFromStorage() {
+      try {
+        const raw = localStorage.getItem(CHAT_STORAGE_KEY);
+        if (raw) teamChatMessages = JSON.parse(raw) || [];
+      } catch (e) {}
+    }
+    function saveTeamChatToStorage() {
+      try { localStorage.setItem(CHAT_STORAGE_KEY, JSON.stringify(teamChatMessages)); } catch (e) {}
+    }
+    function syncChatMessageToCloud(msg) {
+      saveTeamChatToStorage();
+      if (window.CloudSync?.enabled) window.CloudSync.saveChatMessage(msg);
+    }
 
     function toggleMobileHeaderCollapse(forceState = null) {
       if (window.innerWidth >= 768) return;
@@ -2319,34 +2590,8 @@
 
     function isAnagoMaster(v) {
       if (!v) return false;
-      const net = String(v.network || "").trim().toUpperCase();
-      if (net === "ANAGO" || net === "ANAGO MASTER" || v.isAnagoMaster === true) return true;
-      const companyStr = String(v.company || "").toLowerCase();
-      const notesStr = String(v.notes || "").toLowerCase();
-      return companyStr.includes("anago") || notesStr.includes("anago master");
-    }
-
-    function hasValidNorthAmericaCoords(v) {
-      if (!v) return false;
-      const lat = Number(v.lat);
-      const lng = Number(v.lng);
-      return isFinite(lat) && isFinite(lng) && lat >= 18 && lat <= 75 && lng >= -170 && lng <= -50;
-    }
-
-    function getVendorSafeCoords(v) {
-      if (hasValidNorthAmericaCoords(v)) {
-        return { lat: Number(v.lat), lng: Number(v.lng), isFallback: false };
-      }
-      const cityKey = String(v.hqCity || "").trim().toLowerCase();
-      if (cityKey && CITY_COORDS[cityKey]) {
-        return { lat: CITY_COORDS[cityKey].lat, lng: CITY_COORDS[cityKey].lng, isFallback: true };
-      }
-      const stCode = String(v.hqState || "").trim().toUpperCase();
-      const stObj = ALL_REGIONS_AND_STATES.find(s => s.code === stCode);
-      if (stObj) {
-        return { lat: stObj.lat, lng: stObj.lng, isFallback: true };
-      }
-      return { lat: 39.8283, lng: -98.5795, isFallback: true };
+      if (v.network === "ANAGO" || v.isAnagoMaster === true) return true;
+      return String(v.company || "").toLowerCase().includes("anago");
     }
 
     function normalizeVendorRecord(v) {
@@ -2373,6 +2618,7 @@
       loadActiveUser();
       loadVendorsFromStorage();
       loadVendorRequestsFromStorage();
+      loadTeamChatFromStorage();
       loadLocalAuthorizedUsers();
 
       populateDropdownOptions();
@@ -2398,7 +2644,7 @@
           name: "Jowie Corrado",
           role: "admin",
           title: "Vendor Coordinator & VMS Admin",
-          allowedPages: ["overview", "map", "requests", "directory", "deleted"]
+          allowedPages: ["overview", "map", "requests", "directory", "deleted", "chat"]
         });
         if (window.CloudSync) {
           window.CloudSync.updateBadge("Preview Mode (Local)", "bg-amber-500/20 text-amber-200 border-amber-400/40", "bg-amber-400");
@@ -2421,6 +2667,10 @@
             deletedVendors = update.data;
             saveVendorsToStorage();
             renderAllViews();
+          } else if (update.type === "team_chat") {
+            teamChatMessages = update.data;
+            saveTeamChatToStorage();
+            renderTeamChatPage();
           } else if (update.type === "authorized_users" && Array.isArray(update.data) && update.data.length > 0) {
             authorizedUsers = update.data;
             saveLocalAuthorizedUsers();
@@ -2440,7 +2690,7 @@
                 if (currentAuthProfile.role !== "admin") {
                   currentAuthProfile.allowedPages = Array.isArray(latestMe.allowedPages) && latestMe.allowedPages.length > 0
                     ? latestMe.allowedPages
-                    : ["overview", "requests", "directory"];
+                    : ["overview", "requests", "directory", "chat"];
                   applyPageAccessControls();
                 }
               }
@@ -2453,6 +2703,569 @@
         });
       }
     };
+
+    function selectChatChannel(channelKey) {
+      if (!CHAT_CHANNELS_META[channelKey]) return;
+      activeChatChannel = channelKey;
+
+      Object.keys(CHAT_CHANNELS_META).forEach(key => {
+        const btn = document.getElementById(`chatChan-${key}`);
+        if (!btn) return;
+        if (key === channelKey) {
+          btn.className = "w-full text-left px-3 py-2 rounded-xl text-xs font-extrabold bg-[#0D2561] text-white flex items-center justify-between transition";
+        } else {
+          btn.className = "w-full text-left px-3 py-2 rounded-xl text-xs font-bold text-[#0D2561] hover:bg-white flex items-center justify-between transition";
+        }
+      });
+
+      const titleEl = document.getElementById("activeChatChannelTitle");
+      const descEl = document.getElementById("activeChatChannelDesc");
+      if (titleEl) {
+        titleEl.innerHTML = `<i class="fa-solid fa-hashtag text-[#0095D9]"></i> ${CHAT_CHANNELS_META[channelKey].name}`;
+      }
+      if (descEl) {
+        descEl.textContent = CHAT_CHANNELS_META[channelKey].desc;
+      }
+
+      renderTeamChatPage();
+    }
+
+    function toggleChatFilterAttachmentsOnly() {
+      chatFilterAttachmentsOnly = !chatFilterAttachmentsOnly;
+      const btn = document.getElementById("btnChatFilterFiles");
+      if (btn) {
+        btn.className = chatFilterAttachmentsOnly
+          ? "px-2.5 py-1 rounded-lg bg-[#0D2561] text-[#FBC738] border border-[#0D2561] text-[11px] font-extrabold transition flex items-center gap-1.5"
+          : "px-2.5 py-1 rounded-lg bg-white hover:bg-[#EBF1F8] text-[#0D2561] border border-slate-200 text-[11px] font-bold transition flex items-center gap-1.5";
+      }
+      renderTeamChatFeed();
+    }
+
+    function renderTeamChatPage() {
+      // Update total badge in top nav
+      const navChatBadge = document.getElementById("navChatCount");
+      if (navChatBadge) navChatBadge.textContent = teamChatMessages.length;
+
+      // Update per-channel message counts
+      Object.keys(CHAT_CHANNELS_META).forEach(key => {
+        const count = teamChatMessages.filter(m => (m.channel || "general") === key).length;
+        const badge = document.getElementById(`chatChanBadge-${key}`);
+        if (badge) badge.textContent = count;
+      });
+
+      // Update composer actor name
+      const actorLbl = document.getElementById("chatComposerActorLabel");
+      if (actorLbl) actorLbl.textContent = getResolvedLoggedInActorName();
+
+      // Update Team Presence roster in chat sidebar
+      const presenceEl = document.getElementById("chatPresenceRoster");
+      const onlinePill = document.getElementById("chatOnlineCountPill");
+      const displayRoster = onlineUsers.length > 0
+        ? onlineUsers
+        : (currentAuthProfile ? [{ ...currentAuthProfile, lastSeenFormatted: "Active now" }] : []);
+      if (onlinePill) onlinePill.textContent = `${Math.max(1, displayRoster.length)} Online`;
+      if (presenceEl) {
+        presenceEl.innerHTML = displayRoster.map(u => `
+          <div class="px-2.5 py-1.5 rounded-xl bg-white border border-slate-200 flex items-center justify-between gap-2 text-[11px]">
+            <div class="flex items-center gap-1.5 min-w-0">
+              <span class="w-2 h-2 rounded-full bg-emerald-500 shrink-0"></span>
+              <span class="font-bold text-[#0D2561] truncate">${escapeHtml(u.name || u.email)}</span>
+            </div>
+            <span class="text-[9px] text-slate-400 shrink-0">${escapeHtml(u.lastSeenFormatted || "Online")}</span>
+          </div>
+        `).join("");
+      }
+
+      // Populate Shared Files & Google Sheets Vault across all channels
+      const vaultEl = document.getElementById("chatSharedVaultList");
+      if (vaultEl) {
+        const allSharedItems = [];
+        [...teamChatMessages]
+          .sort((a, b) => (b.createdTs || 0) - (a.createdTs || 0))
+          .forEach(msg => {
+            (msg.attachments || []).forEach(att => {
+              allSharedItems.push({ ...att, author: msg.author, timestamp: msg.timestamp });
+            });
+          });
+
+        if (allSharedItems.length === 0) {
+          vaultEl.innerHTML = `<p class="text-[11px] text-slate-400 italic px-2 py-1">No files or sheets shared yet.</p>`;
+        } else {
+          vaultEl.innerHTML = allSharedItems.slice(0, 12).map(att => {
+            const href = att.url || att.dataUrl || "#";
+            const attrs = att.dataUrl ? `download="${escapeHtml(att.name)}"` : `target="_blank" rel="noopener noreferrer"`;
+            const iconCls = att.type === "gsheet"
+              ? "fa-solid fa-table text-emerald-600"
+              : (att.type === "image"
+                  ? "fa-solid fa-image text-[#0095D9]"
+                  : "fa-solid fa-file-pdf text-rose-600");
+            return `
+              <a href="${href}" ${attrs} class="p-2 rounded-xl bg-white hover:bg-[#EBF1F8] border border-slate-200 flex items-center gap-2 text-[11px] transition">
+                <i class="${iconCls} shrink-0"></i>
+                <div class="min-w-0 flex-1">
+                  <div class="font-bold text-[#0D2561] truncate">${escapeHtml(att.name)}</div>
+                  <div class="text-[9px] text-slate-400 truncate">${escapeHtml(att.author || "")}</div>
+                </div>
+              </a>
+            `;
+          }).join("");
+        }
+      }
+
+      renderTeamChatFeed();
+      const feedContainer = document.getElementById("teamChatMessagesContainer");
+      if (feedContainer) {
+        feedContainer.scrollTop = feedContainer.scrollHeight;
+      }
+    }
+
+    function toggleChatLinkBox(forceState = null) {
+      const box = document.getElementById("chatLinkInputBox");
+      if (!box) return;
+      const shouldShow = typeof forceState === "boolean" ? forceState : box.classList.contains("hidden");
+      box.classList.toggle("hidden", !shouldShow);
+      if (shouldShow) {
+        document.getElementById("chatLinkLabelInput")?.focus();
+      }
+    }
+
+    function renderPendingChatAttachments() {
+      const bar = document.getElementById("chatPendingAttachmentsBar");
+      if (!bar) return;
+      if (pendingChatAttachments.length === 0) {
+        bar.classList.add("hidden");
+        bar.innerHTML = "";
+        return;
+      }
+      bar.classList.remove("hidden");
+      bar.innerHTML = pendingChatAttachments.map((att, idx) => {
+        const iconCls = att.type === "gsheet"
+          ? "fa-solid fa-table text-emerald-600"
+          : (att.type === "image"
+              ? "fa-solid fa-image text-[#0095D9]"
+              : (att.type === "pdf" ? "fa-solid fa-file-pdf text-rose-600" : "fa-solid fa-link text-[#0095D9]"));
+        return `
+          <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white border border-slate-300 text-xs font-bold text-[#0D2561] shadow-sm">
+            <i class="${iconCls}"></i>
+            <span class="max-w-[180px] truncate">${escapeHtml(att.name)}</span>
+            <button type="button" onclick="removePendingChatAttachment(${idx})" class="text-rose-600 hover:text-rose-800 ml-1 font-extrabold">&times;</button>
+          </span>
+        `;
+      }).join("");
+    }
+
+    function removePendingChatAttachment(idx) {
+      pendingChatAttachments.splice(idx, 1);
+      renderPendingChatAttachments();
+    }
+
+    function compressImageDataUrl(file) {
+      return new Promise((resolve) => {
+        const reader = new FileReader();
+        reader.onload = (e) => {
+          const img = new Image();
+          img.onload = () => {
+            const maxDim = 1100;
+            let { width, height } = img;
+            if (width > maxDim || height > maxDim) {
+              if (width > height) {
+                height = Math.round((height * maxDim) / width);
+                width = maxDim;
+              } else {
+                width = Math.round((width * maxDim) / height);
+                height = maxDim;
+              }
+            }
+            const canvas = document.createElement("canvas");
+            canvas.width = width;
+            canvas.height = height;
+            const ctx = canvas.getContext("2d");
+            ctx.drawImage(img, 0, 0, width, height);
+            resolve(canvas.toDataURL("image/jpeg", 0.78));
+          };
+          img.onerror = () => resolve(e.target.result);
+          img.src = e.target.result;
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+
+    async function handleChatFileUpload(event, category) {
+      const files = Array.from(event.target.files || []);
+      if (files.length === 0) return;
+
+      for (const file of files) {
+        const sizeKb = Math.round(file.size / 1024);
+        const sizeLabel = sizeKb >= 1024 ? `${(sizeKb / 1024).toFixed(1)} MB` : `${Math.max(1, sizeKb)} KB`;
+
+        if (category === "image" || file.type.startsWith("image/")) {
+          const dataUrl = await compressImageDataUrl(file);
+          pendingChatAttachments.push({
+            id: `att-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
+            type: "image",
+            name: file.name,
+            sizeLabel,
+            dataUrl
+          });
+        } else {
+          if (file.size > 750 * 1024) {
+            showToast(`"${file.name}" exceeds 750 KB direct upload limit—share via Google Drive / Sheets link instead.`, "warning");
+            continue;
+          }
+          const dataUrl = await new Promise((resolve) => {
+            const reader = new FileReader();
+            reader.onload = (ev) => resolve(ev.target.result);
+            reader.readAsDataURL(file);
+          });
+          const isPdf = file.name.toLowerCase().endsWith(".pdf");
+          pendingChatAttachments.push({
+            id: `att-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
+            type: isPdf ? "pdf" : "doc",
+            name: file.name,
+            sizeLabel,
+            dataUrl
+          });
+        }
+      }
+
+      event.target.value = "";
+      renderPendingChatAttachments();
+    }
+
+    function attachGoogleSheetOrLink() {
+      const labelInp = document.getElementById("chatLinkLabelInput");
+      const urlInp = document.getElementById("chatLinkUrlInput");
+      const rawUrl = (urlInp?.value || "").trim();
+      if (!rawUrl) {
+        showToast("Please paste a valid Google Sheets, Drive, or site URL.", "warning");
+        return;
+      }
+      const lowerUrl = rawUrl.toLowerCase();
+      const isGoogleSheet = lowerUrl.includes("docs.google.com/spreadsheets") || lowerUrl.includes("sheets.google");
+      const defaultTitle = isGoogleSheet
+        ? "Google Sheet"
+        : (lowerUrl.includes("drive.google.com") ? "Google Drive Folder / File" : rawUrl);
+      const title = (labelInp?.value || "").trim() || defaultTitle;
+
+      pendingChatAttachments.push({
+        id: `att-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
+        type: isGoogleSheet ? "gsheet" : "link",
+        name: title,
+        url: rawUrl,
+        sizeLabel: isGoogleSheet ? "Google Sheets" : "External Link"
+      });
+
+      if (labelInp) labelInp.value = "";
+      if (urlInp) urlInp.value = "";
+      toggleChatLinkBox(false);
+      renderPendingChatAttachments();
+    }
+
+    function handleChatInputKeydown(event) {
+      if (event.key === "Enter" && !event.shiftKey) {
+        event.preventDefault();
+        submitTeamChatMessage(event);
+      }
+    }
+
+    function submitTeamChatMessage(event) {
+      if (event) event.preventDefault();
+      const inp = document.getElementById("teamChatMessageInput");
+      const text = (inp?.value || "").trim();
+      if (!text && pendingChatAttachments.length === 0) return;
+
+      const actorName = getResolvedLoggedInActorName();
+      const msgObj = {
+        id: `chat-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
+        channel: activeChatChannel,
+        author: actorName,
+        authorEmail: currentAuthProfile?.email || "",
+        authorTitle: currentAuthProfile?.title || "",
+        text,
+        attachments: [...pendingChatAttachments],
+        pinned: false,
+        timestamp: formatAuditTimestamp(),
+        createdTs: Date.now()
+      };
+
+      teamChatMessages.push(msgObj);
+      if (inp) inp.value = "";
+      pendingChatAttachments = [];
+      renderPendingChatAttachments();
+      syncChatMessageToCloud(msgObj);
+      renderTeamChatPage();
+    }
+
+    function togglePinChatMessage(msgId) {
+      const idx = teamChatMessages.findIndex(m => m.id === msgId);
+      if (idx === -1) return;
+      teamChatMessages[idx].pinned = !teamChatMessages[idx].pinned;
+      syncChatMessageToCloud(teamChatMessages[idx]);
+      renderTeamChatPage();
+      showToast(teamChatMessages[idx].pinned ? "Message pinned to channel!" : "Message unpinned.");
+    }
+
+    function deleteChatMessage(msgId) {
+      teamChatMessages = teamChatMessages.filter(m => m.id !== msgId);
+      saveTeamChatToStorage();
+      if (window.CloudSync?.enabled) window.CloudSync.removeChatMessage(msgId);
+      renderTeamChatPage();
+      showToast("Message deleted.", "warning");
+    }
+
+    function renderTeamChatFeed() {
+      const container = document.getElementById("teamChatMessagesContainer");
+      const pinnedBanner = document.getElementById("chatPinnedBanner");
+      if (!container) return;
+
+      const searchQuery = (document.getElementById("chatSearchInput")?.value || "").trim().toLowerCase();
+      const channelMessages = teamChatMessages
+        .filter(m => (m.channel || "general") === activeChatChannel)
+        .sort((a, b) => (a.createdTs || 0) - (b.createdTs || 0));
+
+      // Render Pinned Banner if any message is pinned in this channel
+      if (pinnedBanner) {
+        const pinnedMsgs = channelMessages.filter(m => Boolean(m.pinned));
+        if (pinnedMsgs.length > 0) {
+          const latestPinned = pinnedMsgs[pinnedMsgs.length - 1];
+          pinnedBanner.classList.remove("hidden");
+          pinnedBanner.innerHTML = `
+            <div class="flex items-center gap-2 min-w-0">
+              <i class="fa-solid fa-thumbtack text-amber-600 shrink-0"></i>
+              <span class="font-extrabold text-[#0D2561] shrink-0">Pinned (${pinnedMsgs.length}):</span>
+              <span class="text-slate-700 truncate">${escapeHtml(latestPinned.text || (latestPinned.attachments?.[0]?.name || "Attachment"))}</span>
+            </div>
+            <button type="button" onclick="togglePinChatMessage('${latestPinned.id}')" class="text-[11px] font-bold text-amber-800 hover:underline shrink-0">Unpin</button>
+          `;
+        } else {
+          pinnedBanner.classList.add("hidden");
+          pinnedBanner.innerHTML = "";
+        }
+      }
+
+      const visibleMessages = channelMessages.filter(m => {
+        const hasAtts = Array.isArray(m.attachments) && m.attachments.length > 0;
+        if (chatFilterAttachmentsOnly && !hasAtts) return false;
+        if (searchQuery) {
+          const attNames = (m.attachments || []).map(a => `${a.name} ${a.url || ""}`).join(" ");
+          const hay = `${m.author} ${m.authorTitle || ""} ${m.text || ""} ${attNames}`.toLowerCase();
+          if (!hay.includes(searchQuery)) return false;
+        }
+        return true;
+      });
+
+      if (visibleMessages.length === 0) {
+        container.innerHTML = `
+          <div class="h-full flex flex-col items-center justify-center text-center py-12 px-4 space-y-2.5">
+            <div class="w-12 h-12 rounded-2xl bg-[#EBF1F8] text-[#0095D9] flex items-center justify-center text-xl">
+              <i class="fa-solid fa-comments"></i>
+            </div>
+            <h4 class="font-display font-extrabold text-sm text-[#0D2561]">No messages in #${escapeHtml(CHAT_CHANNELS_META[activeChatChannel]?.name || activeChatChannel)} yet</h4>
+            <p class="text-xs text-slate-500 max-w-md">Start the conversation below—share site photos, upload PDFs/COIs, or attach Google Sheets directly for Operations.</p>
+          </div>
+        `;
+        return;
+      }
+
+      const myEmail = (currentAuthProfile?.email || "").toLowerCase();
+      const myName = getResolvedLoggedInActorName();
+      const isAdmin = currentAuthProfile?.role === "admin";
+
+      container.innerHTML = visibleMessages.map(msg => {
+        const isMine = (myEmail && msg.authorEmail && msg.authorEmail.toLowerCase() === myEmail) || msg.author === myName;
+        const canDelete = isAdmin || isMine;
+        const atts = Array.isArray(msg.attachments) ? msg.attachments : [];
+
+        const attachmentsHtml = atts.length > 0 ? `
+          <div class="mt-2.5 grid grid-cols-1 sm:grid-cols-2 gap-2">
+            ${atts.map(att => {
+              if (att.type === "image" && att.dataUrl) {
+                return `
+                  <div class="rounded-xl overflow-hidden border border-slate-200 bg-white shadow-sm">
+                    <a href="${att.dataUrl}" download="${escapeHtml(att.name)}" title="Click to download photo">
+                      <img src="${att.dataUrl}" alt="${escapeHtml(att.name)}" class="w-full max-h-48 object-cover hover:opacity-95 transition" />
+                    </a>
+                    <div class="px-2.5 py-1.5 bg-slate-50 border-t border-slate-100 flex items-center justify-between gap-2 text-[11px]">
+                      <span class="font-bold text-[#0D2561] truncate"><i class="fa-solid fa-image text-[#0095D9] mr-1"></i>${escapeHtml(att.name)}</span>
+                      <a href="${att.dataUrl}" download="${escapeHtml(att.name)}" class="text-[#0095D9] font-extrabold hover:underline shrink-0">Save</a>
+                    </div>
+                  </div>
+                `;
+              }
+              const href = att.url || att.dataUrl || "#";
+              const linkAttrs = att.dataUrl
+                ? `download="${escapeHtml(att.name)}"`
+                : `target="_blank" rel="noopener noreferrer"`;
+              const isSheet = att.type === "gsheet";
+              const isPdf = att.type === "pdf";
+              const cardBorder = isSheet
+                ? "border-emerald-300 bg-emerald-50/70 hover:bg-emerald-50"
+                : (isPdf ? "border-rose-200 bg-rose-50/60 hover:bg-rose-50" : "border-slate-200 bg-slate-50 hover:bg-[#EBF1F8]");
+              const iconCls = isSheet
+                ? "fa-solid fa-table text-emerald-600"
+                : (isPdf ? "fa-solid fa-file-pdf text-rose-600" : "fa-solid fa-arrow-up-right-from-square text-[#0095D9]");
+
+              return `
+                <a href="${href}" ${linkAttrs} class="p-2.5 rounded-xl border ${cardBorder} flex items-center justify-between gap-2 text-xs transition">
+                  <div class="flex items-center gap-2 min-w-0">
+                    <div class="w-8 h-8 rounded-lg bg-white border border-slate-200 flex items-center justify-center shrink-0">
+                      <i class="${iconCls}"></i>
+                    </div>
+                    <div class="min-w-0">
+                      <div class="font-extrabold text-[#0D2561] truncate">${escapeHtml(att.name)}</div>
+                      <div class="text-[10px] text-slate-500">${escapeHtml(att.sizeLabel || (att.dataUrl ? "Download File" : "Open Link"))}</div>
+                    </div>
+                  </div>
+                  <span class="px-2 py-1 rounded-lg bg-white border border-slate-200 text-[#0D2561] text-[10px] font-extrabold shrink-0">
+                    ${att.dataUrl ? "Download" : "Open"}
+                  </span>
+                </a>
+              `;
+            }).join("")}
+          </div>
+        ` : "";
+
+        return `
+          <div class="p-3.5 rounded-2xl border ${msg.pinned ? "border-amber-300 bg-amber-50/40" : (isMine ? "border-[#0095D9]/30 bg-white" : "border-slate-200 bg-white")} shadow-sm space-y-1.5">
+            <div class="flex items-start justify-between gap-2">
+              <div class="flex flex-wrap items-center gap-1.5 min-w-0">
+                <span class="font-extrabold text-xs text-[#0D2561]">${escapeHtml(msg.author || "Team Member")}</span>
+                ${msg.authorTitle ? `<span class="px-2 py-0.5 rounded-full bg-[#EBF1F8] text-[#0D2561] text-[10px] font-bold">${escapeHtml(msg.authorTitle)}</span>` : ""}
+                <span class="text-[10px] text-slate-400">${escapeHtml(msg.timestamp || "")}</span>
+                ${msg.pinned ? `<span class="px-1.5 py-0.5 rounded bg-amber-100 text-amber-900 text-[9px] font-extrabold uppercase"><i class="fa-solid fa-thumbtack mr-0.5"></i>Pinned</span>` : ""}
+              </div>
+              <div class="flex items-center gap-1 shrink-0">
+                <button type="button" onclick="togglePinChatMessage('${msg.id}')" title="${msg.pinned ? "Unpin message" : "Pin message"}" class="w-6 h-6 rounded-lg bg-slate-100 hover:bg-amber-100 text-slate-500 hover:text-amber-800 text-[10px] flex items-center justify-center transition">
+                  <i class="fa-solid fa-thumbtack"></i>
+                </button>
+                ${canDelete ? `
+                  <button type="button" onclick="deleteChatMessage('${msg.id}')" title="Delete message" class="w-6 h-6 rounded-lg bg-rose-50 hover:bg-rose-600 text-rose-600 hover:text-white text-[10px] flex items-center justify-center transition">
+                    <i class="fa-solid fa-trash"></i>
+                  </button>
+                ` : ""}
+              </div>
+            </div>
+            ${msg.text ? `<p class="text-xs text-slate-700 whitespace-pre-wrap leading-relaxed break-words">${escapeHtml(msg.text)}</p>` : ""}
+            ${attachmentsHtml}
+          </div>
+        `;
+      }).join("");
+    }
+
+    function populateDropdownOptions() {
+      ["filterService", "mapFilterService", "vrFilterService", "overviewServiceLookupSelect"].forEach(id => {
+        const sel = document.getElementById(id);
+        if (!sel) return;
+        SERVICE_CAPABILITIES.forEach(svc => {
+          const opt = document.createElement("option");
+          opt.value = svc;
+          opt.textContent = svc;
+          sel.appendChild(opt);
+        });
+      });
+
+      ["filterState", "mapFilterState", "formHqState", "coverageStatePicker", "vrState"].forEach(id => {
+        const sel = document.getElementById(id);
+        if (!sel) return;
+        const usGroup = document.createElement("optgroup");
+        usGroup.label = "United States (50 States)";
+        US_STATES.forEach(st => {
+          const opt = document.createElement("option");
+          opt.value = st.code;
+          opt.textContent = `${st.code} - ${st.name}`;
+          usGroup.appendChild(opt);
+        });
+        sel.appendChild(usGroup);
+
+        const caGroup = document.createElement("optgroup");
+        caGroup.label = "Canada (Provinces & Territories)";
+        CANADA_PROVINCES.forEach(pr => {
+          const opt = document.createElement("option");
+          opt.value = pr.code;
+          opt.textContent = `${pr.code} - ${pr.name}`;
+          caGroup.appendChild(opt);
+        });
+        sel.appendChild(caGroup);
+      });
+
+      const vGrid = document.getElementById("formServicesGrid");
+      if (vGrid) {
+        vGrid.innerHTML = SERVICE_CAPABILITIES.map(svc => `
+          <label class="flex items-start gap-2 p-2 rounded-lg bg-white border border-slate-200 hover:border-[#0095D9] cursor-pointer text-xs font-medium text-[#0D2561]">
+            <input type="checkbox" name="vendorServices" value="${svc}" onchange="updateSelectedServiceCounter()" class="mt-0.5 rounded text-[#0095D9]" />
+            <span>${svc}</span>
+          </label>
+        `).join("");
+      }
+
+      const vrGrid = document.getElementById("vrServicesGrid");
+      if (vrGrid) {
+        vrGrid.innerHTML = SERVICE_CAPABILITIES.map(svc => `
+          <label class="flex items-start gap-2 p-2 rounded-lg bg-white border border-slate-200 hover:border-[#0095D9] cursor-pointer text-xs font-medium text-[#0D2561]">
+            <input type="checkbox" name="vrServices" value="${svc}" class="mt-0.5 rounded text-[#0095D9]" />
+            <span>${svc}</span>
+          </label>
+        `).join("");
+      }
+    }
+
+    function switchPage(pageName) {
+      if (!canCurrentUserAccessPage(pageName)) {
+        showToast("Access to this page is restricted.", "warning");
+        return;
+      }
+      const mobilePill = document.getElementById("mobileCollapsedPagePill");
+      if (mobilePill && PORTAL_PAGES_META[pageName]) {
+        mobilePill.textContent = PORTAL_PAGES_META[pageName].short;
+      }
+      ["overview", "map", "requests", "directory", "deleted", "chat"].forEach(p => {
+        const sec = document.getElementById(`page-${p}`);
+        const tab = document.getElementById(`tab-${p}`);
+        if (sec) sec.classList.toggle("hidden", p !== pageName);
+        if (tab) {
+          if (p === pageName) {
+            tab.classList.add("active", "text-white", "font-semibold");
+            tab.classList.remove("text-slate-200", "font-medium");
+          } else {
+            tab.classList.remove("active", "text-white", "font-semibold");
+            tab.classList.add("text-slate-200", "font-medium");
+          }
+        }
+      });
+
+      if (pageName === "map" && mapInstance) {
+        setTimeout(() => { mapInstance.invalidateSize(); refreshMapAndRankings(); if (!currentClientSite) fitMapToPins(); }, 120);
+      } else if (pageName === "overview") {
+        renderOverviewPage();
+      } else if (pageName === "requests") {
+        renderVendorRequestsPage();
+      } else if (pageName === "directory") {
+        applyDirectoryFilters();
+      } else if (pageName === "deleted") {
+        renderDeletedPage();
+      } else if (pageName === "chat") {
+        renderTeamChatPage();
+      }
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    function renderAllViews() {
+      const vBadge = document.getElementById("navVendorCount");
+      const vrBadge = document.getElementById("navVrCount");
+      const dBadge = document.getElementById("navDeletedCount");
+      const cBadge = document.getElementById("navChatCount");
+      if (vBadge) vBadge.textContent = vendors.length;
+      if (vrBadge) vrBadge.textContent = vendorRequests.length;
+      if (dBadge) dBadge.textContent = deletedVendors.length;
+      if (cBadge) cBadge.textContent = teamChatMessages.length;
+
+      renderOverviewPage();
+      renderVendorRequestsPage();
+      applyDirectoryFilters();
+      renderDeletedPage();
+      renderTeamChatPage();
+      if (mapInstance) refreshMapAndRankings();
+    }
 
     function getCoiExpirationAlerts(v) {
       const alerts = [];
@@ -2539,12 +3352,12 @@
 
     function canCurrentUserAccessPage(pageName) {
       if (!currentAuthProfile || currentAuthProfile.role === "admin") return true;
-      const allowed = Array.isArray(currentAuthProfile.allowedPages) ? currentAuthProfile.allowedPages : ["overview", "requests", "directory"];
+      const allowed = Array.isArray(currentAuthProfile.allowedPages) ? currentAuthProfile.allowedPages : ["overview", "requests", "directory", "chat"];
       return allowed.includes(pageName);
     }
 
     function applyPageAccessControls() {
-      const allPages = ["overview", "map", "requests", "directory", "deleted"];
+      const allPages = ["overview", "map", "requests", "directory", "deleted", "chat"];
       allPages.forEach(p => {
         const tabBtn = document.getElementById(`tab-${p}`);
         if (tabBtn) tabBtn.classList.toggle("hidden", !canCurrentUserAccessPage(p));
@@ -2662,7 +3475,7 @@
       document.getElementById("profileModalEmail").textContent = currentAuthProfile.email;
       document.getElementById("profileModalRole").textContent = currentAuthProfile.role;
       document.getElementById("profileModalAuditName").textContent = adminAssignedName;
-      const allowed = currentAuthProfile.role === "admin" ? ["overview", "map", "requests", "directory", "deleted"] : (currentAuthProfile.allowedPages || []);
+      const allowed = currentAuthProfile.role === "admin" ? ["overview", "map", "requests", "directory", "deleted", "chat"] : (currentAuthProfile.allowedPages || []);
       document.getElementById("profileModalAllowedPages").innerHTML = allowed.map(p => `<span class="px-2 py-0.5 rounded bg-[#0095D9]/15 text-[#0D2561] font-bold">${PORTAL_PAGES_META[p]?.label || p}</span>`).join("");
       document.getElementById("userProfileModal")?.classList.remove("hidden");
     }
@@ -2691,13 +3504,6 @@
     }
     async function recheckCurrentUserAuthorization() { if (window.CloudSync?.user) await window.CloudSync.verifyAndStartSession(window.CloudSync.user); }
     async function handleSignOut() { await window.CloudSync?.signOutUser(); currentAuthProfile = null; showAuthLoginScreen("", "Signed out."); }
-
-    function loadTeamRoster() { try { const r = JSON.parse(localStorage.getItem(TEAM_ROSTER_KEY)); if (Array.isArray(r) && r.length) teamRoster = r; } catch (e) {} }
-    function saveTeamRoster() { try { localStorage.setItem(TEAM_ROSTER_KEY, JSON.stringify(teamRoster)); } catch (e) {} }
-    function loadActiveUser() { try { const u = sessionStorage.getItem(USER_STORAGE_KEY); if (u) currentUserName = u; } catch (e) {} }
-    function setActiveUser(name) { currentUserName = name; try { sessionStorage.setItem(USER_STORAGE_KEY, name); } catch (e) {} }
-    function loadLocalAuthorizedUsers() { try { const u = JSON.parse(localStorage.getItem(AUTH_USERS_LOCAL_KEY)); if (Array.isArray(u) && u.length) authorizedUsers = u; } catch (e) {} }
-    function saveLocalAuthorizedUsers() { try { localStorage.setItem(AUTH_USERS_LOCAL_KEY, JSON.stringify(authorizedUsers)); } catch (e) {} }
 
     function formatAuditTimestamp() {
       return new Date().toLocaleString("en-US", {
@@ -2786,8 +3592,8 @@
               : `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-50 text-amber-700 text-[10px] font-semibold"><i class="fa-regular fa-clock"></i> Never signed in yet</span>`);
 
         const allowed = isAdmin
-          ? ["overview", "map", "requests", "directory", "deleted"]
-          : (Array.isArray(u.allowedPages) && u.allowedPages.length > 0 ? u.allowedPages : ["overview", "requests", "directory"]);
+          ? ["overview", "map", "requests", "directory", "deleted", "chat"]
+          : (Array.isArray(u.allowedPages) && u.allowedPages.length > 0 ? u.allowedPages : ["overview", "requests", "directory", "chat"]);
 
         return `
           <div class="p-3.5 rounded-xl bg-white border border-slate-200 space-y-2.5 text-xs shadow-sm">
@@ -2842,7 +3648,7 @@
 
             <div class="pt-2 border-t border-slate-100">
               ${isAdmin ? `
-                <span class="text-[11px] font-semibold text-emerald-700"><i class="fa-solid fa-check-double mr-1"></i> Full Access to All 5 Portal Pages</span>
+                <span class="text-[11px] font-semibold text-emerald-700"><i class="fa-solid fa-check-double mr-1"></i> Full Access to All 6 Portal Pages</span>
               ` : `
                 <div class="flex flex-wrap items-center gap-1.5">
                   <span class="text-[10px] font-bold text-slate-500 mr-1">Allowed Pages:</span>
@@ -2913,7 +3719,7 @@
       const userObj = authorizedUsers[idx];
       let currentPages = Array.isArray(userObj.allowedPages) && userObj.allowedPages.length > 0
         ? [...userObj.allowedPages]
-        : ["overview", "requests", "directory"];
+        : ["overview", "requests", "directory", "chat"];
 
       if (currentPages.includes(pageKey)) {
         if (currentPages.length === 1) {
@@ -2945,8 +3751,8 @@
       const idx = authorizedUsers.findIndex(u => u.email === email);
       if (idx === -1) return;
       const updatedPages = newRole === "admin"
-        ? ["overview", "map", "requests", "directory", "deleted"]
-        : (authorizedUsers[idx].allowedPages || ["overview", "requests", "directory"]);
+        ? ["overview", "map", "requests", "directory", "deleted", "chat"]
+        : (authorizedUsers[idx].allowedPages || ["overview", "requests", "directory", "chat"]);
 
       authorizedUsers[idx] = { ...authorizedUsers[idx], role: newRole, allowedPages: updatedPages };
       saveLocalAuthorizedUsers();
@@ -2978,7 +3784,7 @@
       const name = document.getElementById("adminNewUserName").value.trim();
       const role = document.getElementById("adminNewUserRole").value;
       const title = document.getElementById("adminNewUserTitle").value.trim();
-      const pages = role === "admin" ? ["overview", "map", "requests", "directory", "deleted"] : Array.from(document.querySelectorAll('input[name="newUserAllowedPages"]:checked')).map(cb => cb.value);
+      const pages = role === "admin" ? ["overview", "map", "requests", "directory", "deleted", "chat"] : Array.from(document.querySelectorAll('input[name="newUserAllowedPages"]:checked')).map(cb => cb.value);
       if (pages.length === 0) {
         showToast("Select at least one page this member can access.", "warning");
         return;
@@ -3000,6 +3806,7 @@
       for (const v of vendors) await window.CloudSync.saveVendor(v);
       for (const vr of vendorRequests) await window.CloudSync.saveVendorRequest(vr);
       for (const d of deletedVendors) await window.CloudSync.saveDeletedVendor(d);
+      for (const m of teamChatMessages) await window.CloudSync.saveChatMessage(m);
       showToast("Synced local data to cloud!");
     }
 
@@ -3088,35 +3895,6 @@
       }
     }
 
-    function loadVendorsFromStorage() {
-      try {
-        const raw = localStorage.getItem(STORAGE_KEY);
-        if (raw) {
-          const parsed = JSON.parse(raw);
-          if (Array.isArray(parsed) && parsed.length) vendors = parsed.map(normalizeVendorRecord);
-        }
-        if (vendors.length === 0) vendors = EMBEDDED_INITIAL_BACKUP.vendors.map(normalizeVendorRecord);
-        const delRaw = localStorage.getItem(DELETED_STORAGE_KEY);
-        if (delRaw) deletedVendors = JSON.parse(delRaw) || [];
-      } catch (e) {
-        vendors = EMBEDDED_INITIAL_BACKUP.vendors.map(normalizeVendorRecord);
-      }
-    }
-    function saveVendorsToStorage() {
-      try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(vendors));
-        localStorage.setItem(DELETED_STORAGE_KEY, JSON.stringify(deletedVendors));
-      } catch (e) {}
-    }
-    function loadVendorRequestsFromStorage() {
-      try {
-        const raw = localStorage.getItem(VR_STORAGE_KEY);
-        if (raw) vendorRequests = JSON.parse(raw) || [];
-      } catch (e) {}
-    }
-    function saveVendorRequestsToStorage() {
-      try { localStorage.setItem(VR_STORAGE_KEY, JSON.stringify(vendorRequests)); } catch (e) {}
-    }
     function syncVendorUpsertToCloud(v) {
       saveVendorsToStorage();
       if (window.CloudSync?.enabled) window.CloudSync.saveVendor(v);
@@ -3141,116 +3919,6 @@
       if (changedCount > 0) {
         saveVendorRequestsToStorage();
       }
-    }
-
-    function populateDropdownOptions() {
-      ["filterService", "mapFilterService", "vrFilterService", "overviewServiceLookupSelect"].forEach(id => {
-        const sel = document.getElementById(id);
-        if (!sel) return;
-        SERVICE_CAPABILITIES.forEach(svc => {
-          const opt = document.createElement("option");
-          opt.value = svc;
-          opt.textContent = svc;
-          sel.appendChild(opt);
-        });
-      });
-
-      ["filterState", "mapFilterState", "formHqState", "coverageStatePicker", "vrState"].forEach(id => {
-        const sel = document.getElementById(id);
-        if (!sel) return;
-        const usGroup = document.createElement("optgroup");
-        usGroup.label = "United States (50 States)";
-        US_STATES.forEach(st => {
-          const opt = document.createElement("option");
-          opt.value = st.code;
-          opt.textContent = `${st.code} - ${st.name}`;
-          usGroup.appendChild(opt);
-        });
-        sel.appendChild(usGroup);
-
-        const caGroup = document.createElement("optgroup");
-        caGroup.label = "Canada (Provinces & Territories)";
-        CANADA_PROVINCES.forEach(pr => {
-          const opt = document.createElement("option");
-          opt.value = pr.code;
-          opt.textContent = `${pr.code} - ${pr.name}`;
-          caGroup.appendChild(opt);
-        });
-        sel.appendChild(caGroup);
-      });
-
-      const vGrid = document.getElementById("formServicesGrid");
-      if (vGrid) {
-        vGrid.innerHTML = SERVICE_CAPABILITIES.map(svc => `
-          <label class="flex items-start gap-2 p-2 rounded-lg bg-white border border-slate-200 hover:border-[#0095D9] cursor-pointer text-xs font-medium text-[#0D2561]">
-            <input type="checkbox" name="vendorServices" value="${svc}" onchange="updateSelectedServiceCounter()" class="mt-0.5 rounded text-[#0095D9]" />
-            <span>${svc}</span>
-          </label>
-        `).join("");
-      }
-
-      const vrGrid = document.getElementById("vrServicesGrid");
-      if (vrGrid) {
-        vrGrid.innerHTML = SERVICE_CAPABILITIES.map(svc => `
-          <label class="flex items-start gap-2 p-2 rounded-lg bg-white border border-slate-200 hover:border-[#0095D9] cursor-pointer text-xs font-medium text-[#0D2561]">
-            <input type="checkbox" name="vrServices" value="${svc}" class="mt-0.5 rounded text-[#0095D9]" />
-            <span>${svc}</span>
-          </label>
-        `).join("");
-      }
-    }
-
-    function switchPage(pageName) {
-      if (!canCurrentUserAccessPage(pageName)) {
-        showToast("Access to this page is restricted.", "warning");
-        return;
-      }
-      const mobilePill = document.getElementById("mobileCollapsedPagePill");
-      if (mobilePill && PORTAL_PAGES_META[pageName]) {
-        mobilePill.textContent = PORTAL_PAGES_META[pageName].short;
-      }
-      ["overview", "map", "requests", "directory", "deleted"].forEach(p => {
-        const sec = document.getElementById(`page-${p}`);
-        const tab = document.getElementById(`tab-${p}`);
-        if (sec) sec.classList.toggle("hidden", p !== pageName);
-        if (tab) {
-          if (p === pageName) {
-            tab.classList.add("active", "text-white", "font-semibold");
-            tab.classList.remove("text-slate-200", "font-medium");
-          } else {
-            tab.classList.remove("active", "text-white", "font-semibold");
-            tab.classList.add("text-slate-200", "font-medium");
-          }
-        }
-      });
-
-      if (pageName === "map" && mapInstance) {
-        setTimeout(() => { mapInstance.invalidateSize(); refreshMapAndRankings(); if (!currentClientSite) fitMapToPins(); }, 120);
-      } else if (pageName === "overview") {
-        renderOverviewPage();
-      } else if (pageName === "requests") {
-        renderVendorRequestsPage();
-      } else if (pageName === "directory") {
-        applyDirectoryFilters();
-      } else if (pageName === "deleted") {
-        renderDeletedPage();
-      }
-      window.scrollTo({ top: 0, behavior: "smooth" });
-    }
-
-    function renderAllViews() {
-      const vBadge = document.getElementById("navVendorCount");
-      const vrBadge = document.getElementById("navVrCount");
-      const dBadge = document.getElementById("navDeletedCount");
-      if (vBadge) vBadge.textContent = vendors.length;
-      if (vrBadge) vrBadge.textContent = vendorRequests.length;
-      if (dBadge) dBadge.textContent = deletedVendors.length;
-
-      renderOverviewPage();
-      renderVendorRequestsPage();
-      applyDirectoryFilters();
-      renderDeletedPage();
-      if (mapInstance) refreshMapAndRankings();
     }
 
     function renderOverviewPage() {
@@ -4966,11 +5634,23 @@
       showToast("Cleared entire archive log.", "warning");
     }
 
+    function getVendorSafeCoords(v) {
+      const lat = Number(v?.lat);
+      const lng = Number(v?.lng);
+      if (isFinite(lat) && isFinite(lng) && !(lat === 0 && lng === 0)) {
+        return { lat, lng };
+      }
+      const stObj = ALL_REGIONS_AND_STATES.find(s => s.code === (v?.hqState || "").toUpperCase());
+      if (stObj) return { lat: stObj.lat, lng: stObj.lng };
+      return { lat: 39.8283, lng: -98.5795 };
+    }
+
     function focusVendorOnMap(vendorId) {
       const v = vendors.find(item => item.id === vendorId);
       if (!v) return;
+      const coords = getVendorSafeCoords(v);
       switchPage("map");
-      setTimeout(() => { if (mapInstance) mapInstance.setView([v.lat, v.lng], 8); }, 200);
+      setTimeout(() => { if (mapInstance) mapInstance.setView([coords.lat, coords.lng], 8); }, 200);
     }
 
     function panToVendor(lat, lng) { if (mapInstance) mapInstance.setView([lat, lng], 9); }
@@ -4978,15 +5658,12 @@
     function fitMapToPins() {
       if (!mapInstance) return;
       mapInstance.invalidateSize();
-      const activeList = typeof getFilteredMapVendors === "function" ? getFilteredMapVendors() : vendors;
-      const points = activeList.map(v => {
-        const c = getVendorSafeCoords(v);
-        return [c.lat, c.lng];
-      });
-      if (currentClientSite && isFinite(currentClientSite.lat) && isFinite(currentClientSite.lng)) {
-        points.push([currentClientSite.lat, currentClientSite.lng]);
-      }
-      if (points.length > 0) mapInstance.fitBounds(L.latLngBounds(points), { padding: [36, 36], maxZoom: 6 });
+      const points = vendors
+        .map(v => getVendorSafeCoords(v))
+        .filter(c => c.lat >= 20 && c.lat <= 72 && c.lng >= -165 && c.lng <= -52)
+        .map(c => [c.lat, c.lng]);
+      if (currentClientSite) points.push([currentClientSite.lat, currentClientSite.lng]);
+      if (points.length > 0) mapInstance.fitBounds(L.latLngBounds(points), { padding: [36, 36], maxZoom: 5 });
       else mapInstance.setView([43.5, -96.5], 4);
     }
 
@@ -5178,6 +5855,7 @@
         if (driveMins <= 90) return 4;
         return 6;
       } else {
+        if (cov.isStatewide || cov.cityCovered || cov.coversState) return 4.5;
         return 5;
       }
     }
@@ -5189,45 +5867,35 @@
       routeLinesLayer.clearLayers();
 
       let filtered = getFilteredMapVendors();
-      const selectedNetwork = document.getElementById("mapFilterNetwork")?.value || "ALL";
       const countEl = document.getElementById("mapFilteredCount");
       if (countEl) countEl.textContent = filtered.length;
 
       if (currentClientSite) {
-        const siteKey = `${currentClientSite.lat.toFixed(4)},${currentClientSite.lng.toFixed(4)}`;
         filtered = filtered.map(v => {
           const safeCoords = getVendorSafeCoords(v);
+          const siteKey = `${currentClientSite.lat.toFixed(4)},${currentClientSite.lng.toFixed(4)}`;
           const distInfo = (v._liveRouteCache && v._liveRouteCache.siteKey === siteKey)
             ? v._liveRouteCache.metrics
             : estimateDriveMetrics(safeCoords.lat, safeCoords.lng, currentClientSite.lat, currentClientSite.lng);
           const coverageEval = evaluateVendorSiteCoverage(v, currentClientSite);
-          return { ...v, _renderLat: safeCoords.lat, _renderLng: safeCoords.lng, distInfo, coverageEval };
+          return { ...v, lat: safeCoords.lat, lng: safeCoords.lng, distInfo, coverageEval };
         }).sort((a, b) => {
           const rankA = getProximityPriorityRank(a);
           const rankB = getProximityPriorityRank(b);
           if (rankA !== rankB) return rankA - rankB;
-          if (rankA === 5 && a.coverageEval.coversState !== b.coverageEval.coversState) {
+          if (a.coverageEval.coversState !== b.coverageEval.coversState) {
             return a.coverageEval.coversState ? -1 : 1;
           }
           return a.distInfo.drivingMiles - b.distInfo.drivingMiles;
         });
 
-        const agileShown = filtered.filter(v => !isAnagoMaster(v)).length;
-        const anagoShown = filtered.filter(v => isAnagoMaster(v)).length;
         if (countEl) countEl.textContent = filtered.length;
         document.getElementById("mapSidebarTitle").textContent = "Nearest Vendors by Coverage & Driving Time";
-        document.getElementById("mapSidebarSubtitle").textContent = selectedNetwork === "ALL"
-          ? `Showing ${agileShown} Agile Partner(s) & ${anagoShown} Anago Master(s) — Prioritized by Coverage & Road Drive Time`
-          : `Prioritized: Statewide → City Match → Same State → Closest Road Drive Time`;
+        document.getElementById("mapSidebarSubtitle").textContent = `Showing Agile Network & Anago Masters prioritized by Statewide, City Match, State Coverage & Road Drive Time`;
       } else {
         filtered = filtered.map(v => {
           const safeCoords = getVendorSafeCoords(v);
-          return {
-            ...v,
-            _renderLat: safeCoords.lat,
-            _renderLng: safeCoords.lng,
-            coverageEval: evaluateVendorSiteCoverage(v, null)
-          };
+          return { ...v, lat: safeCoords.lat, lng: safeCoords.lng, coverageEval: evaluateVendorSiteCoverage(v, null) };
         });
         document.getElementById("mapSidebarTitle").textContent = "Vendor Locations & Territory Coverage";
         document.getElementById("mapSidebarSubtitle").textContent = "Enter a client facility address above to measure drive time.";
@@ -5240,8 +5908,6 @@
         const readiness = getVendorDispatchReadiness(v);
         const pinColor = isAnago ? "#FBC738" : (!readiness.isReady ? "#e11d48" : (isAvailable ? "#0095D9" : (isActive ? "#16a34a" : "#0d9488")));
         const textColor = isAnago ? "#0D2561" : "#ffffff";
-        const pinLat = v._renderLat;
-        const pinLng = v._renderLng;
 
         const iconHtml = `
           <div class="custom-pin" style="background-color: ${pinColor}; color: ${textColor}; width: 32px; height: 32px; font-size: 12px;">
@@ -5249,6 +5915,12 @@
           </div>
         `;
         const markerIcon = L.divIcon({ html: iconHtml, className: "", iconSize: [32, 32], iconAnchor: [16, 16] });
+
+        // Ensure Agile Network pins always sit visually on top of Anago Master pins on the map,
+        // with higher-ranked Agile pins (#1, #2, etc.) prioritized highest in z-index.
+        const pinZIndexOffset = isAnago
+          ? (100 - Math.min(idx, 99))
+          : (2000 - Math.min(idx, 999));
 
         const drivePopupLine = v.distInfo
           ? `<div style="margin-top:6px; padding:4px 8px; background:#EBF1F8; border:1px solid #0095D9; border-radius:6px; color:#0D2561; font-weight:bold;">
@@ -5271,13 +5943,16 @@
           </div>
         `;
 
-        const marker = L.marker([pinLat, pinLng], { icon: markerIcon, zIndexOffset: isAnago ? 150 : 100 }).bindPopup(popupHtml);
+        const marker = L.marker([v.lat, v.lng], {
+          icon: markerIcon,
+          zIndexOffset: pinZIndexOffset
+        }).bindPopup(popupHtml);
         vendorMarkersLayer.addLayer(marker);
 
         if (currentClientSite && idx < 6) {
           const lineColor = isAnago ? "#D97706" : (idx === 0 ? "#0095D9" : "#0D2561");
           const line = L.polyline(
-            [[currentClientSite.lat, currentClientSite.lng], [pinLat, pinLng]],
+            [[currentClientSite.lat, currentClientSite.lng], [v.lat, v.lng]],
             { color: lineColor, weight: idx === 0 ? 3.5 : 2, dashArray: "6, 6", opacity: idx === 0 ? 0.95 : 0.5 }
           );
           routeLinesLayer.addLayer(line);
@@ -5356,7 +6031,7 @@
               <button onclick="openVendorProfileDetailModal('${v.id}')" class="px-2.5 py-1 rounded-lg bg-[#0D2561] hover:bg-[#0095D9] text-white text-[11px] font-extrabold transition flex items-center gap-1">
                 <i class="fa-solid fa-id-card text-[#FBC738]"></i> Vendor Card
               </button>
-              <button onclick="panToVendor(${v._renderLat || v.lat}, ${v._renderLng || v.lng})" class="px-2 py-1 rounded-lg bg-white hover:bg-[#0D2561] hover:text-white text-[#0D2561] border border-slate-200 text-[11px] font-bold transition">
+              <button onclick="panToVendor(${v.lat}, ${v.lng})" class="px-2 py-1 rounded-lg bg-white hover:bg-[#0D2561] hover:text-white text-[#0D2561] border border-slate-200 text-[11px] font-bold transition">
                 Zoom
               </button>
             </div>
@@ -5482,47 +6157,36 @@
 
     async function enrichTopCandidatesWithRoadRoutes(site) {
       if (!site) return;
-      const allMapVendors = getFilteredMapVendors();
-      const siteKey = `${site.lat.toFixed(4)},${site.lng.toFixed(4)}`;
-
-      // Separate Agile Network and Anago Masters so BOTH networks receive exact OSRM road drive times
-      const agileCandidates = allMapVendors
+      const allFiltered = getFilteredMapVendors();
+      const agilePool = allFiltered
         .filter(v => !isAnagoMaster(v))
         .map(v => {
           const c = getVendorSafeCoords(v);
           return { vendor: v, coords: c, approx: estimateDriveMetrics(c.lat, c.lng, site.lat, site.lng) };
         })
         .sort((a, b) => a.approx.drivingMiles - b.approx.drivingMiles)
-        .slice(0, 15);
+        .slice(0, 14);
 
-      const anagoCandidates = allMapVendors
+      const anagoPool = allFiltered
         .filter(v => isAnagoMaster(v))
         .map(v => {
           const c = getVendorSafeCoords(v);
           return { vendor: v, coords: c, approx: estimateDriveMetrics(c.lat, c.lng, site.lat, site.lng) };
         })
         .sort((a, b) => a.approx.drivingMiles - b.approx.drivingMiles)
-        .slice(0, 15);
+        .slice(0, 10);
 
-      const combinedQueue = [...agileCandidates, ...anagoCandidates];
-      const batchSize = 5;
+      const candidates = [...agilePool, ...anagoPool];
 
-      for (let i = 0; i < combinedQueue.length; i += batchSize) {
-        if (!currentClientSite || currentClientSite.lat !== site.lat || currentClientSite.lng !== site.lng) break;
-        const batch = combinedQueue.slice(i, i + batchSize);
-        await Promise.all(batch.map(async ({ vendor, coords }) => {
-          const exact = await fetchRealRoadRouteMetrics(coords.lat, coords.lng, site.lat, site.lng);
-          if (exact && currentClientSite && currentClientSite.lat === site.lat && currentClientSite.lng === site.lng) {
-            vendor._liveRouteCache = {
-              siteKey,
-              metrics: exact
-            };
-          }
-        }));
-        if (i + batchSize < combinedQueue.length) {
-          await new Promise(r => setTimeout(r, 90));
+      await Promise.all(candidates.map(async ({ vendor, coords }) => {
+        const exact = await fetchRealRoadRouteMetrics(coords.lat, coords.lng, site.lat, site.lng);
+        if (exact && currentClientSite && currentClientSite.lat === site.lat && currentClientSite.lng === site.lng) {
+          vendor._liveRouteCache = {
+            siteKey: `${site.lat.toFixed(4)},${site.lng.toFixed(4)}`,
+            metrics: exact
+          };
         }
-      }
+      }));
     }
 
     async function placeClientPin(label, lat, lng, stateCode, cityName = "") {
@@ -5564,64 +6228,46 @@
       fitMapToPins();
     }
 
-    function normalizeRegionToCode(rawRegion, fallbackText = "") {
-      if (rawRegion) {
-        const clean = String(rawRegion).trim();
-        const byCode = ALL_REGIONS_AND_STATES.find(s => s.code.toUpperCase() === clean.toUpperCase());
-        if (byCode) return byCode.code;
-        const byName = ALL_REGIONS_AND_STATES.find(s => s.name.toLowerCase() === clean.toLowerCase());
-        if (byName) return byName.code;
-      }
-      return extractStateFromText(fallbackText);
-    }
-
     async function resolveLocationCoords(queryText, fallbackCity = "", fallbackState = "") {
       const clean = (queryText || "").trim();
       const lower = clean.toLowerCase();
 
       if (clean) {
-        // 1. Primary Geocoder: ArcGIS World GeocodeServer with rooftop/street precision fields
         try {
-          const url = `https://geocode.arcgis.com/arcgis/rest/services/World/GeocodeServer/findAddressCandidates?SingleLine=${encodeURIComponent(clean)}&countryCode=USA,CAN&outFields=Addr_type,StAddr,City,Region,Postal,Country&locationType=rooftop&maxLocations=3&f=pjson`;
+          const url = `https://geocode.arcgis.com/arcgis/rest/services/World/GeocodeServer/findAddressCandidates?SingleLine=${encodeURIComponent(clean)}&countryCode=USA,CAN&locationType=rooftop&outFields=Match_addr,Region,City,Addr_type&maxLocations=1&f=pjson`;
           const resp = await fetch(url);
           if (resp.ok) {
             const data = await resp.json();
-            if (data && Array.isArray(data.candidates) && data.candidates.length > 0) {
-              const rooftopTypes = new Set(["PointAddress", "StreetAddress", "StreetInt", "Subaddress", "BuildingName"]);
-              const exactCandidate = data.candidates.find(c => (c.score || 0) >= 75 && rooftopTypes.has(c.attributes?.Addr_type));
-              const bestCandidate = exactCandidate || data.candidates.find(c => (c.score || 0) >= 68);
-
-              if (bestCandidate && bestCandidate.location) {
-                const attrs = bestCandidate.attributes || {};
-                const parsed = parseCityAndStateFromAddress(bestCandidate.address || clean);
-                const resolvedState = normalizeRegionToCode(attrs.Region, bestCandidate.address || clean) || parsed.stateCode || fallbackState;
-                const resolvedCity = (attrs.City || "").trim() || parsed.cityName || fallbackCity;
-                return {
-                  lat: parseFloat(bestCandidate.location.y),
-                  lng: parseFloat(bestCandidate.location.x),
-                  stateCode: resolvedState,
-                  cityName: resolvedCity
-                };
-              }
+            if (data && data.candidates && data.candidates.length > 0 && (data.candidates[0].score || 0) >= 60) {
+              const cand = data.candidates[0];
+              const loc = cand.location;
+              const attrs = cand.attributes || {};
+              const parsed = parseCityAndStateFromAddress(cand.address || clean);
+              const resolvedState = extractStateFromText(attrs.Region || "") || parsed.stateCode || fallbackState || extractStateFromText(clean);
+              return {
+                lat: parseFloat(loc.y),
+                lng: parseFloat(loc.x),
+                stateCode: resolvedState,
+                cityName: (attrs.City || "").trim() || parsed.cityName || fallbackCity
+              };
             }
           }
         } catch (e) {}
 
-        // 2. Secondary Geocoder Fallback: OpenStreetMap Nominatim (USA & Canada)
         try {
           const nomUrl = `https://nominatim.openstreetmap.org/search?format=json&addressdetails=1&countrycodes=us,ca&limit=1&q=${encodeURIComponent(clean)}`;
-          const nomResp = await fetch(nomUrl, { headers: { "Accept": "application/json" } });
+          const nomResp = await fetch(nomUrl);
           if (nomResp.ok) {
             const nomData = await nomResp.json();
             if (Array.isArray(nomData) && nomData.length > 0) {
-              const hit = nomData[0];
-              const addr = hit.address || {};
-              const stateIso = addr["ISO3166-2-lvl4"] ? addr["ISO3166-2-lvl4"].split("-")[1] : "";
-              const resolvedState = normalizeRegionToCode(stateIso || addr.state, hit.display_name || clean) || fallbackState;
-              const resolvedCity = (addr.city || addr.town || addr.village || addr.municipality || addr.county || "").trim() || fallbackCity;
+              const item = nomData[0];
+              const addr = item.address || {};
+              const rawState = addr["ISO3166-2-lvl4"] ? addr["ISO3166-2-lvl4"].split("-")[1] : (addr.state || "");
+              const resolvedState = extractStateFromText(rawState) || fallbackState || extractStateFromText(clean);
+              const resolvedCity = addr.city || addr.town || addr.village || addr.municipality || fallbackCity;
               return {
-                lat: parseFloat(hit.lat),
-                lng: parseFloat(hit.lon),
+                lat: parseFloat(item.lat),
+                lng: parseFloat(item.lon),
                 stateCode: resolvedState,
                 cityName: resolvedCity
               };
