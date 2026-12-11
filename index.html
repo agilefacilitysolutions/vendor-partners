@@ -91,7 +91,7 @@
     }
     .custom-pin:hover {
       transform: scale(1.15);
-      z-index: 1000 !important;
+      z-index: 10000 !important;
     }
     #vendorMap {
       height: 100%;
@@ -120,6 +120,13 @@
       object-fit: contain;
       flex-shrink: 0;
       display: block;
+    }
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
     }
     @media (max-width: 639px) {
       input, select, textarea,
@@ -269,7 +276,7 @@
   <!-- ===================================================================== -->
   <!-- TOP NAVIGATION HEADER                                                 -->
   <!-- ===================================================================== -->
-  <header id="mainPortalHeader" class="bg-[#0D2561] text-white shadow-lg sticky top-0 z-40 border-b border-[#0095D9]/30 overflow-hidden transition-all duration-300" style="background-image: linear-gradient(135deg, rgba(8, 24, 66, 0.86), rgba(13, 37, 97, 0.80)), url('https://images.pexels.com/photos/13466267/pexels-photo-13466267.jpeg?auto=compress&cs=tinysrgb&w=2000'); background-size: cover; background-position: center; background-repeat: no-repeat; background-clip: padding-box;">
+  <header id="mainPortalHeader" class="bg-[#0D2561] text-white shadow-lg sticky top-0 z-40 border-b border-[#0095D9]/30 overflow-visible transition-all duration-300" style="background-image: linear-gradient(135deg, rgba(8, 24, 66, 0.86), rgba(13, 37, 97, 0.80)), url('https://images.pexels.com/photos/13466267/pexels-photo-13466267.jpeg?auto=compress&cs=tinysrgb&w=2000'); background-size: cover; background-position: center; background-repeat: no-repeat; background-clip: padding-box;">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
       <!-- Compact Bar Shown Only When Header Is Collapsed on Mobile -->
       <div id="mobileCollapsedHeaderBar" class="hidden md:hidden py-2 flex items-center justify-between gap-2">
@@ -279,6 +286,10 @@
           <span id="mobileCollapsedPagePill" class="px-2 py-0.5 rounded-full bg-[#0095D9]/25 text-[#7dd3fc] text-[10px] font-bold truncate shrink-0">Overview</span>
         </button>
         <div class="flex items-center gap-1.5 shrink-0">
+          <button type="button" onclick="toggleNotificationCenter(event)" class="relative px-2 py-1 rounded-lg bg-[#081842] border border-[#0095D9]/40 text-white text-[11px] flex items-center gap-1" title="Notifications">
+            <i class="fa-solid fa-bell text-[#FBC738]"></i>
+            <span id="mobileNotifUnreadBadge" class="hidden px-1 rounded-full bg-rose-600 text-white text-[9px] font-extrabold">0</span>
+          </button>
           <button type="button" onclick="openVendorModal()" class="px-2.5 py-1 rounded-lg bg-[#FBC738] text-[#0D2561] font-extrabold text-[11px] flex items-center gap-1">
             <i class="fa-solid fa-plus"></i> Add
           </button>
@@ -308,6 +319,51 @@
           </div>
 
           <div class="flex flex-wrap items-center gap-2">
+            <!-- REAL-TIME IN-APP NOTIFICATION BELL BUTTON -->
+            <div class="relative" id="notificationBellWrapper">
+              <button type="button" id="notificationBellBtn" onclick="toggleNotificationCenter(event)" title="In-App Notifications & Alerts" class="relative flex items-center gap-1.5 bg-[#081842] hover:bg-[#13327A] px-3 py-1.5 rounded-lg border border-[#0095D9]/50 text-white text-xs font-bold transition cursor-pointer">
+                <i id="notificationBellIcon" class="fa-solid fa-bell text-[#FBC738] text-sm"></i>
+                <span class="hidden sm:inline">Alerts</span>
+                <span id="notificationUnreadBadge" class="hidden px-1.5 py-0.2 rounded-full bg-rose-600 text-white text-[10px] font-extrabold animate-pulse">0</span>
+              </button>
+
+              <!-- SLIDE-DOWN IN-APP NOTIFICATION CENTER POPOVER -->
+              <div id="notificationCenterPopover" class="hidden fixed sm:absolute left-3 right-3 sm:left-auto sm:right-0 top-16 sm:top-full sm:mt-2 sm:w-[410px] bg-white text-[#0D2561] rounded-2xl shadow-2xl border border-slate-200 z-[95] overflow-hidden fade-in">
+                <div class="bg-[#081842] px-4 py-3 text-white flex items-center justify-between gap-2 border-b border-[#0095D9]/30">
+                  <div class="flex items-center gap-2">
+                    <span class="w-7 h-7 rounded-lg bg-[#0095D9]/20 border border-[#0095D9]/40 flex items-center justify-center text-[#FBC738] text-xs">
+                      <i class="fa-solid fa-bell"></i>
+                    </span>
+                    <div>
+                      <h4 class="font-display font-extrabold text-xs sm:text-sm leading-tight">In-App Notification Center</h4>
+                      <p class="text-[10px] text-slate-300">Live VR endorsements, candidate updates & team alerts</p>
+                    </div>
+                  </div>
+                  <div class="flex items-center gap-1.5">
+                    <button type="button" id="notifSoundToggleBtn" onclick="toggleNotificationSound()" title="Toggle notification alert chime" class="w-7 h-7 rounded-lg bg-white/10 hover:bg-white/20 text-[#FBC738] flex items-center justify-center text-xs transition">
+                      <i class="fa-solid fa-volume-high"></i>
+                    </button>
+                    <button type="button" onclick="markAllNotificationsRead()" class="px-2 py-1 rounded-lg bg-[#0095D9]/25 hover:bg-[#0095D9] text-[#7dd3fc] hover:text-white text-[10px] font-bold transition">
+                      Mark all read
+                    </button>
+                    <button type="button" onclick="closeNotificationCenter()" class="w-7 h-7 rounded-lg bg-white/10 hover:bg-white/20 text-white flex items-center justify-center text-xs">
+                      <i class="fa-solid fa-xmark"></i>
+                    </button>
+                  </div>
+                </div>
+
+                <div class="px-3 py-2 bg-[#F4F7FB] border-b border-slate-200 flex items-center justify-between text-[11px]">
+                  <div class="flex items-center gap-1">
+                    <button type="button" id="notifFilterMineBtn" onclick="setNotificationScope('MINE')" class="px-2.5 py-1 rounded-lg bg-[#0D2561] text-white font-bold transition">For Me</button>
+                    <button type="button" id="notifFilterAllBtn" onclick="setNotificationScope('ALL')" class="px-2.5 py-1 rounded-lg bg-white text-[#0D2561] border border-slate-200 font-semibold transition">All Team Activity</button>
+                  </div>
+                  <button type="button" onclick="clearReadNotifications()" class="text-[10px] font-bold text-slate-500 hover:text-rose-600">Clear Read</button>
+                </div>
+
+                <div id="notificationCenterList" class="max-h-80 overflow-y-auto divide-y divide-slate-100"></div>
+              </div>
+            </div>
+
             <button type="button" onclick="openUserProfileModal()" class="flex items-center gap-1.5 bg-[#081842] hover:bg-[#13327A] px-3 py-1.5 rounded-lg border border-[#0095D9]/50 transition cursor-pointer">
               <i class="fa-solid fa-user-check text-[#FBC738] text-xs"></i>
               <span id="authUserBadgeText" class="text-white text-xs font-bold truncate max-w-[160px]">Not Signed In</span>
@@ -344,35 +400,35 @@
           </div>
         </div>
 
-        <!-- 5 Main Navigation Pages -->
-        <nav class="flex items-center gap-1 sm:gap-4 border-t border-white/10 pt-1 overflow-x-auto overflow-y-hidden no-scrollbar">
-          <button id="tab-overview" onclick="switchPage('overview')" class="nav-tab active px-3 sm:px-4 py-3 text-sm font-semibold text-white whitespace-nowrap shrink-0 flex items-center gap-2">
+        <!-- 6 Main Navigation Pages -->
+        <nav class="flex items-center gap-1 sm:gap-3 border-t border-white/10 pt-1 overflow-x-auto overflow-y-hidden no-scrollbar">
+          <button id="tab-overview" onclick="switchPage('overview')" class="nav-tab active px-3 sm:px-3.5 py-3 text-sm font-semibold text-white whitespace-nowrap shrink-0 flex items-center gap-2">
             <i class="fa-solid fa-chart-pie text-[#0095D9]"></i>
             <span>1. Overview & Command Center</span>
           </button>
-          <button id="tab-map" onclick="switchPage('map')" class="nav-tab px-3 sm:px-4 py-3 text-sm font-medium text-slate-200 hover:text-white whitespace-nowrap shrink-0 flex items-center gap-2">
+          <button id="tab-map" onclick="switchPage('map')" class="nav-tab px-3 sm:px-3.5 py-3 text-sm font-medium text-slate-200 hover:text-white whitespace-nowrap shrink-0 flex items-center gap-2">
             <i class="fa-solid fa-map-location-dot text-[#0095D9]"></i>
             <span>2. Site Proximity & Drive Time</span>
           </button>
-          <button id="tab-requests" onclick="switchPage('requests')" class="nav-tab px-3 sm:px-4 py-3 text-sm font-medium text-slate-200 hover:text-white whitespace-nowrap shrink-0 flex items-center gap-2">
+          <button id="tab-requests" onclick="switchPage('requests')" class="nav-tab px-3 sm:px-3.5 py-3 text-sm font-medium text-slate-200 hover:text-white whitespace-nowrap shrink-0 flex items-center gap-2">
             <i class="fa-solid fa-clipboard-list text-[#FBC738]"></i>
             <span>3. Vendor Requests Queue (VR)</span>
             <span id="navVrCount" class="ml-1 px-2 py-0.5 text-xs font-bold rounded-full bg-[#081842] text-[#FBC738] border border-[#FBC738]/40">0</span>
           </button>
-          <button id="tab-directory" onclick="switchPage('directory')" class="nav-tab px-3 sm:px-4 py-3 text-sm font-medium text-slate-200 hover:text-white whitespace-nowrap shrink-0 flex items-center gap-2">
+          <button id="tab-directory" onclick="switchPage('directory')" class="nav-tab px-3 sm:px-3.5 py-3 text-sm font-medium text-slate-200 hover:text-white whitespace-nowrap shrink-0 flex items-center gap-2">
             <i class="fa-solid fa-address-book text-[#0095D9]"></i>
             <span>4. Vendor & Lead Directory</span>
             <span id="navVendorCount" class="ml-1 px-2 py-0.5 text-xs font-bold rounded-full bg-[#081842] text-[#FBC738] border border-[#0095D9]/30">0</span>
           </button>
-          <button id="tab-deleted" onclick="switchPage('deleted')" class="nav-tab px-3 sm:px-4 py-3 text-sm font-medium text-slate-200 hover:text-white whitespace-nowrap shrink-0 flex items-center gap-2">
+          <button id="tab-deleted" onclick="switchPage('deleted')" class="nav-tab px-3 sm:px-3.5 py-3 text-sm font-medium text-slate-200 hover:text-white whitespace-nowrap shrink-0 flex items-center gap-2">
             <i class="fa-solid fa-trash-can-arrow-up text-rose-400"></i>
             <span>5. Deleted Leads & Archive Log</span>
             <span id="navDeletedCount" class="ml-1 px-2 py-0.5 text-xs font-bold rounded-full bg-rose-950 text-rose-200 border border-rose-500/40">0</span>
           </button>
-          <button id="tab-chat" onclick="switchPage('chat')" class="nav-tab px-3 sm:px-4 py-3 text-sm font-medium text-slate-200 hover:text-white whitespace-nowrap shrink-0 flex items-center gap-2">
+          <button id="tab-chat" onclick="switchPage('chat')" class="nav-tab px-3 sm:px-3.5 py-3 text-sm font-medium text-slate-200 hover:text-white whitespace-nowrap shrink-0 flex items-center gap-2">
             <i class="fa-solid fa-comments text-emerald-400"></i>
             <span>6. Team Collaboration & Chat</span>
-            <span id="navChatCount" class="ml-1 px-2 py-0.5 text-xs font-bold rounded-full bg-emerald-950 text-emerald-200 border border-emerald-400/40">0</span>
+            <span id="navChatCount" class="ml-1 px-2 py-0.5 text-xs font-bold rounded-full bg-emerald-950 text-emerald-200 border border-emerald-500/40">0</span>
           </button>
         </nav>
 
@@ -416,6 +472,9 @@
                 </button>
                 <button id="overviewQuickMapBtn" onclick="switchPage('map')" class="px-4 py-2.5 rounded-xl bg-[#081842]/70 hover:bg-[#081842] text-white font-semibold text-sm border border-white/25 transition flex items-center gap-2">
                   <i class="fa-solid fa-route text-[#FBC738]"></i> Site Proximity Estimator
+                </button>
+                <button id="overviewQuickChatBtn" onclick="switchPage('chat')" class="px-4 py-2.5 rounded-xl bg-white/15 hover:bg-white/25 text-white font-semibold text-sm border border-white/25 transition flex items-center gap-2">
+                  <i class="fa-solid fa-comments text-emerald-300"></i> Operations Chat
                 </button>
               </div>
             </div>
@@ -483,7 +542,7 @@
         </div>
       </div>
 
-      <!-- 3. INTERACTIVE 50-STATE & CANADA COVERAGE MATRIX & GAP ANALYZER -->
+      <!-- INTERACTIVE 50-STATE & CANADA COVERAGE MATRIX & GAP ANALYZER -->
       <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 space-y-5">
         <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b border-slate-200 pb-4">
           <div>
@@ -546,7 +605,7 @@
         <div id="stateInspectorDrawer" class="hidden rounded-xl bg-[#F4F7FB] border-2 border-[#0095D9] p-4 sm:p-5 fade-in"></div>
       </div>
 
-      <!-- 4. REGIONAL TERRITORY BREAKDOWN (LEFT) + RECENT TEAM ACTIVITY FEED (RIGHT) -->
+      <!-- REGIONAL TERRITORY BREAKDOWN (LEFT) + RECENT TEAM ACTIVITY FEED (RIGHT) -->
       <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
         <div class="lg:col-span-7 bg-white rounded-2xl border border-slate-200 shadow-sm p-6 space-y-4">
           <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-100 pb-3">
@@ -572,7 +631,7 @@
         </div>
       </div>
 
-      <!-- 5. NATIONAL ACCOUNTS SOURCING PIPELINE (LEFT) + WORK ORDER COMPLIANCE RADAR (RIGHT) -->
+      <!-- NATIONAL ACCOUNTS SOURCING PIPELINE (LEFT) + WORK ORDER COMPLIANCE RADAR (RIGHT) -->
       <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
         <!-- LEFT: Vendor Requests Queue (VR) Snapshot -->
         <div class="lg:col-span-7 bg-white rounded-2xl border border-slate-200 shadow-sm p-6 flex flex-col justify-between space-y-4">
@@ -633,7 +692,7 @@
         </div>
       </div>
 
-      <!-- 6. COVERAGE ACROSS OUR 14 CORE SERVICES + SMART GAP DETECTOR (LEFT) & INSTANT TRADE CHECK + FOOTPRINTS (RIGHT) -->
+      <!-- COVERAGE ACROSS OUR 14 CORE SERVICES + SMART GAP DETECTOR (LEFT) & INSTANT TRADE CHECK + FOOTPRINTS (RIGHT) -->
       <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         <div class="lg:col-span-7 space-y-6">
           <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6">
@@ -647,7 +706,6 @@
             <div id="serviceBreakdownChart" class="space-y-2.5"></div>
           </div>
 
-          <!-- Automated Coordinator Intelligence (Placed below 14 Core Services) -->
           <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 flex flex-col justify-between">
             <div>
               <div class="flex items-center justify-between gap-2 mb-3">
@@ -670,7 +728,6 @@
         </div>
 
         <div class="lg:col-span-5 space-y-6">
-          <!-- Certificate of Insurance (COI) Flags (Placed between Work Order Compliance Radar and Instant Trade Check) -->
           <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 flex flex-col justify-between">
             <div>
               <div class="flex items-center justify-between gap-2 mb-1">
@@ -687,7 +744,6 @@
             </div>
           </div>
 
-          <!-- Instant Trade Check (Placed above Active State & Province Footprints) -->
           <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 flex flex-col justify-between">
             <div>
               <div class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[#0095D9]/15 text-[#0D2561] text-[11px] font-bold mb-1">
@@ -1045,156 +1101,125 @@
     <!-- PAGE 6: TEAM COLLABORATION & OPERATIONS CHAT -->
     <section id="page-chat" class="hidden fade-in space-y-6">
       <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
-        <!-- Header Banner -->
         <div class="bg-gradient-to-r from-[#081842] via-[#0D2561] to-[#13327A] px-6 py-4 text-white flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-[#0095D9]/30">
           <div class="flex items-center gap-3">
-            <div class="w-10 h-10 rounded-xl bg-emerald-500/20 border border-emerald-400/50 flex items-center justify-center text-emerald-300 text-lg shrink-0">
+            <div class="w-10 h-10 rounded-xl bg-emerald-500/20 border border-emerald-400/40 flex items-center justify-center text-emerald-300 text-lg shrink-0">
               <i class="fa-solid fa-comments"></i>
             </div>
             <div>
               <div class="flex items-center gap-2">
-                <h2 class="font-display font-extrabold text-lg sm:text-xl text-white">Team Collaboration & Operations Hub</h2>
-                <span class="px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/40 text-[10px] font-extrabold uppercase">Live Team Sync</span>
+                <h2 class="font-display font-extrabold text-lg sm:text-xl text-white">Team Collaboration & Operations Chat</h2>
+                <span class="px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-200 border border-emerald-400/40 text-[10px] font-extrabold uppercase">Live Feed</span>
               </div>
-              <p class="text-xs text-slate-300 mt-0.5">Dedicated real-time workspace to chat with Operations, share photos, upload PDFs/COIs/scopes, and link Google Sheets or Drive folders.</p>
+              <p class="text-xs text-slate-300">Share site photos, PDFs, COI packets, Google Sheets, and dispatch updates directly with Operations.</p>
             </div>
           </div>
-          <div class="flex items-center gap-2 shrink-0">
-            <input type="text" id="chatSearchInput" oninput="renderTeamChatFeed()" placeholder="Search messages, files, links..." class="w-full sm:w-64 px-3 py-1.5 text-xs bg-[#081842]/80 text-white placeholder-slate-400 border border-[#0095D9]/40 rounded-xl focus:ring-2 focus:ring-[#FBC738] outline-none" />
+          <div class="flex items-center gap-2">
+            <input type="text" id="chatSearchInput" oninput="renderTeamChatFeed()" placeholder="Search chat or files..." class="w-full sm:w-56 px-3 py-1.5 text-xs bg-[#081842]/80 text-white placeholder-slate-400 border border-[#0095D9]/40 rounded-xl focus:ring-2 focus:ring-[#FBC738] outline-none" />
           </div>
         </div>
 
-        <!-- Main Workspace Layout -->
-        <div class="grid grid-cols-1 lg:grid-cols-12 min-h-[620px]">
-          <!-- Left Sidebar: Channels, Online Teammates & Shared Files Vault -->
-          <aside class="lg:col-span-3 bg-[#F4F7FB] border-b lg:border-b-0 lg:border-r border-slate-200 p-4 flex flex-col justify-between gap-5">
-            <div class="space-y-5">
-              <!-- Channels -->
-              <div class="space-y-1.5">
-                <div class="text-[10px] font-extrabold uppercase tracking-wider text-slate-500 px-2">Operations Channels</div>
-                <div id="chatChannelsList" class="space-y-1">
-                  <button type="button" onclick="selectChatChannel('general')" id="chatChan-general" class="w-full text-left px-3 py-2 rounded-xl text-xs font-extrabold bg-[#0D2561] text-white flex items-center justify-between transition">
-                    <span><i class="fa-solid fa-hashtag text-[#FBC738] mr-1.5"></i>general-operations</span>
-                    <span id="chatChanBadge-general" class="px-1.5 py-0.2 rounded-full bg-white/15 text-[10px]">0</span>
+        <div class="grid grid-cols-1 lg:grid-cols-12 min-h-[560px]">
+          <!-- LEFT SIDEBAR: CHANNELS, PRESENCE & SHARED FILES VAULT -->
+          <div class="lg:col-span-3 bg-[#F4F7FB] border-b lg:border-b-0 lg:border-r border-slate-200 p-4 flex flex-col justify-between gap-5">
+            <div class="space-y-4">
+              <div>
+                <span class="text-[10px] font-extrabold uppercase tracking-wider text-slate-500 block mb-2">Operations Channels</span>
+                <div class="space-y-1">
+                  <button type="button" id="chatChannelBtn-general" onclick="selectChatChannel('general')" class="w-full px-3 py-2 rounded-xl bg-[#0D2561] text-white text-xs font-extrabold flex items-center justify-between transition">
+                    <span><i class="fa-solid fa-hashtag text-[#FBC738] mr-1.5"></i> general-operations</span>
+                    <span id="chatCount-general" class="px-1.5 py-0.2 rounded-full bg-white/15 text-[10px]">0</span>
                   </button>
-                  <button type="button" onclick="selectChatChannel('sourcing')" id="chatChan-sourcing" class="w-full text-left px-3 py-2 rounded-xl text-xs font-bold text-[#0D2561] hover:bg-white flex items-center justify-between transition">
-                    <span><i class="fa-solid fa-hashtag text-[#0095D9] mr-1.5"></i>vendor-sourcing-vr</span>
-                    <span id="chatChanBadge-sourcing" class="px-1.5 py-0.2 rounded-full bg-slate-200 text-[#0D2561] text-[10px]">0</span>
+                  <button type="button" id="chatChannelBtn-sourcing" onclick="selectChatChannel('sourcing')" class="w-full px-3 py-2 rounded-xl text-[#0D2561] hover:bg-white text-xs font-bold flex items-center justify-between transition">
+                    <span><i class="fa-solid fa-hashtag text-[#0095D9] mr-1.5"></i> vendor-sourcing-vr</span>
+                    <span id="chatCount-sourcing" class="px-1.5 py-0.2 rounded-full bg-slate-200 text-[#0D2561] text-[10px]">0</span>
                   </button>
-                  <button type="button" onclick="selectChatChannel('compliance')" id="chatChan-compliance" class="w-full text-left px-3 py-2 rounded-xl text-xs font-bold text-[#0D2561] hover:bg-white flex items-center justify-between transition">
-                    <span><i class="fa-solid fa-hashtag text-emerald-600 mr-1.5"></i>compliance-coi-docs</span>
-                    <span id="chatChanBadge-compliance" class="px-1.5 py-0.2 rounded-full bg-slate-200 text-[#0D2561] text-[10px]">0</span>
+                  <button type="button" id="chatChannelBtn-compliance" onclick="selectChatChannel('compliance')" class="w-full px-3 py-2 rounded-xl text-[#0D2561] hover:bg-white text-xs font-bold flex items-center justify-between transition">
+                    <span><i class="fa-solid fa-hashtag text-amber-600 mr-1.5"></i> compliance-coi-docs</span>
+                    <span id="chatCount-compliance" class="px-1.5 py-0.2 rounded-full bg-slate-200 text-[#0D2561] text-[10px]">0</span>
                   </button>
-                  <button type="button" onclick="selectChatChannel('dispatch')" id="chatChan-dispatch" class="w-full text-left px-3 py-2 rounded-xl text-xs font-bold text-[#0D2561] hover:bg-white flex items-center justify-between transition">
-                    <span><i class="fa-solid fa-hashtag text-amber-600 mr-1.5"></i>dispatch-field-photos</span>
-                    <span id="chatChanBadge-dispatch" class="px-1.5 py-0.2 rounded-full bg-slate-200 text-[#0D2561] text-[10px]">0</span>
+                  <button type="button" id="chatChannelBtn-dispatch" onclick="selectChatChannel('dispatch')" class="w-full px-3 py-2 rounded-xl text-[#0D2561] hover:bg-white text-xs font-bold flex items-center justify-between transition">
+                    <span><i class="fa-solid fa-hashtag text-emerald-600 mr-1.5"></i> dispatch-field-photos</span>
+                    <span id="chatCount-dispatch" class="px-1.5 py-0.2 rounded-full bg-slate-200 text-[#0D2561] text-[10px]">0</span>
                   </button>
                 </div>
               </div>
 
-              <!-- Active Team Members -->
-              <div class="space-y-1.5">
-                <div class="flex items-center justify-between px-2">
-                  <span class="text-[10px] font-extrabold uppercase tracking-wider text-slate-500">Team Presence</span>
-                  <span id="chatOnlineCountPill" class="text-[10px] font-extrabold text-emerald-700 bg-emerald-100 px-2 py-0.5 rounded-full">1 Online</span>
-                </div>
-                <div id="chatPresenceRoster" class="space-y-1.5 max-h-36 overflow-y-auto pr-1"></div>
-              </div>
-
-              <!-- Recent Shared Attachments & Google Sheets Vault -->
-              <div class="space-y-1.5">
-                <div class="text-[10px] font-extrabold uppercase tracking-wider text-slate-500 px-2 flex items-center justify-between">
-                  <span>Shared Files & Sheets</span>
-                  <i class="fa-solid fa-paperclip text-[#0095D9]"></i>
+              <!-- Shared Files & Google Sheets Vault -->
+              <div class="pt-3 border-t border-slate-200">
+                <div class="flex items-center justify-between mb-2">
+                  <span class="text-[10px] font-extrabold uppercase tracking-wider text-slate-500">Shared Files & Sheets</span>
+                  <span id="chatVaultCount" class="text-[10px] font-bold text-[#0095D9]">0 items</span>
                 </div>
                 <div id="chatSharedVaultList" class="space-y-1.5 max-h-48 overflow-y-auto pr-1"></div>
               </div>
             </div>
 
-            <div class="p-3 rounded-xl bg-white border border-slate-200 text-[11px] text-slate-600 space-y-1">
-              <div class="font-extrabold text-[#0D2561]"><i class="fa-solid fa-circle-info text-[#0095D9] mr-1"></i> Supported Sharing</div>
-              <p>Upload site photos (JPG/PNG/WebP), PDF scopes/COIs, Excel/CSV spreadsheets, or attach direct Google Sheets / Drive links.</p>
+            <!-- Live Team Presence Box -->
+            <div class="pt-3 border-t border-slate-200">
+              <span class="text-[10px] font-extrabold uppercase tracking-wider text-slate-500 block mb-2">Team Online Now</span>
+              <div id="chatOnlineTeamList" class="space-y-1.5 max-h-32 overflow-y-auto"></div>
             </div>
-          </aside>
+          </div>
 
-          <!-- Right Area: Active Channel Chat Feed & Rich Composer -->
-          <div class="lg:col-span-9 flex flex-col justify-between bg-white">
-            <!-- Active Channel Header & Pinned Messages -->
+          <!-- RIGHT MAIN STREAM: PINNED BANNER, MESSAGES FEED & RICH COMPOSER -->
+          <div class="lg:col-span-9 flex flex-col bg-white">
+            <!-- Channel Header -->
             <div class="px-5 py-3 border-b border-slate-200 bg-slate-50/70 flex flex-wrap items-center justify-between gap-2">
               <div>
-                <h3 id="activeChatChannelTitle" class="font-display font-extrabold text-sm sm:text-base text-[#0D2561] flex items-center gap-1.5">
-                  <i class="fa-solid fa-hashtag text-[#0095D9]"></i> general-operations
-                </h3>
-                <p id="activeChatChannelDesc" class="text-[11px] text-slate-500">Daily coordination between Vendor Management, National Accounts & Operations.</p>
+                <h3 id="chatActiveChannelTitle" class="font-display font-extrabold text-sm text-[#0D2561]"># general-operations</h3>
+                <p id="chatActiveChannelDesc" class="text-[11px] text-slate-500">Daily team coordination, announcements, and shared Google Sheets.</p>
               </div>
-              <div class="flex items-center gap-2">
-                <button type="button" onclick="toggleChatFilterAttachmentsOnly()" id="btnChatFilterFiles" class="px-2.5 py-1 rounded-lg bg-white hover:bg-[#EBF1F8] text-[#0D2561] border border-slate-200 text-[11px] font-bold transition flex items-center gap-1.5">
-                  <i class="fa-solid fa-paperclip text-[#0095D9]"></i>
-                  <span>Files & Links Only</span>
-                </button>
+              <div class="flex items-center gap-1.5 text-[11px] text-slate-500">
+                <i class="fa-solid fa-shield-halved text-[#0095D9]"></i>
+                <span>Posting as <strong id="chatComposerActorName" class="text-[#0D2561]">Team Member</strong></span>
               </div>
             </div>
 
-            <!-- Pinned Banner (if any pinned message in current channel) -->
-            <div id="chatPinnedBanner" class="hidden px-5 py-2.5 bg-amber-50 border-b border-amber-200 flex items-center justify-between gap-3 text-xs"></div>
+            <!-- Pinned Message Banner -->
+            <div id="chatPinnedBanner" class="hidden px-5 py-2.5 bg-amber-50 border-b border-amber-200 flex items-center justify-between gap-2 text-xs"></div>
 
-            <!-- Scrollable Message Stream -->
-            <div id="teamChatMessagesContainer" class="flex-1 p-5 space-y-3.5 overflow-y-auto max-h-[430px] min-h-[340px] bg-[#F8FAFC]"></div>
+            <!-- Scrollable Chat Stream -->
+            <div id="teamChatMessagesContainer" class="flex-1 p-5 space-y-3.5 overflow-y-auto max-h-[430px] bg-[#F8FAFC]"></div>
 
-            <!-- Message Composer & File / Google Sheet Attachment Bar -->
-            <form onsubmit="submitTeamChatMessage(event)" class="p-4 border-t border-slate-200 bg-white space-y-2.5">
-              <!-- Pending Attachment Preview Strip -->
-              <div id="chatPendingAttachmentsBar" class="hidden flex flex-wrap gap-2 p-2.5 rounded-xl bg-[#F4F7FB] border border-[#0095D9]/40"></div>
+            <!-- Rich Attachment & Message Composer -->
+            <div class="p-4 bg-white border-t border-slate-200 space-y-2.5">
+              <!-- Pending Attachments Preview Strip -->
+              <div id="chatPendingAttachmentsBar" class="hidden flex flex-wrap gap-2 p-2.5 rounded-xl bg-[#F4F7FB] border border-[#0095D9]/30"></div>
 
-              <!-- Optional Google Sheet / Drive / External URL Input Popover -->
-              <div id="chatLinkInputBox" class="hidden p-3 rounded-xl bg-emerald-50/70 border border-emerald-200 grid grid-cols-1 sm:grid-cols-12 gap-2 items-center">
-                <div class="sm:col-span-4">
-                  <input type="text" id="chatLinkLabelInput" placeholder="Link Title (e.g. Q4 Pricing Google Sheet)" class="w-full px-2.5 py-1.5 text-xs bg-white border border-emerald-300 rounded-lg outline-none focus:ring-2 focus:ring-emerald-500" />
-                </div>
-                <div class="sm:col-span-6">
-                  <input type="url" id="chatLinkUrlInput" placeholder="Paste Google Sheets, Docs, Drive, or site URL..." class="w-full px-2.5 py-1.5 text-xs bg-white border border-emerald-300 rounded-lg outline-none focus:ring-2 focus:ring-emerald-500" />
-                </div>
-                <div class="sm:col-span-2 flex items-center gap-1">
-                  <button type="button" onclick="attachGoogleSheetOrLink()" class="flex-1 py-1.5 px-2.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold transition">Add Link</button>
-                  <button type="button" onclick="toggleChatLinkBox(false)" class="px-2 py-1.5 rounded-lg bg-white border border-slate-200 text-slate-600 text-xs font-bold">&times;</button>
+              <!-- Inline Google Sheet / Drive Link Adder -->
+              <div id="chatLinkInputBox" class="hidden p-3 rounded-xl bg-emerald-50/80 border border-emerald-200 flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
+                <input type="text" id="chatLinkTitleInput" placeholder="Link title (e.g. Q4 Master Vendor Tracker Sheet)" class="sm:w-56 px-3 py-1.5 text-xs bg-white border border-emerald-300 rounded-lg outline-none" />
+                <input type="url" id="chatLinkUrlInput" placeholder="Paste Google Sheet, Google Drive, or Doc URL..." class="flex-1 px-3 py-1.5 text-xs bg-white border border-emerald-300 rounded-lg outline-none" />
+                <div class="flex items-center gap-1.5">
+                  <button type="button" onclick="attachGoogleSheetOrLink()" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold whitespace-nowrap">Add Link</button>
+                  <button type="button" onclick="toggleChatLinkBox(false)" class="px-2.5 py-1.5 rounded-lg bg-white border border-slate-300 text-slate-600 text-xs font-bold">Cancel</button>
                 </div>
               </div>
 
-              <!-- Quick Action Attachment Toolbar -->
-              <div class="flex flex-wrap items-center justify-between gap-2">
-                <div class="flex flex-wrap items-center gap-1.5">
-                  <label class="cursor-pointer px-2.5 py-1.5 rounded-lg bg-[#EBF1F8] hover:bg-[#0095D9] hover:text-white text-[#0D2561] text-[11px] font-bold transition flex items-center gap-1.5">
-                    <i class="fa-solid fa-image text-[#0095D9] group-hover:text-white"></i>
-                    <span>Upload Photo</span>
-                    <input type="file" id="chatImageUploadInput" accept="image/*" multiple class="hidden" onchange="handleChatFileUpload(event, 'image')" />
-                  </label>
-
-                  <label class="cursor-pointer px-2.5 py-1.5 rounded-lg bg-[#EBF1F8] hover:bg-rose-600 hover:text-white text-[#0D2561] text-[11px] font-bold transition flex items-center gap-1.5">
-                    <i class="fa-solid fa-file-pdf text-rose-600"></i>
-                    <span>Upload PDF / Doc</span>
-                    <input type="file" id="chatDocUploadInput" accept=".pdf,.doc,.docx,.xls,.xlsx,.csv,.txt" multiple class="hidden" onchange="handleChatFileUpload(event, 'file')" />
-                  </label>
-
-                  <button type="button" onclick="toggleChatLinkBox()" class="px-2.5 py-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-600 hover:text-white text-emerald-800 border border-emerald-200 text-[11px] font-bold transition flex items-center gap-1.5">
-                    <i class="fa-solid fa-table text-emerald-600"></i>
-                    <span>Share Google Sheet / Link</span>
-                  </button>
-                </div>
-
-                <span class="text-[11px] text-slate-500">
-                  Posting as <strong id="chatComposerActorLabel" class="text-[#0D2561]">Team Member</strong>
-                </span>
-              </div>
-
-              <!-- Text Input & Send Button -->
-              <div class="flex items-end gap-2">
-                <textarea id="teamChatMessageInput" rows="2" onkeydown="handleChatInputKeydown(event)" placeholder="Write a message to Operations or attach photos, PDFs, or Google Sheets... (Press Enter to send, Shift+Enter for new line)" class="flex-1 px-3.5 py-2.5 text-xs bg-[#F4F7FB] focus:bg-white border border-slate-300 rounded-xl focus:ring-2 focus:ring-[#0095D9] outline-none resize-none"></textarea>
-                <button type="submit" id="teamChatSendBtn" class="px-5 py-3 rounded-xl bg-[#0D2561] hover:bg-[#0095D9] text-white text-xs font-extrabold shadow-md transition flex items-center gap-1.5 shrink-0">
-                  <i class="fa-solid fa-paper-plane text-[#FBC738]"></i>
-                  <span>Send</span>
+              <!-- Attachment Toolbar Buttons -->
+              <div class="flex flex-wrap items-center gap-2">
+                <label class="cursor-pointer px-3 py-1.5 rounded-lg bg-[#EBF1F8] hover:bg-[#0095D9] hover:text-white text-[#0D2561] text-xs font-bold transition flex items-center gap-1.5">
+                  <i class="fa-solid fa-image text-[#0095D9] group-hover:text-white"></i> Upload Photo
+                  <input type="file" id="chatImageFileInput" accept="image/*" class="hidden" onchange="handleChatFileUpload(event, 'image')" />
+                </label>
+                <label class="cursor-pointer px-3 py-1.5 rounded-lg bg-[#EBF1F8] hover:bg-rose-600 hover:text-white text-[#0D2561] text-xs font-bold transition flex items-center gap-1.5">
+                  <i class="fa-solid fa-file-pdf text-rose-600"></i> Upload PDF / Doc
+                  <input type="file" id="chatDocFileInput" accept=".pdf,.doc,.docx,.xls,.xlsx,.csv,.txt" class="hidden" onchange="handleChatFileUpload(event, 'file')" />
+                </label>
+                <button type="button" onclick="toggleChatLinkBox()" class="px-3 py-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-600 hover:text-white text-emerald-800 border border-emerald-200 text-xs font-bold transition flex items-center gap-1.5">
+                  <i class="fa-solid fa-table text-emerald-600"></i> Share Google Sheet / Link
                 </button>
               </div>
-            </form>
+
+              <!-- Textarea & Send Button -->
+              <form onsubmit="submitTeamChatMessage(event)" class="flex items-end gap-2">
+                <textarea id="teamChatMessageInput" rows="2" onkeydown="handleChatInputKeydown(event)" placeholder="Write a message to Operations (Press Enter to send, Shift+Enter for new line)..." class="flex-1 px-3.5 py-2.5 text-xs bg-[#F4F7FB] focus:bg-white border border-slate-300 rounded-xl focus:ring-2 focus:ring-[#0095D9] outline-none resize-none"></textarea>
+                <button type="submit" class="px-5 py-2.5 rounded-xl bg-[#0D2561] hover:bg-[#0095D9] text-white text-xs font-extrabold shadow-md transition flex items-center gap-1.5 shrink-0 h-[42px]">
+                  <i class="fa-solid fa-paper-plane text-[#FBC738]"></i> Send
+                </button>
+              </form>
+            </div>
           </div>
         </div>
       </div>
@@ -1647,7 +1672,7 @@
             <i class="fa-solid fa-circle-check text-emerald-600"></i> Connected to Jowie Corrado's Agile Database
           </div>
           <p class="text-[11px] text-emerald-800">
-            All vendor additions, edits, comments, APP statuses, VRs, and archive logs are automatically synchronized across all authorized team sessions in real time.
+            All vendor additions, edits, comments, APP statuses, VRs, notifications, team chat, and archive logs are automatically synchronized across all authorized team sessions in real time.
           </p>
         </div>
         <div class="flex items-center justify-between pt-2 border-t border-slate-200">
@@ -1894,7 +1919,7 @@
           <textarea id="vrNotes" rows="2" placeholder="Square footage, shift hours, security clearance, or COI requirements..." class="w-full px-3 py-2 text-xs border border-slate-300 rounded-xl focus:ring-2 focus:ring-[#0095D9] outline-none"></textarea>
         </div>
 
-        <!-- VENDOR COORDINATOR ONLY: INTERESTED / SOURCED VENDOR CANDIDATES (SHOWN WHEN EDITING VR) -->
+        <!-- VENDOR COORDINATOR SECTION: INTERESTED / SOURCED VENDOR CANDIDATES (SHOWN WHEN EDITING VR) -->
         <div id="vrVendorCandidatesSectionWrapper" class="hidden p-4 rounded-2xl bg-[#F4F7FB] border-2 border-[#0095D9]/50 space-y-3">
           <div class="flex flex-wrap items-center justify-between gap-2">
             <div>
@@ -2066,7 +2091,7 @@
               name: firebaseUser.displayName || "Jowie Corrado",
               role: "admin",
               title: "Vendor Coordinator & VMS Admin",
-              allowedPages: ["overview", "map", "requests", "directory", "deleted"],
+              allowedPages: ["overview", "map", "requests", "directory", "deleted", "chat"],
               addedBy: "System Bootstrap",
               addedAt: new Date().toISOString(),
               lastSeenAt: Date.now(),
@@ -2087,8 +2112,8 @@
           const isBootstrapAdmin = email === BOOTSTRAP_ADMIN_EMAIL.toLowerCase();
           const resolvedRole = isBootstrapAdmin ? "admin" : (authData.role || "member");
           const resolvedPages = resolvedRole === "admin"
-            ? ["overview", "map", "requests", "directory", "deleted"]
-            : (Array.isArray(authData.allowedPages) && authData.allowedPages.length > 0 ? authData.allowedPages : ["overview", "requests", "directory"]);
+            ? ["overview", "map", "requests", "directory", "deleted", "chat"]
+            : (Array.isArray(authData.allowedPages) && authData.allowedPages.length > 0 ? authData.allowedPages : ["overview", "requests", "directory", "chat"]);
           const resolvedTitle = (authData.title && authData.title.trim())
             ? authData.title.trim()
             : (isBootstrapAdmin ? "Vendor Coordinator & VMS Admin" : (resolvedRole === "admin" ? "VMS Admin" : "Team Member"));
@@ -2167,6 +2192,8 @@
         const vendorsCol = collection(this.db, "artifacts", this.appId, "public", "data", "vendors");
         const vrCol = collection(this.db, "artifacts", this.appId, "public", "data", "vendor_requests");
         const deletedCol = collection(this.db, "artifacts", this.appId, "public", "data", "deleted_vendors");
+        const chatCol = collection(this.db, "artifacts", this.appId, "public", "data", "team_chat");
+        const notifsCol = collection(this.db, "artifacts", this.appId, "public", "data", "notifications");
         const authUsersCol = collection(this.db, "artifacts", this.appId, "public", "data", "authorized_users");
         const presenceCol = collection(this.db, "artifacts", this.appId, "public", "data", "online_presence");
 
@@ -2185,6 +2212,16 @@
           snap.forEach(d => list.push(d.data()));
           if (this._callback) this._callback({ type: "deleted", data: list });
         });
+        const unsubChat = onSnapshot(chatCol, (snap) => {
+          const list = [];
+          snap.forEach(d => list.push(d.data()));
+          if (this._callback) this._callback({ type: "team_chat", data: list });
+        });
+        const unsubNotifs = onSnapshot(notifsCol, (snap) => {
+          const list = [];
+          snap.forEach(d => list.push(d.data()));
+          if (this._callback) this._callback({ type: "notifications", data: list });
+        });
         const unsubAuthUsers = onSnapshot(authUsersCol, (snap) => {
           const list = [];
           snap.forEach(d => list.push(d.data()));
@@ -2192,12 +2229,6 @@
           if (list.length > 0 && typeof window.refreshOpenVrDetailIfVisible === "function") {
             window.refreshOpenVrDetailIfVisible();
           }
-        });
-        const chatCol = collection(this.db, "artifacts", this.appId, "public", "data", "team_chat_messages");
-        const unsubChat = onSnapshot(chatCol, (snap) => {
-          const list = [];
-          snap.forEach(d => list.push(d.data()));
-          if (this._callback) this._callback({ type: "team_chat", data: list });
         });
         const unsubPresence = onSnapshot(presenceCol, (snap) => {
           const list = [];
@@ -2209,7 +2240,7 @@
           if (this._callback) this._callback({ type: "online_presence", data: list });
         });
 
-        this.unsubscribers.push(unsubVendors, unsubVrs, unsubDeleted, unsubAuthUsers, unsubChat, unsubPresence);
+        this.unsubscribers.push(unsubVendors, unsubVrs, unsubDeleted, unsubChat, unsubNotifs, unsubAuthUsers, unsubPresence);
       },
 
       async signInWithGoogle() {
@@ -2277,8 +2308,10 @@
       async removeVendorRequest(id) { if (this.enabled && this.user) await deleteDoc(doc(this.db, "artifacts", this.appId, "public", "data", "vendor_requests", id)); },
       async saveDeletedVendor(d) { if (this.enabled && this.user) await setDoc(doc(this.db, "artifacts", this.appId, "public", "data", "deleted_vendors", d.id), d); },
       async removeDeletedVendor(id) { if (this.enabled && this.user) await deleteDoc(doc(this.db, "artifacts", this.appId, "public", "data", "deleted_vendors", id)); },
-      async saveChatMessage(msg) { if (this.enabled && this.user) await setDoc(doc(this.db, "artifacts", this.appId, "public", "data", "team_chat_messages", msg.id), msg); },
-      async removeChatMessage(id) { if (this.enabled && this.user) await deleteDoc(doc(this.db, "artifacts", this.appId, "public", "data", "team_chat_messages", id)); },
+      async saveChatMessage(msg) { if (this.enabled && this.user) await setDoc(doc(this.db, "artifacts", this.appId, "public", "data", "team_chat", msg.id), msg); },
+      async removeChatMessage(id) { if (this.enabled && this.user) await deleteDoc(doc(this.db, "artifacts", this.appId, "public", "data", "team_chat", id)); },
+      async saveNotification(notif) { if (this.enabled && this.user) await setDoc(doc(this.db, "artifacts", this.appId, "public", "data", "notifications", notif.id), notif); },
+      async removeNotification(id) { if (this.enabled && this.user) await deleteDoc(doc(this.db, "artifacts", this.appId, "public", "data", "notifications", id)); },
       async saveTeamRoster(rosterArray) { if (this.enabled && this.user) await setDoc(doc(this.db, "artifacts", this.appId, "public", "data", "settings", "team_roster"), { roster: rosterArray, updatedAt: new Date().toISOString() }); }
     };
   </script>
@@ -2417,12 +2450,32 @@
       "halifax": { lat: 44.6488, lng: -63.5752, state: "NS", city: "Halifax" }
     };
 
+    const CHAT_CHANNELS_META = {
+      general: {
+        title: "# general-operations",
+        desc: "Daily team coordination, announcements, and shared Google Sheets."
+      },
+      sourcing: {
+        title: "# vendor-sourcing-vr",
+        desc: "Active Vendor Request (VR) sourcing updates, quotes, and candidate handoffs."
+      },
+      compliance: {
+        title: "# compliance-coi-docs",
+        desc: "COI renewals, W-9 packets, agreements, and onboarding documentation."
+      },
+      dispatch: {
+        title: "# dispatch-field-photos",
+        desc: "Site visit photos, work order verification, and field operations updates."
+      }
+    };
+
     const EMBEDDED_INITIAL_BACKUP = {"vendors": [{"company": "A Touch Of Clean", "coverageCities": ["Germantown, MD"], "street": "12410 Milestone Center Dr Ste 600", "lat": 39.200711, "createdBy": "Jowie Corrado", "updatedAt": "Nov 19, 2026", "repName": "Monty D'souza", "createdAt": "Nov 19, 2026", "updatedBy": "Jowie Corrado", "status": "Active", "network": "AGILE", "onApp": true, "services": ["Janitorial, Housekeeping and Custodial"], "notes": "", "email": "monty@atoc.pro", "hqCity": "Germantown", "hqState": "MD", "coverageStates": ["MD"], "id": "v-1795020737707", "phone": "(240) 885-7670", "comments": [], "statewide": false, "position": "President", "lng": -77.262967}, {"company": "All Star Facility Services Inc", "coverageCities": ["Manchester, NH", "Nashua, NH", "Boston, MA", "Portland, ME"], "street": "1 Branch Rd", "lat": 42.990863, "createdBy": "Jowie Corrado", "updatedAt": "Nov 19, 2026", "repName": "Jessica Cunha", "createdAt": "Nov 19, 2026", "updatedBy": "Jowie Corrado", "status": "Available", "network": "AGILE", "onApp": true, "services": ["Janitorial, Housekeeping and Custodial"], "notes": "", "email": "allstarfacilityservices@gmail.com", "hqCity": "Raymond", "hqState": "NH", "coverageStates": ["NH", "MA", "ME"], "id": "v-1795021278024", "phone": "(603) 294-8799", "comments": [], "statewide": false, "position": "Business Owner", "lng": -71.195365}, {"company": "Bright Corners", "coverageCities": [], "street": "2501 SW 57th Ave", "lat": 29.163848, "createdBy": "Jowie Corrado", "updatedAt": "Nov 24, 2026", "repName": "Regina Jaramillo", "createdAt": "Nov 24, 2026", "updatedBy": "Jowie Corrado", "status": "Available", "network": "AGILE", "onApp": true, "services": ["Janitorial, Housekeeping and Custodial"], "notes": "", "email": "regina@brightcornerscleaningservice.com", "hqCity": "Ocala", "hqState": "FL", "coverageStates": ["FL"], "statewideStates": ["FL"], "id": "v-1795514279057", "phone": "(352) 587-1198", "comments": [], "statewide": true, "position": "Business Owner", "lng": -82.211796}], "deletedVendors": []};
 
     const STORAGE_KEY = "agile_facility_vendors_jowie_v7";
     const VR_STORAGE_KEY = "agile_facility_vendor_requests_v7";
     const DELETED_STORAGE_KEY = "agile_facility_deleted_vendors_jowie_v7";
     const CHAT_STORAGE_KEY = "agile_facility_team_chat_v7";
+    const NOTIFS_STORAGE_KEY = "agile_facility_notifications_v7";
     const USER_STORAGE_KEY = "agile_facility_active_user_v7";
     const TEAM_ROSTER_KEY = "agile_facility_team_roster_v7";
     const AUTH_USERS_LOCAL_KEY = "agile_facility_auth_users_v7";
@@ -2431,8 +2484,12 @@
     let vendorRequests = [];
     let deletedVendors = [];
     let teamChatMessages = [];
+    let appNotifications = [];
+    let knownNotificationIds = new Set();
+    let notificationsInitialized = false;
+    let notificationSoundEnabled = true;
+    let currentNotificationScope = "MINE";
     let activeChatChannel = "general";
-    let chatFilterAttachmentsOnly = false;
     let pendingChatAttachments = [];
     let teamRoster = [{ name: "Jowie Corrado", role: "Vendor Coordinator" }];
     let authorizedUsers = [{ email: "jcorrado@agilefacilitysolutions.com", name: "Jowie Corrado", role: "admin", title: "Vendor Coordinator & VMS Admin", allowedPages: ["overview", "map", "requests", "directory", "deleted", "chat"] }];
@@ -2470,94 +2527,61 @@
       chat: { label: "6. Team Collaboration & Chat", short: "6. Team Chat" }
     };
 
-    const CHAT_CHANNELS_META = {
-      general: {
-        name: "general-operations",
-        desc: "Daily coordination between Vendor Management, National Accounts & Operations."
-      },
-      sourcing: {
-        name: "vendor-sourcing-vr",
-        desc: "Live updates on active Vendor Requests (VR), candidate outreach, and endorsements."
-      },
-      compliance: {
-        name: "compliance-coi-docs",
-        desc: "Share updated COIs, W-9s, Master Service Agreements, and compliance clearances."
-      },
-      dispatch: {
-        name: "dispatch-field-photos",
-        desc: "Field inspection photos, before/after site pictures, and urgent dispatch notes."
+    function isUserActivelyTypingInVrOrChat() {
+      const active = document.activeElement;
+      if (!active) return false;
+      const tag = (active.tagName || "").toUpperCase();
+      if (tag !== "INPUT" && tag !== "TEXTAREA" && tag !== "SELECT") return false;
+      const id = active.id || "";
+      if (
+        id.startsWith("vrCommentInput") ||
+        id === "teamChatMessageInput" ||
+        id === "chatLinkTitleInput" ||
+        id === "chatLinkUrlInput" ||
+        id === "threadCommentInput" ||
+        id === "modalNewCommentInput" ||
+        id.startsWith("modalEditCommentInput")
+      ) {
+        return true;
       }
-    };
+      if (!document.getElementById("vrDetailModal")?.classList.contains("hidden")) return true;
+      if (!document.getElementById("vrModal")?.classList.contains("hidden")) return true;
+      if (!document.getElementById("vendorModal")?.classList.contains("hidden")) return true;
+      return false;
+    }
 
-    function loadTeamRoster() {
-      try {
-        const r = JSON.parse(localStorage.getItem(TEAM_ROSTER_KEY));
-        if (Array.isArray(r) && r.length) teamRoster = r;
-      } catch (e) {}
-    }
-    function saveTeamRoster() {
-      try { localStorage.setItem(TEAM_ROSTER_KEY, JSON.stringify(teamRoster)); } catch (e) {}
-    }
-    function loadActiveUser() {
-      try {
-        const u = sessionStorage.getItem(USER_STORAGE_KEY);
-        if (u) currentUserName = u;
-      } catch (e) {}
-    }
-    function setActiveUser(name) {
-      currentUserName = name;
-      try { sessionStorage.setItem(USER_STORAGE_KEY, name); } catch (e) {}
-    }
-    function loadLocalAuthorizedUsers() {
-      try {
-        const u = JSON.parse(localStorage.getItem(AUTH_USERS_LOCAL_KEY));
-        if (Array.isArray(u) && u.length) authorizedUsers = u;
-      } catch (e) {}
-    }
-    function saveLocalAuthorizedUsers() {
-      try { localStorage.setItem(AUTH_USERS_LOCAL_KEY, JSON.stringify(authorizedUsers)); } catch (e) {}
-    }
-    function loadVendorsFromStorage() {
-      try {
-        const raw = localStorage.getItem(STORAGE_KEY);
-        if (raw) {
-          const parsed = JSON.parse(raw);
-          if (Array.isArray(parsed) && parsed.length) vendors = parsed.map(normalizeVendorRecord);
+    function captureActiveCommentDrafts() {
+      const drafts = {};
+      const activeEl = document.activeElement;
+      const activeId = activeEl && activeEl.id ? activeEl.id : null;
+      const selStart = activeEl && typeof activeEl.selectionStart === "number" ? activeEl.selectionStart : null;
+      const selEnd = activeEl && typeof activeEl.selectionEnd === "number" ? activeEl.selectionEnd : null;
+
+      document.querySelectorAll('input[id^="vrCommentInput"], textarea#teamChatMessageInput').forEach(el => {
+        if (el.id && el.value) {
+          drafts[el.id] = el.value;
         }
-        if (vendors.length === 0) vendors = EMBEDDED_INITIAL_BACKUP.vendors.map(normalizeVendorRecord);
-        const delRaw = localStorage.getItem(DELETED_STORAGE_KEY);
-        if (delRaw) deletedVendors = JSON.parse(delRaw) || [];
-      } catch (e) {
-        vendors = EMBEDDED_INITIAL_BACKUP.vendors.map(normalizeVendorRecord);
+      });
+      return { drafts, activeId, selStart, selEnd };
+    }
+
+    function restoreActiveCommentDrafts(snapshot) {
+      if (!snapshot) return;
+      Object.entries(snapshot.drafts || {}).forEach(([id, val]) => {
+        const el = document.getElementById(id);
+        if (el && el.value !== val) {
+          el.value = val;
+        }
+      });
+      if (snapshot.activeId) {
+        const target = document.getElementById(snapshot.activeId);
+        if (target && document.activeElement !== target) {
+          target.focus();
+          if (typeof snapshot.selStart === "number" && typeof target.setSelectionRange === "function") {
+            try { target.setSelectionRange(snapshot.selStart, snapshot.selEnd ?? snapshot.selStart); } catch (e) {}
+          }
+        }
       }
-    }
-    function saveVendorsToStorage() {
-      try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(vendors));
-        localStorage.setItem(DELETED_STORAGE_KEY, JSON.stringify(deletedVendors));
-      } catch (e) {}
-    }
-    function loadVendorRequestsFromStorage() {
-      try {
-        const raw = localStorage.getItem(VR_STORAGE_KEY);
-        if (raw) vendorRequests = JSON.parse(raw) || [];
-      } catch (e) {}
-    }
-    function saveVendorRequestsToStorage() {
-      try { localStorage.setItem(VR_STORAGE_KEY, JSON.stringify(vendorRequests)); } catch (e) {}
-    }
-    function loadTeamChatFromStorage() {
-      try {
-        const raw = localStorage.getItem(CHAT_STORAGE_KEY);
-        if (raw) teamChatMessages = JSON.parse(raw) || [];
-      } catch (e) {}
-    }
-    function saveTeamChatToStorage() {
-      try { localStorage.setItem(CHAT_STORAGE_KEY, JSON.stringify(teamChatMessages)); } catch (e) {}
-    }
-    function syncChatMessageToCloud(msg) {
-      saveTeamChatToStorage();
-      if (window.CloudSync?.enabled) window.CloudSync.saveChatMessage(msg);
     }
 
     function toggleMobileHeaderCollapse(forceState = null) {
@@ -2619,11 +2643,20 @@
       loadVendorsFromStorage();
       loadVendorRequestsFromStorage();
       loadTeamChatFromStorage();
+      loadNotificationsFromStorage();
       loadLocalAuthorizedUsers();
 
       populateDropdownOptions();
       renderAllViews();
       initLeafletMap();
+
+      document.addEventListener("click", (e) => {
+        const wrapper = document.getElementById("notificationBellWrapper");
+        const pop = document.getElementById("notificationCenterPopover");
+        if (wrapper && pop && !pop.classList.contains("hidden") && !wrapper.contains(e.target)) {
+          pop.classList.add("hidden");
+        }
+      });
 
       window.addEventListener("resize", () => {
         if (window.innerWidth >= 768 && isMobileHeaderCollapsed) {
@@ -2670,7 +2703,9 @@
           } else if (update.type === "team_chat") {
             teamChatMessages = update.data;
             saveTeamChatToStorage();
-            renderTeamChatPage();
+            renderAllViews();
+          } else if (update.type === "notifications") {
+            handleIncomingNotificationsSnapshot(update.data);
           } else if (update.type === "authorized_users" && Array.isArray(update.data) && update.data.length > 0) {
             authorizedUsers = update.data;
             saveLocalAuthorizedUsers();
@@ -2701,626 +2736,12 @@
             onlineUsers = update.data;
             renderOnlinePresenceUI();
             if (!isUserActivelyTypingInVrOrChat()) {
-              renderAllViews();
+              renderTeamChatOnlineSidebar();
             }
           }
         });
       }
     };
-
-    function isUserActivelyTypingInVrOrChat() {
-      const activeEl = document.activeElement;
-      if (!activeEl) return false;
-      const tag = activeEl.tagName;
-      if (tag !== "INPUT" && tag !== "TEXTAREA" && tag !== "SELECT") return false;
-      const id = activeEl.id || "";
-      return (
-        id.startsWith("vrCommentInput") ||
-        id === "teamChatMessageInput" ||
-        id === "threadCommentInput" ||
-        id === "modalNewCommentInput" ||
-        id.startsWith("modalEditCommentInput-") ||
-        activeEl.closest("#vrDetailModal") !== null ||
-        activeEl.closest("#vrModal") !== null ||
-        activeEl.closest("#vendorModal") !== null ||
-        activeEl.closest("#commentThreadModal") !== null
-      );
-    }
-
-    function captureActiveCommentDrafts() {
-      const drafts = {};
-      document.querySelectorAll('input[id^="vrCommentInput"]').forEach(inp => {
-        if (inp.value) {
-          drafts[inp.id] = {
-            value: inp.value,
-            isFocused: document.activeElement === inp,
-            selectionStart: inp.selectionStart,
-            selectionEnd: inp.selectionEnd
-          };
-        }
-      });
-      return drafts;
-    }
-
-    function restoreActiveCommentDrafts(drafts) {
-      if (!drafts) return;
-      Object.entries(drafts).forEach(([id, state]) => {
-        const inp = document.getElementById(id);
-        if (!inp) return;
-        inp.value = state.value;
-        if (state.isFocused) {
-          inp.focus();
-          try {
-            if (typeof state.selectionStart === "number" && typeof state.selectionEnd === "number") {
-              inp.setSelectionRange(state.selectionStart, state.selectionEnd);
-            }
-          } catch (e) {}
-        }
-      });
-    }
-
-    function selectChatChannel(channelKey) {
-      if (!CHAT_CHANNELS_META[channelKey]) return;
-      activeChatChannel = channelKey;
-
-      Object.keys(CHAT_CHANNELS_META).forEach(key => {
-        const btn = document.getElementById(`chatChan-${key}`);
-        if (!btn) return;
-        if (key === channelKey) {
-          btn.className = "w-full text-left px-3 py-2 rounded-xl text-xs font-extrabold bg-[#0D2561] text-white flex items-center justify-between transition";
-        } else {
-          btn.className = "w-full text-left px-3 py-2 rounded-xl text-xs font-bold text-[#0D2561] hover:bg-white flex items-center justify-between transition";
-        }
-      });
-
-      const titleEl = document.getElementById("activeChatChannelTitle");
-      const descEl = document.getElementById("activeChatChannelDesc");
-      if (titleEl) {
-        titleEl.innerHTML = `<i class="fa-solid fa-hashtag text-[#0095D9]"></i> ${CHAT_CHANNELS_META[channelKey].name}`;
-      }
-      if (descEl) {
-        descEl.textContent = CHAT_CHANNELS_META[channelKey].desc;
-      }
-
-      renderTeamChatPage();
-    }
-
-    function toggleChatFilterAttachmentsOnly() {
-      chatFilterAttachmentsOnly = !chatFilterAttachmentsOnly;
-      const btn = document.getElementById("btnChatFilterFiles");
-      if (btn) {
-        btn.className = chatFilterAttachmentsOnly
-          ? "px-2.5 py-1 rounded-lg bg-[#0D2561] text-[#FBC738] border border-[#0D2561] text-[11px] font-extrabold transition flex items-center gap-1.5"
-          : "px-2.5 py-1 rounded-lg bg-white hover:bg-[#EBF1F8] text-[#0D2561] border border-slate-200 text-[11px] font-bold transition flex items-center gap-1.5";
-      }
-      renderTeamChatFeed();
-    }
-
-    function renderTeamChatPage() {
-      // Update total badge in top nav
-      const navChatBadge = document.getElementById("navChatCount");
-      if (navChatBadge) navChatBadge.textContent = teamChatMessages.length;
-
-      // Update per-channel message counts
-      Object.keys(CHAT_CHANNELS_META).forEach(key => {
-        const count = teamChatMessages.filter(m => (m.channel || "general") === key).length;
-        const badge = document.getElementById(`chatChanBadge-${key}`);
-        if (badge) badge.textContent = count;
-      });
-
-      // Update composer actor name
-      const actorLbl = document.getElementById("chatComposerActorLabel");
-      if (actorLbl) actorLbl.textContent = getResolvedLoggedInActorName();
-
-      // Update Team Presence roster in chat sidebar
-      const presenceEl = document.getElementById("chatPresenceRoster");
-      const onlinePill = document.getElementById("chatOnlineCountPill");
-      const displayRoster = onlineUsers.length > 0
-        ? onlineUsers
-        : (currentAuthProfile ? [{ ...currentAuthProfile, lastSeenFormatted: "Active now" }] : []);
-      if (onlinePill) onlinePill.textContent = `${Math.max(1, displayRoster.length)} Online`;
-      if (presenceEl) {
-        presenceEl.innerHTML = displayRoster.map(u => `
-          <div class="px-2.5 py-1.5 rounded-xl bg-white border border-slate-200 flex items-center justify-between gap-2 text-[11px]">
-            <div class="flex items-center gap-1.5 min-w-0">
-              <span class="w-2 h-2 rounded-full bg-emerald-500 shrink-0"></span>
-              <span class="font-bold text-[#0D2561] truncate">${escapeHtml(u.name || u.email)}</span>
-            </div>
-            <span class="text-[9px] text-slate-400 shrink-0">${escapeHtml(u.lastSeenFormatted || "Online")}</span>
-          </div>
-        `).join("");
-      }
-
-      // Populate Shared Files & Google Sheets Vault across all channels
-      const vaultEl = document.getElementById("chatSharedVaultList");
-      if (vaultEl) {
-        const allSharedItems = [];
-        [...teamChatMessages]
-          .sort((a, b) => (b.createdTs || 0) - (a.createdTs || 0))
-          .forEach(msg => {
-            (msg.attachments || []).forEach(att => {
-              allSharedItems.push({ ...att, author: msg.author, timestamp: msg.timestamp });
-            });
-          });
-
-        if (allSharedItems.length === 0) {
-          vaultEl.innerHTML = `<p class="text-[11px] text-slate-400 italic px-2 py-1">No files or sheets shared yet.</p>`;
-        } else {
-          vaultEl.innerHTML = allSharedItems.slice(0, 12).map(att => {
-            const href = att.url || att.dataUrl || "#";
-            const attrs = att.dataUrl ? `download="${escapeHtml(att.name)}"` : `target="_blank" rel="noopener noreferrer"`;
-            const iconCls = att.type === "gsheet"
-              ? "fa-solid fa-table text-emerald-600"
-              : (att.type === "image"
-                  ? "fa-solid fa-image text-[#0095D9]"
-                  : "fa-solid fa-file-pdf text-rose-600");
-            return `
-              <a href="${href}" ${attrs} class="p-2 rounded-xl bg-white hover:bg-[#EBF1F8] border border-slate-200 flex items-center gap-2 text-[11px] transition">
-                <i class="${iconCls} shrink-0"></i>
-                <div class="min-w-0 flex-1">
-                  <div class="font-bold text-[#0D2561] truncate">${escapeHtml(att.name)}</div>
-                  <div class="text-[9px] text-slate-400 truncate">${escapeHtml(att.author || "")}</div>
-                </div>
-              </a>
-            `;
-          }).join("");
-        }
-      }
-
-      renderTeamChatFeed();
-      const feedContainer = document.getElementById("teamChatMessagesContainer");
-      if (feedContainer) {
-        feedContainer.scrollTop = feedContainer.scrollHeight;
-      }
-    }
-
-    function toggleChatLinkBox(forceState = null) {
-      const box = document.getElementById("chatLinkInputBox");
-      if (!box) return;
-      const shouldShow = typeof forceState === "boolean" ? forceState : box.classList.contains("hidden");
-      box.classList.toggle("hidden", !shouldShow);
-      if (shouldShow) {
-        document.getElementById("chatLinkLabelInput")?.focus();
-      }
-    }
-
-    function renderPendingChatAttachments() {
-      const bar = document.getElementById("chatPendingAttachmentsBar");
-      if (!bar) return;
-      if (pendingChatAttachments.length === 0) {
-        bar.classList.add("hidden");
-        bar.innerHTML = "";
-        return;
-      }
-      bar.classList.remove("hidden");
-      bar.innerHTML = pendingChatAttachments.map((att, idx) => {
-        const iconCls = att.type === "gsheet"
-          ? "fa-solid fa-table text-emerald-600"
-          : (att.type === "image"
-              ? "fa-solid fa-image text-[#0095D9]"
-              : (att.type === "pdf" ? "fa-solid fa-file-pdf text-rose-600" : "fa-solid fa-link text-[#0095D9]"));
-        return `
-          <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white border border-slate-300 text-xs font-bold text-[#0D2561] shadow-sm">
-            <i class="${iconCls}"></i>
-            <span class="max-w-[180px] truncate">${escapeHtml(att.name)}</span>
-            <button type="button" onclick="removePendingChatAttachment(${idx})" class="text-rose-600 hover:text-rose-800 ml-1 font-extrabold">&times;</button>
-          </span>
-        `;
-      }).join("");
-    }
-
-    function removePendingChatAttachment(idx) {
-      pendingChatAttachments.splice(idx, 1);
-      renderPendingChatAttachments();
-    }
-
-    function compressImageDataUrl(file) {
-      return new Promise((resolve) => {
-        const reader = new FileReader();
-        reader.onload = (e) => {
-          const img = new Image();
-          img.onload = () => {
-            const maxDim = 1100;
-            let { width, height } = img;
-            if (width > maxDim || height > maxDim) {
-              if (width > height) {
-                height = Math.round((height * maxDim) / width);
-                width = maxDim;
-              } else {
-                width = Math.round((width * maxDim) / height);
-                height = maxDim;
-              }
-            }
-            const canvas = document.createElement("canvas");
-            canvas.width = width;
-            canvas.height = height;
-            const ctx = canvas.getContext("2d");
-            ctx.drawImage(img, 0, 0, width, height);
-            resolve(canvas.toDataURL("image/jpeg", 0.78));
-          };
-          img.onerror = () => resolve(e.target.result);
-          img.src = e.target.result;
-        };
-        reader.readAsDataURL(file);
-      });
-    }
-
-    async function handleChatFileUpload(event, category) {
-      const files = Array.from(event.target.files || []);
-      if (files.length === 0) return;
-
-      for (const file of files) {
-        const sizeKb = Math.round(file.size / 1024);
-        const sizeLabel = sizeKb >= 1024 ? `${(sizeKb / 1024).toFixed(1)} MB` : `${Math.max(1, sizeKb)} KB`;
-
-        if (category === "image" || file.type.startsWith("image/")) {
-          const dataUrl = await compressImageDataUrl(file);
-          pendingChatAttachments.push({
-            id: `att-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
-            type: "image",
-            name: file.name,
-            sizeLabel,
-            dataUrl
-          });
-        } else {
-          if (file.size > 750 * 1024) {
-            showToast(`"${file.name}" exceeds 750 KB direct upload limit—share via Google Drive / Sheets link instead.`, "warning");
-            continue;
-          }
-          const dataUrl = await new Promise((resolve) => {
-            const reader = new FileReader();
-            reader.onload = (ev) => resolve(ev.target.result);
-            reader.readAsDataURL(file);
-          });
-          const isPdf = file.name.toLowerCase().endsWith(".pdf");
-          pendingChatAttachments.push({
-            id: `att-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
-            type: isPdf ? "pdf" : "doc",
-            name: file.name,
-            sizeLabel,
-            dataUrl
-          });
-        }
-      }
-
-      event.target.value = "";
-      renderPendingChatAttachments();
-    }
-
-    function attachGoogleSheetOrLink() {
-      const labelInp = document.getElementById("chatLinkLabelInput");
-      const urlInp = document.getElementById("chatLinkUrlInput");
-      const rawUrl = (urlInp?.value || "").trim();
-      if (!rawUrl) {
-        showToast("Please paste a valid Google Sheets, Drive, or site URL.", "warning");
-        return;
-      }
-      const lowerUrl = rawUrl.toLowerCase();
-      const isGoogleSheet = lowerUrl.includes("docs.google.com/spreadsheets") || lowerUrl.includes("sheets.google");
-      const defaultTitle = isGoogleSheet
-        ? "Google Sheet"
-        : (lowerUrl.includes("drive.google.com") ? "Google Drive Folder / File" : rawUrl);
-      const title = (labelInp?.value || "").trim() || defaultTitle;
-
-      pendingChatAttachments.push({
-        id: `att-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
-        type: isGoogleSheet ? "gsheet" : "link",
-        name: title,
-        url: rawUrl,
-        sizeLabel: isGoogleSheet ? "Google Sheets" : "External Link"
-      });
-
-      if (labelInp) labelInp.value = "";
-      if (urlInp) urlInp.value = "";
-      toggleChatLinkBox(false);
-      renderPendingChatAttachments();
-    }
-
-    function handleChatInputKeydown(event) {
-      if (event.key === "Enter" && !event.shiftKey) {
-        event.preventDefault();
-        submitTeamChatMessage(event);
-      }
-    }
-
-    function submitTeamChatMessage(event) {
-      if (event) event.preventDefault();
-      const inp = document.getElementById("teamChatMessageInput");
-      const text = (inp?.value || "").trim();
-      if (!text && pendingChatAttachments.length === 0) return;
-
-      const actorName = getResolvedLoggedInActorName();
-      const msgObj = {
-        id: `chat-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
-        channel: activeChatChannel,
-        author: actorName,
-        authorEmail: currentAuthProfile?.email || "",
-        authorTitle: currentAuthProfile?.title || "",
-        text,
-        attachments: [...pendingChatAttachments],
-        pinned: false,
-        timestamp: formatAuditTimestamp(),
-        createdTs: Date.now()
-      };
-
-      teamChatMessages.push(msgObj);
-      if (inp) inp.value = "";
-      pendingChatAttachments = [];
-      renderPendingChatAttachments();
-      syncChatMessageToCloud(msgObj);
-      renderTeamChatPage();
-    }
-
-    function togglePinChatMessage(msgId) {
-      const idx = teamChatMessages.findIndex(m => m.id === msgId);
-      if (idx === -1) return;
-      teamChatMessages[idx].pinned = !teamChatMessages[idx].pinned;
-      syncChatMessageToCloud(teamChatMessages[idx]);
-      renderTeamChatPage();
-      showToast(teamChatMessages[idx].pinned ? "Message pinned to channel!" : "Message unpinned.");
-    }
-
-    function deleteChatMessage(msgId) {
-      teamChatMessages = teamChatMessages.filter(m => m.id !== msgId);
-      saveTeamChatToStorage();
-      if (window.CloudSync?.enabled) window.CloudSync.removeChatMessage(msgId);
-      renderTeamChatPage();
-      showToast("Message deleted.", "warning");
-    }
-
-    function renderTeamChatFeed() {
-      const container = document.getElementById("teamChatMessagesContainer");
-      const pinnedBanner = document.getElementById("chatPinnedBanner");
-      if (!container) return;
-
-      const searchQuery = (document.getElementById("chatSearchInput")?.value || "").trim().toLowerCase();
-      const channelMessages = teamChatMessages
-        .filter(m => (m.channel || "general") === activeChatChannel)
-        .sort((a, b) => (a.createdTs || 0) - (b.createdTs || 0));
-
-      // Render Pinned Banner if any message is pinned in this channel
-      if (pinnedBanner) {
-        const pinnedMsgs = channelMessages.filter(m => Boolean(m.pinned));
-        if (pinnedMsgs.length > 0) {
-          const latestPinned = pinnedMsgs[pinnedMsgs.length - 1];
-          pinnedBanner.classList.remove("hidden");
-          pinnedBanner.innerHTML = `
-            <div class="flex items-center gap-2 min-w-0">
-              <i class="fa-solid fa-thumbtack text-amber-600 shrink-0"></i>
-              <span class="font-extrabold text-[#0D2561] shrink-0">Pinned (${pinnedMsgs.length}):</span>
-              <span class="text-slate-700 truncate">${escapeHtml(latestPinned.text || (latestPinned.attachments?.[0]?.name || "Attachment"))}</span>
-            </div>
-            <button type="button" onclick="togglePinChatMessage('${latestPinned.id}')" class="text-[11px] font-bold text-amber-800 hover:underline shrink-0">Unpin</button>
-          `;
-        } else {
-          pinnedBanner.classList.add("hidden");
-          pinnedBanner.innerHTML = "";
-        }
-      }
-
-      const visibleMessages = channelMessages.filter(m => {
-        const hasAtts = Array.isArray(m.attachments) && m.attachments.length > 0;
-        if (chatFilterAttachmentsOnly && !hasAtts) return false;
-        if (searchQuery) {
-          const attNames = (m.attachments || []).map(a => `${a.name} ${a.url || ""}`).join(" ");
-          const hay = `${m.author} ${m.authorTitle || ""} ${m.text || ""} ${attNames}`.toLowerCase();
-          if (!hay.includes(searchQuery)) return false;
-        }
-        return true;
-      });
-
-      if (visibleMessages.length === 0) {
-        container.innerHTML = `
-          <div class="h-full flex flex-col items-center justify-center text-center py-12 px-4 space-y-2.5">
-            <div class="w-12 h-12 rounded-2xl bg-[#EBF1F8] text-[#0095D9] flex items-center justify-center text-xl">
-              <i class="fa-solid fa-comments"></i>
-            </div>
-            <h4 class="font-display font-extrabold text-sm text-[#0D2561]">No messages in #${escapeHtml(CHAT_CHANNELS_META[activeChatChannel]?.name || activeChatChannel)} yet</h4>
-            <p class="text-xs text-slate-500 max-w-md">Start the conversation below—share site photos, upload PDFs/COIs, or attach Google Sheets directly for Operations.</p>
-          </div>
-        `;
-        return;
-      }
-
-      const myEmail = (currentAuthProfile?.email || "").toLowerCase();
-      const myName = getResolvedLoggedInActorName();
-      const isAdmin = currentAuthProfile?.role === "admin";
-
-      container.innerHTML = visibleMessages.map(msg => {
-        const isMine = (myEmail && msg.authorEmail && msg.authorEmail.toLowerCase() === myEmail) || msg.author === myName;
-        const canDelete = isAdmin || isMine;
-        const atts = Array.isArray(msg.attachments) ? msg.attachments : [];
-
-        const attachmentsHtml = atts.length > 0 ? `
-          <div class="mt-2.5 grid grid-cols-1 sm:grid-cols-2 gap-2">
-            ${atts.map(att => {
-              if (att.type === "image" && att.dataUrl) {
-                return `
-                  <div class="rounded-xl overflow-hidden border border-slate-200 bg-white shadow-sm">
-                    <a href="${att.dataUrl}" download="${escapeHtml(att.name)}" title="Click to download photo">
-                      <img src="${att.dataUrl}" alt="${escapeHtml(att.name)}" class="w-full max-h-48 object-cover hover:opacity-95 transition" />
-                    </a>
-                    <div class="px-2.5 py-1.5 bg-slate-50 border-t border-slate-100 flex items-center justify-between gap-2 text-[11px]">
-                      <span class="font-bold text-[#0D2561] truncate"><i class="fa-solid fa-image text-[#0095D9] mr-1"></i>${escapeHtml(att.name)}</span>
-                      <a href="${att.dataUrl}" download="${escapeHtml(att.name)}" class="text-[#0095D9] font-extrabold hover:underline shrink-0">Save</a>
-                    </div>
-                  </div>
-                `;
-              }
-              const href = att.url || att.dataUrl || "#";
-              const linkAttrs = att.dataUrl
-                ? `download="${escapeHtml(att.name)}"`
-                : `target="_blank" rel="noopener noreferrer"`;
-              const isSheet = att.type === "gsheet";
-              const isPdf = att.type === "pdf";
-              const cardBorder = isSheet
-                ? "border-emerald-300 bg-emerald-50/70 hover:bg-emerald-50"
-                : (isPdf ? "border-rose-200 bg-rose-50/60 hover:bg-rose-50" : "border-slate-200 bg-slate-50 hover:bg-[#EBF1F8]");
-              const iconCls = isSheet
-                ? "fa-solid fa-table text-emerald-600"
-                : (isPdf ? "fa-solid fa-file-pdf text-rose-600" : "fa-solid fa-arrow-up-right-from-square text-[#0095D9]");
-
-              return `
-                <a href="${href}" ${linkAttrs} class="p-2.5 rounded-xl border ${cardBorder} flex items-center justify-between gap-2 text-xs transition">
-                  <div class="flex items-center gap-2 min-w-0">
-                    <div class="w-8 h-8 rounded-lg bg-white border border-slate-200 flex items-center justify-center shrink-0">
-                      <i class="${iconCls}"></i>
-                    </div>
-                    <div class="min-w-0">
-                      <div class="font-extrabold text-[#0D2561] truncate">${escapeHtml(att.name)}</div>
-                      <div class="text-[10px] text-slate-500">${escapeHtml(att.sizeLabel || (att.dataUrl ? "Download File" : "Open Link"))}</div>
-                    </div>
-                  </div>
-                  <span class="px-2 py-1 rounded-lg bg-white border border-slate-200 text-[#0D2561] text-[10px] font-extrabold shrink-0">
-                    ${att.dataUrl ? "Download" : "Open"}
-                  </span>
-                </a>
-              `;
-            }).join("")}
-          </div>
-        ` : "";
-
-        return `
-          <div class="p-3.5 rounded-2xl border ${msg.pinned ? "border-amber-300 bg-amber-50/40" : (isMine ? "border-[#0095D9]/30 bg-white" : "border-slate-200 bg-white")} shadow-sm space-y-1.5">
-            <div class="flex items-start justify-between gap-2">
-              <div class="flex flex-wrap items-center gap-1.5 min-w-0">
-                <span class="font-extrabold text-xs text-[#0D2561]">${escapeHtml(msg.author || "Team Member")}</span>
-                ${msg.authorTitle ? `<span class="px-2 py-0.5 rounded-full bg-[#EBF1F8] text-[#0D2561] text-[10px] font-bold">${escapeHtml(msg.authorTitle)}</span>` : ""}
-                <span class="text-[10px] text-slate-400">${escapeHtml(msg.timestamp || "")}</span>
-                ${msg.pinned ? `<span class="px-1.5 py-0.5 rounded bg-amber-100 text-amber-900 text-[9px] font-extrabold uppercase"><i class="fa-solid fa-thumbtack mr-0.5"></i>Pinned</span>` : ""}
-              </div>
-              <div class="flex items-center gap-1 shrink-0">
-                <button type="button" onclick="togglePinChatMessage('${msg.id}')" title="${msg.pinned ? "Unpin message" : "Pin message"}" class="w-6 h-6 rounded-lg bg-slate-100 hover:bg-amber-100 text-slate-500 hover:text-amber-800 text-[10px] flex items-center justify-center transition">
-                  <i class="fa-solid fa-thumbtack"></i>
-                </button>
-                ${canDelete ? `
-                  <button type="button" onclick="deleteChatMessage('${msg.id}')" title="Delete message" class="w-6 h-6 rounded-lg bg-rose-50 hover:bg-rose-600 text-rose-600 hover:text-white text-[10px] flex items-center justify-center transition">
-                    <i class="fa-solid fa-trash"></i>
-                  </button>
-                ` : ""}
-              </div>
-            </div>
-            ${msg.text ? `<p class="text-xs text-slate-700 whitespace-pre-wrap leading-relaxed break-words">${escapeHtml(msg.text)}</p>` : ""}
-            ${attachmentsHtml}
-          </div>
-        `;
-      }).join("");
-    }
-
-    function populateDropdownOptions() {
-      ["filterService", "mapFilterService", "vrFilterService", "overviewServiceLookupSelect"].forEach(id => {
-        const sel = document.getElementById(id);
-        if (!sel) return;
-        SERVICE_CAPABILITIES.forEach(svc => {
-          const opt = document.createElement("option");
-          opt.value = svc;
-          opt.textContent = svc;
-          sel.appendChild(opt);
-        });
-      });
-
-      ["filterState", "mapFilterState", "formHqState", "coverageStatePicker", "vrState"].forEach(id => {
-        const sel = document.getElementById(id);
-        if (!sel) return;
-        const usGroup = document.createElement("optgroup");
-        usGroup.label = "United States (50 States)";
-        US_STATES.forEach(st => {
-          const opt = document.createElement("option");
-          opt.value = st.code;
-          opt.textContent = `${st.code} - ${st.name}`;
-          usGroup.appendChild(opt);
-        });
-        sel.appendChild(usGroup);
-
-        const caGroup = document.createElement("optgroup");
-        caGroup.label = "Canada (Provinces & Territories)";
-        CANADA_PROVINCES.forEach(pr => {
-          const opt = document.createElement("option");
-          opt.value = pr.code;
-          opt.textContent = `${pr.code} - ${pr.name}`;
-          caGroup.appendChild(opt);
-        });
-        sel.appendChild(caGroup);
-      });
-
-      const vGrid = document.getElementById("formServicesGrid");
-      if (vGrid) {
-        vGrid.innerHTML = SERVICE_CAPABILITIES.map(svc => `
-          <label class="flex items-start gap-2 p-2 rounded-lg bg-white border border-slate-200 hover:border-[#0095D9] cursor-pointer text-xs font-medium text-[#0D2561]">
-            <input type="checkbox" name="vendorServices" value="${svc}" onchange="updateSelectedServiceCounter()" class="mt-0.5 rounded text-[#0095D9]" />
-            <span>${svc}</span>
-          </label>
-        `).join("");
-      }
-
-      const vrGrid = document.getElementById("vrServicesGrid");
-      if (vrGrid) {
-        vrGrid.innerHTML = SERVICE_CAPABILITIES.map(svc => `
-          <label class="flex items-start gap-2 p-2 rounded-lg bg-white border border-slate-200 hover:border-[#0095D9] cursor-pointer text-xs font-medium text-[#0D2561]">
-            <input type="checkbox" name="vrServices" value="${svc}" class="mt-0.5 rounded text-[#0095D9]" />
-            <span>${svc}</span>
-          </label>
-        `).join("");
-      }
-    }
-
-    function switchPage(pageName) {
-      if (!canCurrentUserAccessPage(pageName)) {
-        showToast("Access to this page is restricted.", "warning");
-        return;
-      }
-      const mobilePill = document.getElementById("mobileCollapsedPagePill");
-      if (mobilePill && PORTAL_PAGES_META[pageName]) {
-        mobilePill.textContent = PORTAL_PAGES_META[pageName].short;
-      }
-      ["overview", "map", "requests", "directory", "deleted", "chat"].forEach(p => {
-        const sec = document.getElementById(`page-${p}`);
-        const tab = document.getElementById(`tab-${p}`);
-        if (sec) sec.classList.toggle("hidden", p !== pageName);
-        if (tab) {
-          if (p === pageName) {
-            tab.classList.add("active", "text-white", "font-semibold");
-            tab.classList.remove("text-slate-200", "font-medium");
-          } else {
-            tab.classList.remove("active", "text-white", "font-semibold");
-            tab.classList.add("text-slate-200", "font-medium");
-          }
-        }
-      });
-
-      if (pageName === "map" && mapInstance) {
-        setTimeout(() => { mapInstance.invalidateSize(); refreshMapAndRankings(); if (!currentClientSite) fitMapToPins(); }, 120);
-      } else if (pageName === "overview") {
-        renderOverviewPage();
-      } else if (pageName === "requests") {
-        renderVendorRequestsPage();
-      } else if (pageName === "directory") {
-        applyDirectoryFilters();
-      } else if (pageName === "deleted") {
-        renderDeletedPage();
-      } else if (pageName === "chat") {
-        renderTeamChatPage();
-      }
-      window.scrollTo({ top: 0, behavior: "smooth" });
-    }
-
-    function renderAllViews() {
-      const vBadge = document.getElementById("navVendorCount");
-      const vrBadge = document.getElementById("navVrCount");
-      const dBadge = document.getElementById("navDeletedCount");
-      const cBadge = document.getElementById("navChatCount");
-      if (vBadge) vBadge.textContent = vendors.length;
-      if (vrBadge) vrBadge.textContent = vendorRequests.length;
-      if (dBadge) dBadge.textContent = deletedVendors.length;
-      if (cBadge) cBadge.textContent = teamChatMessages.length;
-
-      renderOverviewPage();
-      renderVendorRequestsPage();
-      applyDirectoryFilters();
-      renderDeletedPage();
-      renderTeamChatPage();
-      if (mapInstance) refreshMapAndRankings();
-    }
 
     function getCoiExpirationAlerts(v) {
       const alerts = [];
@@ -3419,6 +2840,8 @@
       });
       const quickMapBtn = document.getElementById("overviewQuickMapBtn");
       if (quickMapBtn) quickMapBtn.classList.toggle("hidden", !canCurrentUserAccessPage("map"));
+      const quickChatBtn = document.getElementById("overviewQuickChatBtn");
+      if (quickChatBtn) quickChatBtn.classList.toggle("hidden", !canCurrentUserAccessPage("chat"));
 
       const activePage = allPages.find(p => {
         const sec = document.getElementById(`page-${p}`);
@@ -3442,35 +2865,6 @@
       }
       return currentUserName || "Team Member";
     }
-
-    function resolveCleanPersonName(rawName, rawTitle, email, fbDisplayName) {
-      const cleanEmail = (email || "").trim().toLowerCase();
-      const storedName = (rawName || "").trim();
-      const storedTitle = (rawTitle || "").trim();
-      const dispName = (fbDisplayName || "").trim();
-      const lowerStored = storedName.toLowerCase();
-      const lowerTitle = storedTitle.toLowerCase();
-
-      const isWronglyCopiedAdminName = cleanEmail && cleanEmail !== "jcorrado@agilefacilitysolutions.com" && lowerStored === "jowie corrado";
-
-      const looksLikeRoleTitle = !storedName
-        || isWronglyCopiedAdminName
-        || (lowerTitle && lowerStored === lowerTitle)
-        || /^(quality inspector|vendor coordinator|national account manager|account manager|admin|member|team member|inspector|coordinator|manager|director|supervisor)$/i.test(storedName);
-
-      if (!looksLikeRoleTitle) {
-        return storedName;
-      }
-      if (dispName && dispName.toLowerCase() !== lowerTitle && !(cleanEmail !== "jcorrado@agilefacilitysolutions.com" && dispName.toLowerCase() === "jowie corrado")) {
-        return dispName;
-      }
-      if (cleanEmail) {
-        const emailName = cleanEmail.split("@")[0].replace(/[._-]+/g, " ").replace(/\b\w/g, ch => ch.toUpperCase());
-        if (emailName) return emailName;
-      }
-      return storedName || "Team Member";
-    }
-    window.resolveCleanPersonName = resolveCleanPersonName;
 
     window.showAuthLoginScreen = function (errorMsg = "", infoMsg = "") {
       document.getElementById("authLoadingState")?.classList.add("hidden");
@@ -3518,6 +2912,7 @@
 
       backfillVrOwnerTitlesIfAdmin();
       applyPageAccessControls();
+      renderNotificationCenterUI();
       renderAllViews();
       if (mapInstance) setTimeout(() => mapInstance.invalidateSize(), 200);
     };
@@ -3560,6 +2955,27 @@
     async function recheckCurrentUserAuthorization() { if (window.CloudSync?.user) await window.CloudSync.verifyAndStartSession(window.CloudSync.user); }
     async function handleSignOut() { await window.CloudSync?.signOutUser(); currentAuthProfile = null; showAuthLoginScreen("", "Signed out."); }
 
+    function loadTeamRoster() { try { const r = JSON.parse(localStorage.getItem(TEAM_ROSTER_KEY)); if (Array.isArray(r) && r.length) teamRoster = r; } catch (e) {} }
+    function saveTeamRoster() { try { localStorage.setItem(TEAM_ROSTER_KEY, JSON.stringify(teamRoster)); } catch (e) {} }
+    function loadActiveUser() { try { const u = sessionStorage.getItem(USER_STORAGE_KEY); if (u) currentUserName = u; } catch (e) {} }
+    function setActiveUser(name) { currentUserName = name; try { sessionStorage.setItem(USER_STORAGE_KEY, name); } catch (e) {} }
+    function loadLocalAuthorizedUsers() { try { const u = JSON.parse(localStorage.getItem(AUTH_USERS_LOCAL_KEY)); if (Array.isArray(u) && u.length) authorizedUsers = u; } catch (e) {} }
+    function saveLocalAuthorizedUsers() { try { localStorage.setItem(AUTH_USERS_LOCAL_KEY, JSON.stringify(authorizedUsers)); } catch (e) {} }
+    function loadTeamChatFromStorage() { try { const c = JSON.parse(localStorage.getItem(CHAT_STORAGE_KEY)); if (Array.isArray(c)) teamChatMessages = c; } catch (e) {} }
+    function saveTeamChatToStorage() { try { localStorage.setItem(CHAT_STORAGE_KEY, JSON.stringify(teamChatMessages)); } catch (e) {} }
+    function loadNotificationsFromStorage() {
+      try {
+        const n = JSON.parse(localStorage.getItem(NOTIFS_STORAGE_KEY));
+        if (Array.isArray(n)) {
+          appNotifications = n;
+          knownNotificationIds = new Set(n.map(item => item.id));
+        }
+      } catch (e) {}
+    }
+    function saveNotificationsToStorage() {
+      try { localStorage.setItem(NOTIFS_STORAGE_KEY, JSON.stringify(appNotifications.slice(0, 120))); } catch (e) {}
+    }
+
     function formatAuditTimestamp() {
       return new Date().toLocaleString("en-US", {
         month: "short",
@@ -3570,6 +2986,335 @@
       });
     }
     window.formatAuditTimestamp = formatAuditTimestamp;
+
+    // =========================================================================
+    // REAL-TIME IN-APP BELL NOTIFICATION CENTER
+    // =========================================================================
+    function playNotificationChime() {
+      if (!notificationSoundEnabled) return;
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return;
+        const ctx = new AudioCtx();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(660, ctx.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(880, ctx.currentTime + 0.12);
+        gain.gain.setValueAtTime(0.06, ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.25);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start();
+        osc.stop(ctx.currentTime + 0.26);
+      } catch (e) {}
+    }
+
+    function toggleNotificationSound() {
+      notificationSoundEnabled = !notificationSoundEnabled;
+      const btn = document.getElementById("notifSoundToggleBtn");
+      if (btn) {
+        btn.innerHTML = notificationSoundEnabled
+          ? `<i class="fa-solid fa-volume-high"></i>`
+          : `<i class="fa-solid fa-volume-xmark text-slate-400"></i>`;
+      }
+      showToast(notificationSoundEnabled ? "Notification chime enabled" : "Notification chime muted");
+    }
+
+    function isNotificationTargetedToCurrentUser(n) {
+      if (!currentAuthProfile) return false;
+      const myEmail = (currentAuthProfile.email || "").trim().toLowerCase();
+      const myName = (currentAuthProfile.name || "").trim().toLowerCase();
+      const actorEmail = (n.actorEmail || "").trim().toLowerCase();
+      const actorName = (n.actorName || "").trim().toLowerCase();
+
+      if ((myEmail && actorEmail === myEmail) || (myName && actorName === myName)) return false;
+
+      if (n.targetEmail && n.targetEmail.trim().toLowerCase() === myEmail) return true;
+      if (n.targetName && n.targetName.trim().toLowerCase() === myName) return true;
+      if (n.targetScope === "ALL_TEAM") return true;
+      return false;
+    }
+
+    function isNotificationReadByMe(n) {
+      if (!currentAuthProfile) return true;
+      const myKey = (currentAuthProfile.email || currentAuthProfile.name || "").trim().toLowerCase();
+      const readBy = Array.isArray(n.readBy) ? n.readBy.map(x => String(x).toLowerCase()) : [];
+      return readBy.includes(myKey);
+    }
+
+    function handleIncomingNotificationsSnapshot(remoteList) {
+      const sorted = [...(remoteList || [])].sort((a, b) => (b.createdTs || 0) - (a.createdTs || 0));
+
+      if (notificationsInitialized && currentAuthProfile) {
+        const brandNewForMe = sorted.filter(n => !knownNotificationIds.has(n.id) && isNotificationTargetedToCurrentUser(n));
+        if (brandNewForMe.length > 0) {
+          const newest = brandNewForMe[0];
+          playNotificationChime();
+          showToast(`${newest.title}: ${newest.message}`);
+        }
+      }
+
+      appNotifications = sorted;
+      knownNotificationIds = new Set(sorted.map(item => item.id));
+      notificationsInitialized = true;
+      saveNotificationsToStorage();
+      renderNotificationCenterUI();
+    }
+
+    async function pushInAppNotification({ type, title, message, targetName = "", targetEmail = "", targetScope = "USER", refType = "", refId = "" }) {
+      const actorName = getResolvedLoggedInActorName();
+      const actorEmail = currentAuthProfile?.email || "";
+      const myKey = (actorEmail || actorName).trim().toLowerCase();
+
+      let resolvedEmail = (targetEmail || "").trim().toLowerCase();
+      if (!resolvedEmail && targetName) {
+        const matchedUser = authorizedUsers.find(u => (u.name || "").trim().toLowerCase() === targetName.trim().toLowerCase());
+        if (matchedUser) resolvedEmail = (matchedUser.email || "").trim().toLowerCase();
+      }
+
+      const notifObj = {
+        id: `notif-${Date.now()}-${Math.floor(Math.random() * 10000)}`,
+        type: type || "info",
+        title: title || "Portal Update",
+        message: message || "",
+        actorName,
+        actorEmail,
+        targetName: (targetName || "").trim(),
+        targetEmail: resolvedEmail,
+        targetScope,
+        refType,
+        refId,
+        createdAt: formatAuditTimestamp(),
+        createdTs: Date.now(),
+        readBy: myKey ? [myKey] : []
+      };
+
+      appNotifications.unshift(notifObj);
+      knownNotificationIds.add(notifObj.id);
+      saveNotificationsToStorage();
+      renderNotificationCenterUI();
+
+      if (window.CloudSync?.enabled) {
+        await window.CloudSync.saveNotification(notifObj);
+      }
+    }
+
+    function toggleNotificationCenter(event) {
+      if (event) event.stopPropagation();
+      const pop = document.getElementById("notificationCenterPopover");
+      if (!pop) return;
+      const willOpen = pop.classList.contains("hidden");
+      pop.classList.toggle("hidden", !willOpen);
+      if (willOpen) {
+        renderNotificationCenterUI();
+      }
+    }
+
+    function closeNotificationCenter() {
+      document.getElementById("notificationCenterPopover")?.classList.add("hidden");
+    }
+
+    function setNotificationScope(scope) {
+      currentNotificationScope = scope;
+      const mineBtn = document.getElementById("notifFilterMineBtn");
+      const allBtn = document.getElementById("notifFilterAllBtn");
+      if (mineBtn && allBtn) {
+        if (scope === "MINE") {
+          mineBtn.className = "px-2.5 py-1 rounded-lg bg-[#0D2561] text-white font-bold transition";
+          allBtn.className = "px-2.5 py-1 rounded-lg bg-white text-[#0D2561] border border-slate-200 font-semibold transition";
+        } else {
+          allBtn.className = "px-2.5 py-1 rounded-lg bg-[#0D2561] text-white font-bold transition";
+          mineBtn.className = "px-2.5 py-1 rounded-lg bg-white text-[#0D2561] border border-slate-200 font-semibold transition";
+        }
+      }
+      renderNotificationCenterUI();
+    }
+
+    async function openNotificationTarget(notifId) {
+      const idx = appNotifications.findIndex(n => n.id === notifId);
+      if (idx === -1) return;
+      const notif = appNotifications[idx];
+
+      if (currentAuthProfile) {
+        const myKey = (currentAuthProfile.email || currentAuthProfile.name || "").trim().toLowerCase();
+        const readBy = Array.isArray(notif.readBy) ? [...notif.readBy] : [];
+        if (myKey && !readBy.map(x => String(x).toLowerCase()).includes(myKey)) {
+          readBy.push(myKey);
+          appNotifications[idx].readBy = readBy;
+          saveNotificationsToStorage();
+          if (window.CloudSync?.enabled) {
+            await window.CloudSync.saveNotification(appNotifications[idx]);
+          }
+        }
+      }
+
+      closeNotificationCenter();
+      renderNotificationCenterUI();
+
+      if (notif.refType === "vr" && notif.refId) {
+        const exists = vendorRequests.some(v => v.id === notif.refId);
+        if (exists) {
+          switchPage("requests");
+          openVrDetailModal(notif.refId);
+        } else {
+          switchPage("requests");
+          showToast("That VR was archived or moved.", "warning");
+        }
+      } else if (notif.refType === "vendor" && notif.refId) {
+        const exists = vendors.some(v => v.id === notif.refId);
+        if (exists) {
+          openVendorProfileDetailModal(notif.refId);
+        } else {
+          switchPage("directory");
+        }
+      } else if (notif.refType === "chat") {
+        if (notif.refId && CHAT_CHANNELS_META[notif.refId]) {
+          activeChatChannel = notif.refId;
+        }
+        switchPage("chat");
+      }
+    }
+
+    async function markAllNotificationsRead() {
+      if (!currentAuthProfile) return;
+      const myKey = (currentAuthProfile.email || currentAuthProfile.name || "").trim().toLowerCase();
+      if (!myKey) return;
+
+      let changed = 0;
+      for (let i = 0; i < appNotifications.length; i++) {
+        const readBy = Array.isArray(appNotifications[i].readBy) ? [...appNotifications[i].readBy] : [];
+        if (!readBy.map(x => String(x).toLowerCase()).includes(myKey)) {
+          readBy.push(myKey);
+          appNotifications[i].readBy = readBy;
+          changed++;
+          if (window.CloudSync?.enabled) {
+            await window.CloudSync.saveNotification(appNotifications[i]);
+          }
+        }
+      }
+      if (changed > 0) {
+        saveNotificationsToStorage();
+        renderNotificationCenterUI();
+        showToast("All notifications marked as read.");
+      }
+    }
+
+    async function clearReadNotifications() {
+      if (!currentAuthProfile) return;
+      const toDelete = appNotifications.filter(n => isNotificationReadByMe(n));
+      if (toDelete.length === 0) return;
+
+      const deleteIds = new Set(toDelete.map(n => n.id));
+      appNotifications = appNotifications.filter(n => !deleteIds.has(n.id));
+      saveNotificationsToStorage();
+      renderNotificationCenterUI();
+
+      if (window.CloudSync?.enabled) {
+        for (const item of toDelete) {
+          await window.CloudSync.removeNotification(item.id);
+        }
+      }
+      showToast("Cleared read notifications.");
+    }
+
+    function renderNotificationCenterUI() {
+      const badgeEl = document.getElementById("notificationUnreadBadge");
+      const mobileBadgeEl = document.getElementById("mobileNotifUnreadBadge");
+      const listEl = document.getElementById("notificationCenterList");
+
+      const myTargeted = appNotifications.filter(n => isNotificationTargetedToCurrentUser(n));
+      const unreadCount = myTargeted.filter(n => !isNotificationReadByMe(n)).length;
+
+      [badgeEl, mobileBadgeEl].forEach(el => {
+        if (!el) return;
+        if (unreadCount > 0) {
+          el.textContent = unreadCount > 99 ? "99+" : String(unreadCount);
+          el.classList.remove("hidden");
+        } else {
+          el.classList.add("hidden");
+        }
+      });
+
+      if (!listEl) return;
+      const itemsToShow = currentNotificationScope === "MINE" ? myTargeted : appNotifications;
+
+      if (itemsToShow.length === 0) {
+        listEl.innerHTML = `
+          <div class="p-8 text-center space-y-1.5">
+            <div class="w-10 h-10 rounded-full bg-[#EBF1F8] text-[#0095D9] flex items-center justify-center mx-auto text-base">
+              <i class="fa-regular fa-bell-slash"></i>
+            </div>
+            <p class="font-bold text-xs text-[#0D2561]">No notifications right now</p>
+            <p class="text-[11px] text-slate-400">When Vendor Coordinators endorse vendors on your VRs or post updates, they appear here in real time.</p>
+          </div>
+        `;
+        return;
+      }
+
+      listEl.innerHTML = itemsToShow.slice(0, 40).map(n => {
+        const isUnread = !isNotificationReadByMe(n);
+        const iconMap = {
+          vr_vendor: { icon: "fa-handshake", bg: "bg-emerald-100 text-emerald-700" },
+          vr_update: { icon: "fa-clipboard-list", bg: "bg-amber-100 text-amber-800" },
+          compliance: { icon: "fa-file-shield", bg: "bg-rose-100 text-rose-700" },
+          chat: { icon: "fa-comments", bg: "bg-sky-100 text-[#0095D9]" }
+        };
+        const visual = iconMap[n.type] || { icon: "fa-bell", bg: "bg-[#EBF1F8] text-[#0D2561]" };
+
+        return `
+          <div onclick="openNotificationTarget('${n.id}')" class="cursor-pointer p-3.5 transition flex items-start gap-3 ${isUnread ? "bg-sky-50/80 hover:bg-sky-100/70" : "bg-white hover:bg-slate-50"}">
+            <div class="w-8 h-8 rounded-xl ${visual.bg} flex items-center justify-center text-xs shrink-0 mt-0.5">
+              <i class="fa-solid ${visual.icon}"></i>
+            </div>
+            <div class="min-w-0 flex-1 space-y-0.5">
+              <div class="flex items-center justify-between gap-2">
+                <span class="font-extrabold text-xs text-[#0D2561] truncate">${escapeHtml(n.title)}</span>
+                ${isUnread ? `<span class="w-2 h-2 rounded-full bg-[#0095D9] shrink-0"></span>` : ""}
+              </div>
+              <p class="text-[11px] text-slate-700 leading-snug">${escapeHtml(n.message)}</p>
+              <div class="flex items-center justify-between text-[10px] text-slate-400 pt-0.5">
+                <span>By <strong class="text-slate-600">${escapeHtml(n.actorName || "Team")}</strong></span>
+                <span>${escapeHtml(n.createdAt || "")}</span>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function emailVrOwnerAlert(vrId) {
+      const vr = vendorRequests.find(item => item.id === vrId);
+      if (!vr) return;
+      const ownerInfo = getResolvedVrOwnerDisplay(vr);
+      const matchedUser = authorizedUsers.find(u => (u.name || "").trim().toLowerCase() === ownerInfo.name.toLowerCase());
+      const recipientEmail = matchedUser?.email || "";
+      const displayTitle = `${vr.clientName} - ${vr.city}, ${vr.state}`;
+      const candidates = vr.vendorCandidates || [];
+
+      const subject = encodeURIComponent(`VR Vendor Update: ${displayTitle} (${candidates.length} Candidate${candidates.length === 1 ? "" : "s"})`);
+      const candText = candidates.length > 0
+        ? candidates.map((c, idx) =>
+            `${idx + 1}. ${c.company} — ${c.stage}\n` +
+            `   Contact: ${c.repName}${c.position ? ` (${c.position})` : ""} | ${c.email || "No email"} | ${c.phone || "No phone"}\n` +
+            (c.coordinatorNotes ? `   Coordinator Notes: ${c.coordinatorNotes}\n` : "")
+          ).join("\n")
+        : "No vendor candidates attached yet.";
+
+      const body = encodeURIComponent(
+        `Hi ${ownerInfo.name},\n\n` +
+        `Here is an update on your Vendor Request (VR) in the Agile Facility Solutions VMS:\n\n` +
+        `VR Request: ${displayTitle}\n` +
+        `Site Address: ${vr.siteAddress}\n` +
+        `Facility Type: ${vr.facilityType}\n` +
+        `Required Service(s): ${(vr.services || []).join(", ")}\n` +
+        `Endorsement Due Date: ${vr.dueDate || "Not specified"}\n\n` +
+        `Interested / Sourced Vendor Candidates:\n${candText}\n` +
+        `Best regards,\n${getResolvedLoggedInActorName()}`
+      );
+
+      window.open(`mailto:${encodeURIComponent(recipientEmail)}?subject=${subject}&body=${body}`, "_blank");
+    }
 
     function promptCloudSyncDisconnect() {
       if (!currentAuthProfile || currentAuthProfile.role !== "admin") {
@@ -3950,6 +3695,35 @@
       }
     }
 
+    function loadVendorsFromStorage() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed) && parsed.length) vendors = parsed.map(normalizeVendorRecord);
+        }
+        if (vendors.length === 0) vendors = EMBEDDED_INITIAL_BACKUP.vendors.map(normalizeVendorRecord);
+        const delRaw = localStorage.getItem(DELETED_STORAGE_KEY);
+        if (delRaw) deletedVendors = JSON.parse(delRaw) || [];
+      } catch (e) {
+        vendors = EMBEDDED_INITIAL_BACKUP.vendors.map(normalizeVendorRecord);
+      }
+    }
+    function saveVendorsToStorage() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(vendors));
+        localStorage.setItem(DELETED_STORAGE_KEY, JSON.stringify(deletedVendors));
+      } catch (e) {}
+    }
+    function loadVendorRequestsFromStorage() {
+      try {
+        const raw = localStorage.getItem(VR_STORAGE_KEY);
+        if (raw) vendorRequests = JSON.parse(raw) || [];
+      } catch (e) {}
+    }
+    function saveVendorRequestsToStorage() {
+      try { localStorage.setItem(VR_STORAGE_KEY, JSON.stringify(vendorRequests)); } catch (e) {}
+    }
     function syncVendorUpsertToCloud(v) {
       saveVendorsToStorage();
       if (window.CloudSync?.enabled) window.CloudSync.saveVendor(v);
@@ -3957,6 +3731,10 @@
     function syncVrToCloud(vr) {
       saveVendorRequestsToStorage();
       if (window.CloudSync?.enabled) window.CloudSync.saveVendorRequest(vr);
+    }
+    function syncChatMessageToCloud(msg) {
+      saveTeamChatToStorage();
+      if (window.CloudSync?.enabled) window.CloudSync.saveChatMessage(msg);
     }
 
     function backfillVrOwnerTitlesIfAdmin() {
@@ -3974,6 +3752,123 @@
       if (changedCount > 0) {
         saveVendorRequestsToStorage();
       }
+    }
+
+    function populateDropdownOptions() {
+      ["filterService", "mapFilterService", "vrFilterService", "overviewServiceLookupSelect"].forEach(id => {
+        const sel = document.getElementById(id);
+        if (!sel) return;
+        SERVICE_CAPABILITIES.forEach(svc => {
+          const opt = document.createElement("option");
+          opt.value = svc;
+          opt.textContent = svc;
+          sel.appendChild(opt);
+        });
+      });
+
+      ["filterState", "mapFilterState", "formHqState", "coverageStatePicker", "vrState"].forEach(id => {
+        const sel = document.getElementById(id);
+        if (!sel) return;
+        const usGroup = document.createElement("optgroup");
+        usGroup.label = "United States (50 States)";
+        US_STATES.forEach(st => {
+          const opt = document.createElement("option");
+          opt.value = st.code;
+          opt.textContent = `${st.code} - ${st.name}`;
+          usGroup.appendChild(opt);
+        });
+        sel.appendChild(usGroup);
+
+        const caGroup = document.createElement("optgroup");
+        caGroup.label = "Canada (Provinces & Territories)";
+        CANADA_PROVINCES.forEach(pr => {
+          const opt = document.createElement("option");
+          opt.value = pr.code;
+          opt.textContent = `${pr.code} - ${pr.name}`;
+          caGroup.appendChild(opt);
+        });
+        sel.appendChild(caGroup);
+      });
+
+      const vGrid = document.getElementById("formServicesGrid");
+      if (vGrid) {
+        vGrid.innerHTML = SERVICE_CAPABILITIES.map(svc => `
+          <label class="flex items-start gap-2 p-2 rounded-lg bg-white border border-slate-200 hover:border-[#0095D9] cursor-pointer text-xs font-medium text-[#0D2561]">
+            <input type="checkbox" name="vendorServices" value="${svc}" onchange="updateSelectedServiceCounter()" class="mt-0.5 rounded text-[#0095D9]" />
+            <span>${svc}</span>
+          </label>
+        `).join("");
+      }
+
+      const vrGrid = document.getElementById("vrServicesGrid");
+      if (vrGrid) {
+        vrGrid.innerHTML = SERVICE_CAPABILITIES.map(svc => `
+          <label class="flex items-start gap-2 p-2 rounded-lg bg-white border border-slate-200 hover:border-[#0095D9] cursor-pointer text-xs font-medium text-[#0D2561]">
+            <input type="checkbox" name="vrServices" value="${svc}" class="mt-0.5 rounded text-[#0095D9]" />
+            <span>${svc}</span>
+          </label>
+        `).join("");
+      }
+    }
+
+    function switchPage(pageName) {
+      if (!canCurrentUserAccessPage(pageName)) {
+        showToast("Access to this page is restricted.", "warning");
+        return;
+      }
+      const mobilePill = document.getElementById("mobileCollapsedPagePill");
+      if (mobilePill && PORTAL_PAGES_META[pageName]) {
+        mobilePill.textContent = PORTAL_PAGES_META[pageName].short;
+      }
+      ["overview", "map", "requests", "directory", "deleted", "chat"].forEach(p => {
+        const sec = document.getElementById(`page-${p}`);
+        const tab = document.getElementById(`tab-${p}`);
+        if (sec) sec.classList.toggle("hidden", p !== pageName);
+        if (tab) {
+          if (p === pageName) {
+            tab.classList.add("active", "text-white", "font-semibold");
+            tab.classList.remove("text-slate-200", "font-medium");
+          } else {
+            tab.classList.remove("active", "text-white", "font-semibold");
+            tab.classList.add("text-slate-200", "font-medium");
+          }
+        }
+      });
+
+      if (pageName === "map" && mapInstance) {
+        setTimeout(() => { mapInstance.invalidateSize(); refreshMapAndRankings(); if (!currentClientSite) fitMapToPins(); }, 120);
+      } else if (pageName === "overview") {
+        renderOverviewPage();
+      } else if (pageName === "requests") {
+        renderVendorRequestsPage();
+      } else if (pageName === "directory") {
+        applyDirectoryFilters();
+      } else if (pageName === "deleted") {
+        renderDeletedPage();
+      } else if (pageName === "chat") {
+        renderTeamChatPage();
+      }
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    function renderAllViews() {
+      const draftSnapshot = captureActiveCommentDrafts();
+      const vBadge = document.getElementById("navVendorCount");
+      const vrBadge = document.getElementById("navVrCount");
+      const dBadge = document.getElementById("navDeletedCount");
+      const cBadge = document.getElementById("navChatCount");
+      if (vBadge) vBadge.textContent = vendors.length;
+      if (vrBadge) vrBadge.textContent = vendorRequests.length;
+      if (dBadge) dBadge.textContent = deletedVendors.length;
+      if (cBadge) cBadge.textContent = teamChatMessages.length;
+
+      renderOverviewPage();
+      renderVendorRequestsPage();
+      applyDirectoryFilters();
+      renderDeletedPage();
+      renderTeamChatPage();
+      if (mapInstance) refreshMapAndRankings();
+      restoreActiveCommentDrafts(draftSnapshot);
     }
 
     function renderOverviewPage() {
@@ -4796,15 +4691,11 @@
       };
 
       (authorizedUsers || []).forEach(u => {
-        if (u && u.name) {
-          addEntry(u.name, u.title || "", u.email || "");
-        }
+        if (u && u.name) addEntry(u.name, u.title || "", u.email || "");
       });
 
       (onlineUsers || []).forEach(ou => {
-        if (ou && ou.name) {
-          addEntry(ou.name, ou.title || "", ou.email || "");
-        }
+        if (ou && ou.name) addEntry(ou.name, ou.title || "", ou.email || "");
       });
 
       if (currentAuthProfile && currentAuthProfile.name) {
@@ -4871,6 +4762,14 @@
       });
 
       syncVrToCloud(vendorRequests[idx]);
+      pushInAppNotification({
+        type: "vr_update",
+        title: "VR Owner Assigned",
+        message: `${actorName} assigned VR "${vendorRequests[idx].clientName} - ${vendorRequests[idx].city}, ${vendorRequests[idx].state}" to you.`,
+        targetName: cleanNam,
+        refType: "vr",
+        refId: vrId
+      });
       renderAllViews();
       if (!document.getElementById("vrDetailModal").classList.contains("hidden")) {
         openVrDetailModal(vrId);
@@ -4894,6 +4793,7 @@
         position: "",
         email: "",
         phone: "",
+        coordinatorNotes: "",
         stage: VR_CANDIDATE_STAGES[0]
       });
       renderVrVendorCandidatesEditor();
@@ -4956,6 +4856,12 @@
               <label class="block text-[10px] font-bold text-slate-600 mb-0.5">Phone Number</label>
               <input type="text" value="${escapeHtml(cand.phone)}" oninput="updateVrCandidateField(${idx}, 'phone', this.value)" placeholder="(555) 123-4567" class="w-full px-2.5 py-1.5 text-xs border border-slate-300 rounded-lg focus:ring-2 focus:ring-[#0095D9] outline-none" />
             </div>
+            <div class="sm:col-span-12">
+              <label class="block text-[10px] font-bold text-[#0D2561] mb-0.5">
+                <i class="fa-solid fa-note-sticky text-[#0095D9] mr-1"></i> Coordinator Notes (Pricing, availability, COI/NDA notes, site visit details...)
+              </label>
+              <textarea rows="2" oninput="updateVrCandidateField(${idx}, 'coordinatorNotes', this.value)" placeholder="Add specific notes about this vendor candidate for the VR Owner & operations team..." class="w-full px-2.5 py-1.5 text-xs bg-[#F4F7FB] focus:bg-white border border-slate-300 rounded-lg focus:ring-2 focus:ring-[#0095D9] outline-none">${escapeHtml(cand.coordinatorNotes || "")}</textarea>
+            </div>
           </div>
         </div>
       `;
@@ -5017,7 +4923,7 @@
           cb.checked = (vr.services || []).includes(cb.value);
         });
         modalTempVrCandidates = Array.isArray(vr.vendorCandidates)
-          ? vr.vendorCandidates.map(c => ({ ...c }))
+          ? vr.vendorCandidates.map(c => ({ ...c, coordinatorNotes: c.coordinatorNotes || "" }))
           : [];
         if (addEmptyCandidate && modalTempVrCandidates.length === 0) {
           modalTempVrCandidates.push({
@@ -5027,6 +4933,7 @@
             position: "",
             email: "",
             phone: "",
+            coordinatorNotes: "",
             stage: VR_CANDIDATE_STAGES[0]
           });
         }
@@ -5096,6 +5003,7 @@
           position: (c.position || "").trim(),
           email: (c.email || "").trim(),
           phone: (c.phone || "").trim(),
+          coordinatorNotes: (c.coordinatorNotes || "").trim(),
           stage: c.stage || VR_CANDIDATE_STAGES[0]
         }));
 
@@ -5113,11 +5021,13 @@
       const prevCandMap = new Map(prevCandidates.map(c => [c.id, c]));
       const nextCandIds = new Set(cleanedCandidates.map(c => c.id));
       let candLogOffset = 1;
+      const newlyAddedCandidates = [];
 
       cleanedCandidates.forEach(cand => {
         const prev = prevCandMap.get(cand.id);
         const candLabel = cand.company || cand.repName || "Vendor Candidate";
         if (!prev) {
+          newlyAddedCandidates.push(cand);
           updatedComments.push({
             id: `vrc-${Date.now() + candLogOffset++}`,
             author: actorName,
@@ -5132,7 +5042,7 @@
               text: `Updated vendor candidate "${candLabel}" status to "${cand.stage}".`,
               timestamp: now
             });
-          } else if ((prev.company || "") !== (cand.company || "") || (prev.repName || "") !== (cand.repName || "")) {
+          } else if ((prev.company || "") !== (cand.company || "") || (prev.repName || "") !== (cand.repName || "") || (prev.coordinatorNotes || "") !== (cand.coordinatorNotes || "")) {
             updatedComments.push({
               id: `vrc-${Date.now() + candLogOffset++}`,
               author: actorName,
@@ -5189,6 +5099,37 @@
       }
 
       syncVrToCloud(vrObj);
+
+      if (newlyAddedCandidates.length > 0) {
+        const namesStr = newlyAddedCandidates.map(c => c.company || c.repName).join(", ");
+        pushInAppNotification({
+          type: "vr_vendor",
+          title: `Interested Vendor Added (${vrObj.title})`,
+          message: `${actorName} added ${namesStr} (${newlyAddedCandidates[0].stage}) to your VR.`,
+          targetName: vrObj.assignedNam,
+          refType: "vr",
+          refId: vrObj.id
+        });
+      } else if (!existingId) {
+        pushInAppNotification({
+          type: "vr_update",
+          title: `New Vendor Request Queued`,
+          message: `${actorName} submitted VR "${vrObj.title}" (${vrObj.services[0]}).`,
+          targetScope: "ALL_TEAM",
+          refType: "vr",
+          refId: vrObj.id
+        });
+      } else if (existingVr && resolvedAssignedNam !== baseOwner) {
+        pushInAppNotification({
+          type: "vr_update",
+          title: `VR Assigned to You`,
+          message: `${actorName} assigned VR "${vrObj.title}" to you.`,
+          targetName: resolvedAssignedNam,
+          refType: "vr",
+          refId: vrObj.id
+        });
+      }
+
       closeVrModal();
       renderAllViews();
     }
@@ -5214,6 +5155,15 @@
       });
 
       syncVrToCloud(vendorRequests[vrIdx]);
+      const vrTitle = `${vendorRequests[vrIdx].clientName} - ${vendorRequests[vrIdx].city}, ${vendorRequests[vrIdx].state}`;
+      pushInAppNotification({
+        type: "vr_vendor",
+        title: `Vendor Stage Updated (${vrTitle})`,
+        message: `${actorName} updated "${candidates[cIdx].company || "Vendor Candidate"}" to "${newStage}".`,
+        targetName: vendorRequests[vrIdx].assignedNam || vendorRequests[vrIdx].createdBy,
+        refType: "vr",
+        refId: vrId
+      });
       renderAllViews();
       if (!document.getElementById("vrDetailModal").classList.contains("hidden")) {
         openVrDetailModal(vrId);
@@ -5237,6 +5187,15 @@
         timestamp: now
       });
       syncVrToCloud(vendorRequests[idx]);
+      const vrTitle = `${vendorRequests[idx].clientName} - ${vendorRequests[idx].city}, ${vendorRequests[idx].state}`;
+      pushInAppNotification({
+        type: "vr_update",
+        title: `VR Status: ${newStatus}`,
+        message: `${actorName} moved "${vrTitle}" to ${newStatus}.`,
+        targetName: vendorRequests[idx].assignedNam || vendorRequests[idx].createdBy,
+        refType: "vr",
+        refId: vrId
+      });
       renderAllViews();
       if (!document.getElementById("vrDetailModal").classList.contains("hidden")) {
         openVrDetailModal(vrId);
@@ -5253,17 +5212,27 @@
 
       const actorName = getResolvedLoggedInActorName();
       const now = formatAuditTimestamp();
+      const commentTxt = inp.value.trim();
       vendorRequests[idx].comments = vendorRequests[idx].comments || [];
       vendorRequests[idx].comments.push({
         id: `vrc-${Date.now()}`,
         author: actorName,
-        text: inp.value.trim(),
+        text: commentTxt,
         timestamp: now
       });
       vendorRequests[idx].updatedBy = actorName;
       vendorRequests[idx].updatedAt = now;
       inp.value = "";
       syncVrToCloud(vendorRequests[idx]);
+      const vrTitle = `${vendorRequests[idx].clientName} - ${vendorRequests[idx].city}, ${vendorRequests[idx].state}`;
+      pushInAppNotification({
+        type: "vr_update",
+        title: `New Note on VR (${vrTitle})`,
+        message: `${actorName}: "${commentTxt}"`,
+        targetName: vendorRequests[idx].assignedNam || vendorRequests[idx].createdBy,
+        refType: "vr",
+        refId: vrId
+      });
       renderAllViews();
       if (!document.getElementById("vrDetailModal").classList.contains("hidden")) {
         openVrDetailModal(vrId);
@@ -5278,7 +5247,10 @@
       const ownerInfo = getResolvedVrOwnerDisplay(vr);
       const candidates = vr.vendorCandidates || [];
       const candLines = candidates.length > 0
-        ? `\nInterested Vendors (${candidates.length}):\n` + candidates.map((c, i) => `  ${i + 1}. ${c.company} [${c.stage}] — ${c.repName}${c.position ? ` (${c.position})` : ""} | ${c.email || "No email"} | ${c.phone || "No phone"}`).join("\n")
+        ? `\nInterested Vendors (${candidates.length}):\n` + candidates.map((c, i) =>
+            `  ${i + 1}. ${c.company} [${c.stage}] — ${c.repName}${c.position ? ` (${c.position})` : ""} | ${c.email || "No email"} | ${c.phone || "No phone"}` +
+            (c.coordinatorNotes ? `\n     Coordinator Notes: ${c.coordinatorNotes}` : "")
+          ).join("\n")
         : "";
       const summary =
         `AGILE FACILITY SOLUTIONS - VENDOR REQUEST (VR)\n` +
@@ -5298,7 +5270,7 @@
     function openVrDetailModal(vrId) {
       const vr = vendorRequests.find(item => item.id === vrId);
       if (!vr) return;
-      const savedDrafts = captureActiveCommentDrafts();
+      const modalDraft = document.getElementById(`vrCommentInput-modal-${vr.id}`)?.value || "";
       activeVrDetailModalId = vr.id;
       const displayTitle = `${vr.clientName} - ${vr.city}, ${vr.state}`;
       const ownerInfo = getResolvedVrOwnerDisplay(vr);
@@ -5393,6 +5365,12 @@
                     ${cand.email ? `<a href="mailto:${escapeHtml(cand.email)}" class="text-[#0095D9] font-bold hover:underline"><i class="fa-solid fa-envelope mr-1"></i>${escapeHtml(cand.email)}</a>` : ""}
                     ${cand.phone ? `<a href="tel:${escapeHtml(cand.phone)}" class="text-[#0D2561] font-extrabold"><i class="fa-solid fa-phone text-[#0095D9] mr-1"></i>${escapeHtml(cand.phone)}</a>` : ""}
                   </div>
+                  ${cand.coordinatorNotes ? `
+                    <div class="mt-1.5 p-2.5 rounded-lg bg-sky-50/80 border border-sky-200 text-[11px] text-[#0D2561]">
+                      <span class="font-extrabold text-[#0095D9] uppercase text-[9px] tracking-wider block mb-0.5"><i class="fa-solid fa-note-sticky mr-1"></i> Coordinator Notes</span>
+                      <p class="whitespace-pre-wrap text-slate-700">${escapeHtml(cand.coordinatorNotes)}</p>
+                    </div>
+                  ` : ""}
                 </div>
               `;
               }).join("")}
@@ -5433,7 +5411,7 @@
           ` : `<p class="text-[11px] text-slate-400 italic">No collaboration notes posted yet.</p>`}
 
           <form onsubmit="postVrComment(event, '${vr.id}', '-modal')" class="flex gap-2 pt-1">
-            <input type="text" id="vrCommentInput-modal-${vr.id}" placeholder="Add update on vendor sourcing or endorsement..." class="flex-1 px-3 py-1.5 text-xs bg-white border border-slate-300 rounded-lg focus:ring-2 focus:ring-[#0095D9] outline-none" />
+            <input type="text" id="vrCommentInput-modal-${vr.id}" value="${escapeHtml(modalDraft)}" placeholder="Add update on vendor sourcing or endorsement..." class="flex-1 px-3 py-1.5 text-xs bg-white border border-slate-300 rounded-lg focus:ring-2 focus:ring-[#0095D9] outline-none" />
             <button type="submit" class="px-3.5 py-1.5 rounded-lg bg-[#0095D9] hover:bg-[#0284c7] text-white text-xs font-bold shrink-0 transition">Post</button>
           </form>
         </div>
@@ -5460,13 +5438,13 @@
       document.getElementById("vrDetailFooter").innerHTML = `
         <div class="flex flex-wrap items-center gap-2">
           <button type="button" onclick="closeVrDetailModal(); openVrModal('${vr.id}');" class="px-3.5 py-2 rounded-xl bg-[#EBF1F8] hover:bg-slate-200 text-[#0D2561] text-xs font-bold transition"><i class="fa-solid fa-pen mr-1"></i> Edit VR & Vendors</button>
+          <button type="button" onclick="emailVrOwnerAlert('${vr.id}')" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition"><i class="fa-solid fa-envelope mr-1"></i> Email VR Owner</button>
           <button type="button" onclick="closeVrDetailModal(); switchPage('map'); setQuickClientSite('${escapeHtml(vr.siteAddress || `${vr.city}, ${vr.state}`).replace(/'/g, "\\'")}', ${targetRegionObj?.lat || 39.5}, ${targetRegionObj?.lng || -96.5}, '${vr.state}', '${escapeHtml(vr.city).replace(/'/g, "\\'")}');" class="px-3.5 py-2 rounded-xl bg-[#0095D9] hover:bg-[#0284c7] text-white text-xs font-bold transition"><i class="fa-solid fa-route mr-1"></i> Check Proximity Map</button>
         </div>
         <button type="button" onclick="closeVrDetailModal()" class="px-4 py-2 rounded-xl bg-[#0D2561] text-white text-xs font-bold">Close</button>
       `;
 
       document.getElementById("vrDetailModal").classList.remove("hidden");
-      restoreActiveCommentDrafts(savedDrafts);
       const commentsScrollBox = document.getElementById(`vrDetailCommentsScrollBox-${vr.id}`);
       if (commentsScrollBox) {
         commentsScrollBox.scrollTop = commentsScrollBox.scrollHeight;
@@ -5474,12 +5452,9 @@
     }
 
     window.refreshOpenVrDetailIfVisible = function () {
+      if (isUserActivelyTypingInVrOrChat()) return;
       const modal = document.getElementById("vrDetailModal");
       if (modal && !modal.classList.contains("hidden") && activeVrDetailModalId) {
-        const modalInput = document.getElementById(`vrCommentInput-modal-${activeVrDetailModalId}`);
-        if (modalInput && (document.activeElement === modalInput || modalInput.value.trim().length > 0)) {
-          return;
-        }
         openVrDetailModal(activeVrDetailModalId);
       }
     };
@@ -5695,14 +5670,23 @@
       showToast("Cleared entire archive log.", "warning");
     }
 
+    // =========================================================================
+    // LEAFLET MAP, SITE PROXIMITY & DRIVE TIME ESTIMATOR
+    // =========================================================================
     function getVendorSafeCoords(v) {
-      const lat = Number(v?.lat);
-      const lng = Number(v?.lng);
+      const lat = Number(v.lat);
+      const lng = Number(v.lng);
       if (isFinite(lat) && isFinite(lng) && !(lat === 0 && lng === 0)) {
         return { lat, lng };
       }
-      const stObj = ALL_REGIONS_AND_STATES.find(s => s.code === (v?.hqState || "").toUpperCase());
-      if (stObj) return { lat: stObj.lat, lng: stObj.lng };
+      const cityKey = (v.hqCity || "").trim().toLowerCase();
+      if (cityKey && CITY_COORDS[cityKey]) {
+        return { lat: CITY_COORDS[cityKey].lat, lng: CITY_COORDS[cityKey].lng };
+      }
+      const stObj = ALL_REGIONS_AND_STATES.find(s => s.code === (v.hqState || "").toUpperCase());
+      if (stObj) {
+        return { lat: stObj.lat, lng: stObj.lng };
+      }
       return { lat: 39.8283, lng: -98.5795 };
     }
 
@@ -5721,7 +5705,7 @@
       mapInstance.invalidateSize();
       const points = vendors
         .map(v => getVendorSafeCoords(v))
-        .filter(c => c.lat >= 20 && c.lat <= 72 && c.lng >= -165 && c.lng <= -52)
+        .filter(c => c.lat >= 24 && c.lat <= 72 && c.lng >= -142 && c.lng <= -52)
         .map(c => [c.lat, c.lng]);
       if (currentClientSite) points.push([currentClientSite.lat, currentClientSite.lng]);
       if (points.length > 0) mapInstance.fitBounds(L.latLngBounds(points), { padding: [36, 36], maxZoom: 5 });
@@ -5916,7 +5900,6 @@
         if (driveMins <= 90) return 4;
         return 6;
       } else {
-        if (cov.isStatewide || cov.cityCovered || cov.coversState) return 4.5;
         return 5;
       }
     }
@@ -5944,7 +5927,7 @@
           const rankA = getProximityPriorityRank(a);
           const rankB = getProximityPriorityRank(b);
           if (rankA !== rankB) return rankA - rankB;
-          if (a.coverageEval.coversState !== b.coverageEval.coversState) {
+          if (rankA === 5 && a.coverageEval.coversState !== b.coverageEval.coversState) {
             return a.coverageEval.coversState ? -1 : 1;
           }
           return a.distInfo.drivingMiles - b.distInfo.drivingMiles;
@@ -5952,7 +5935,7 @@
 
         if (countEl) countEl.textContent = filtered.length;
         document.getElementById("mapSidebarTitle").textContent = "Nearest Vendors by Coverage & Driving Time";
-        document.getElementById("mapSidebarSubtitle").textContent = `Showing Agile Network & Anago Masters prioritized by Statewide, City Match, State Coverage & Road Drive Time`;
+        document.getElementById("mapSidebarSubtitle").textContent = `Prioritized: Statewide → City Match → Same State → Agile ≤1.5 Hr → Anago Masters → All Other Partners`;
       } else {
         filtered = filtered.map(v => {
           const safeCoords = getVendorSafeCoords(v);
@@ -5962,7 +5945,17 @@
         document.getElementById("mapSidebarSubtitle").textContent = "Enter a client facility address above to measure drive time.";
       }
 
-      filtered.forEach((v, idx) => {
+      // Render Anago Masters first and Agile Network pins second with higher zIndexOffset so Agile icons always sit on top
+      const mapRenderOrdered = filtered
+        .map((v, rankIdx) => ({ v, rankIdx }))
+        .sort((a, b) => {
+          const aIsAnago = isAnagoMaster(a.v) ? 0 : 1;
+          const bIsAnago = isAnagoMaster(b.v) ? 0 : 1;
+          if (aIsAnago !== bIsAnago) return aIsAnago - bIsAnago;
+          return b.rankIdx - a.rankIdx;
+        });
+
+      mapRenderOrdered.forEach(({ v, rankIdx }) => {
         const isAnago = isAnagoMaster(v);
         const isActive = v.status === "Active";
         const isAvailable = v.status === "Available";
@@ -5970,18 +5963,13 @@
         const pinColor = isAnago ? "#FBC738" : (!readiness.isReady ? "#e11d48" : (isAvailable ? "#0095D9" : (isActive ? "#16a34a" : "#0d9488")));
         const textColor = isAnago ? "#0D2561" : "#ffffff";
 
+        const pinLabel = currentClientSite ? `#${rankIdx + 1}` : `<i class="fa-solid fa-building"></i>`;
         const iconHtml = `
           <div class="custom-pin" style="background-color: ${pinColor}; color: ${textColor}; width: 32px; height: 32px; font-size: 12px;">
-            ${currentClientSite ? `#${idx + 1}` : `<i class="fa-solid fa-building"></i>`}
+            ${pinLabel}
           </div>
         `;
         const markerIcon = L.divIcon({ html: iconHtml, className: "", iconSize: [32, 32], iconAnchor: [16, 16] });
-
-        // Ensure Agile Network pins always sit visually on top of Anago Master pins on the map,
-        // with higher-ranked Agile pins (#1, #2, etc.) prioritized highest in z-index.
-        const pinZIndexOffset = isAnago
-          ? (100 - Math.min(idx, 99))
-          : (2000 - Math.min(idx, 999));
 
         const drivePopupLine = v.distInfo
           ? `<div style="margin-top:6px; padding:4px 8px; background:#EBF1F8; border:1px solid #0095D9; border-radius:6px; color:#0D2561; font-weight:bold;">
@@ -6004,17 +5992,15 @@
           </div>
         `;
 
-        const marker = L.marker([v.lat, v.lng], {
-          icon: markerIcon,
-          zIndexOffset: pinZIndexOffset
-        }).bindPopup(popupHtml);
+        const pinZIndexOffset = isAnago ? Math.max(1, 100 - rankIdx) : Math.max(500, 2000 - rankIdx);
+        const marker = L.marker([v.lat, v.lng], { icon: markerIcon, zIndexOffset: pinZIndexOffset }).bindPopup(popupHtml);
         vendorMarkersLayer.addLayer(marker);
 
-        if (currentClientSite && idx < 6) {
-          const lineColor = isAnago ? "#D97706" : (idx === 0 ? "#0095D9" : "#0D2561");
+        if (currentClientSite && rankIdx < 5) {
+          const lineColor = rankIdx === 0 ? "#0095D9" : "#0D2561";
           const line = L.polyline(
             [[currentClientSite.lat, currentClientSite.lng], [v.lat, v.lng]],
-            { color: lineColor, weight: idx === 0 ? 3.5 : 2, dashArray: "6, 6", opacity: idx === 0 ? 0.95 : 0.5 }
+            { color: lineColor, weight: rankIdx === 0 ? 3.5 : 2, dashArray: "6, 6", opacity: rankIdx === 0 ? 0.95 : 0.45 }
           );
           routeLinesLayer.addLayer(line);
         }
@@ -6218,29 +6204,29 @@
 
     async function enrichTopCandidatesWithRoadRoutes(site) {
       if (!site) return;
-      const allFiltered = getFilteredMapVendors();
-      const agilePool = allFiltered
-        .filter(v => !isAnagoMaster(v))
-        .map(v => {
-          const c = getVendorSafeCoords(v);
-          return { vendor: v, coords: c, approx: estimateDriveMetrics(c.lat, c.lng, site.lat, site.lng) };
-        })
+      const allFiltered = getFilteredMapVendors().map(v => {
+        const safeCoords = getVendorSafeCoords(v);
+        return {
+          vendor: v,
+          safeCoords,
+          approx: estimateDriveMetrics(safeCoords.lat, safeCoords.lng, site.lat, site.lng)
+        };
+      });
+
+      const topAgile = allFiltered
+        .filter(item => !isAnagoMaster(item.vendor))
         .sort((a, b) => a.approx.drivingMiles - b.approx.drivingMiles)
         .slice(0, 14);
 
-      const anagoPool = allFiltered
-        .filter(v => isAnagoMaster(v))
-        .map(v => {
-          const c = getVendorSafeCoords(v);
-          return { vendor: v, coords: c, approx: estimateDriveMetrics(c.lat, c.lng, site.lat, site.lng) };
-        })
+      const topAnago = allFiltered
+        .filter(item => isAnagoMaster(item.vendor))
         .sort((a, b) => a.approx.drivingMiles - b.approx.drivingMiles)
         .slice(0, 10);
 
-      const candidates = [...agilePool, ...anagoPool];
+      const candidates = [...topAgile, ...topAnago];
 
-      await Promise.all(candidates.map(async ({ vendor, coords }) => {
-        const exact = await fetchRealRoadRouteMetrics(coords.lat, coords.lng, site.lat, site.lng);
+      await Promise.all(candidates.map(async ({ vendor, safeCoords }) => {
+        const exact = await fetchRealRoadRouteMetrics(safeCoords.lat, safeCoords.lng, site.lat, site.lng);
         if (exact && currentClientSite && currentClientSite.lat === site.lat && currentClientSite.lng === site.lng) {
           vendor._liveRouteCache = {
             siteKey: `${site.lat.toFixed(4)},${site.lng.toFixed(4)}`,
@@ -6295,21 +6281,22 @@
 
       if (clean) {
         try {
-          const url = `https://geocode.arcgis.com/arcgis/rest/services/World/GeocodeServer/findAddressCandidates?SingleLine=${encodeURIComponent(clean)}&countryCode=USA,CAN&locationType=rooftop&outFields=Match_addr,Region,City,Addr_type&maxLocations=1&f=pjson`;
+          const url = `https://geocode.arcgis.com/arcgis/rest/services/World/GeocodeServer/findAddressCandidates?SingleLine=${encodeURIComponent(clean)}&countryCode=USA,CAN&locationType=rooftop&outFields=Match_addr,Addr_type,City,Region,RegionAbbr&maxLocations=1&f=pjson`;
           const resp = await fetch(url);
           if (resp.ok) {
             const data = await resp.json();
-            if (data && data.candidates && data.candidates.length > 0 && (data.candidates[0].score || 0) >= 60) {
+            if (data && data.candidates && data.candidates.length > 0 && (data.candidates[0].score || 0) >= 65) {
               const cand = data.candidates[0];
               const loc = cand.location;
               const attrs = cand.attributes || {};
-              const parsed = parseCityAndStateFromAddress(cand.address || clean);
-              const resolvedState = extractStateFromText(attrs.Region || "") || parsed.stateCode || fallbackState || extractStateFromText(clean);
+              const parsed = parseCityAndStateFromAddress(attrs.Match_addr || cand.address || clean);
+              const resolvedState = (attrs.RegionAbbr || "").toUpperCase() || parsed.stateCode || fallbackState || extractStateFromText(clean);
+              const resolvedCity = attrs.City || parsed.cityName || fallbackCity;
               return {
                 lat: parseFloat(loc.y),
                 lng: parseFloat(loc.x),
                 stateCode: resolvedState,
-                cityName: (attrs.City || "").trim() || parsed.cityName || fallbackCity
+                cityName: resolvedCity
               };
             }
           }
@@ -6317,20 +6304,20 @@
 
         try {
           const nomUrl = `https://nominatim.openstreetmap.org/search?format=json&addressdetails=1&countrycodes=us,ca&limit=1&q=${encodeURIComponent(clean)}`;
-          const nomResp = await fetch(nomUrl);
+          const nomResp = await fetch(nomUrl, { headers: { "Accept-Language": "en-US,en" } });
           if (nomResp.ok) {
             const nomData = await nomResp.json();
             if (Array.isArray(nomData) && nomData.length > 0) {
-              const item = nomData[0];
-              const addr = item.address || {};
-              const rawState = addr["ISO3166-2-lvl4"] ? addr["ISO3166-2-lvl4"].split("-")[1] : (addr.state || "");
-              const resolvedState = extractStateFromText(rawState) || fallbackState || extractStateFromText(clean);
-              const resolvedCity = addr.city || addr.town || addr.village || addr.municipality || fallbackCity;
+              const hit = nomData[0];
+              const addr = hit.address || {};
+              const stateText = addr["ISO3166-2-lvl4"] ? addr["ISO3166-2-lvl4"].split("-")[1] : (addr.state || "");
+              const parsedState = extractStateFromText(stateText) || fallbackState || extractStateFromText(clean);
+              const parsedCity = addr.city || addr.town || addr.village || addr.municipality || fallbackCity;
               return {
-                lat: parseFloat(item.lat),
-                lng: parseFloat(item.lon),
-                stateCode: resolvedState,
-                cityName: resolvedCity
+                lat: parseFloat(hit.lat),
+                lng: parseFloat(hit.lon),
+                stateCode: parsedState,
+                cityName: parsedCity
               };
             }
           }
@@ -6459,7 +6446,8 @@
         teamRoster,
         vendors,
         vendorRequests,
-        deletedVendors
+        deletedVendors,
+        teamChatMessages
       };
       const blob = new Blob([JSON.stringify(backupPayload, null, 2)], { type: "application/json" });
       const url = URL.createObjectURL(blob);
@@ -6485,6 +6473,7 @@
             vendors = imported.vendors.map(normalizeVendorRecord);
             if (Array.isArray(imported.vendorRequests)) vendorRequests = imported.vendorRequests;
             if (Array.isArray(imported.deletedVendors)) deletedVendors = imported.deletedVendors;
+            if (Array.isArray(imported.teamChatMessages)) teamChatMessages = imported.teamChatMessages;
             if (Array.isArray(imported.teamRoster) && imported.teamRoster.length > 0) {
               teamRoster = imported.teamRoster;
               saveTeamRoster();
@@ -6492,10 +6481,12 @@
           }
           saveVendorsToStorage();
           saveVendorRequestsToStorage();
+          saveTeamChatToStorage();
           if (window.CloudSync && window.CloudSync.enabled) {
             vendors.forEach(v => window.CloudSync.saveVendor(v));
             vendorRequests.forEach(vr => window.CloudSync.saveVendorRequest(vr));
             deletedVendors.forEach(d => window.CloudSync.saveDeletedVendor(d));
+            teamChatMessages.forEach(m => window.CloudSync.saveChatMessage(m));
           }
           renderAllViews();
           const needsGeocodeCount = vendors.filter(v => isVendorMissingExactStreetCoords(v)).length;
@@ -6562,7 +6553,8 @@
       const container = document.getElementById("vrCardsContainer");
       const emptyEl = document.getElementById("vrEmptyState");
       if (!container || !emptyEl) return;
-      const savedDrafts = captureActiveCommentDrafts();
+
+      const draftSnapshot = captureActiveCommentDrafts();
 
       const totalEl = document.getElementById("vrKpiTotal");
       const openEl = document.getElementById("vrKpiOpen");
@@ -6582,7 +6574,7 @@
         if (statusFilter !== "ALL" && vr.status !== statusFilter) return false;
         if (svcFilter !== "ALL" && !(vr.services || []).includes(svcFilter)) return false;
         if (query) {
-          const candHay = (vr.vendorCandidates || []).map(c => `${c.company} ${c.repName} ${c.stage}`).join(" ");
+          const candHay = (vr.vendorCandidates || []).map(c => `${c.company} ${c.repName} ${c.stage} ${c.coordinatorNotes || ""}`).join(" ");
           const hay = `${vr.clientName} ${vr.city} ${vr.state} ${vr.siteAddress} ${vr.facilityType} ${candHay}`.toLowerCase();
           if (!hay.includes(query)) return false;
         }
@@ -6657,6 +6649,7 @@
                   <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-1.5 text-[11px] bg-white p-2.5 rounded-lg border border-slate-200 min-w-0">
                     <div class="min-w-0 break-words">
                       <strong class="text-[#0D2561]">${escapeHtml(c.company)}</strong> <span class="text-slate-500">(${escapeHtml(c.repName)})</span>
+                      ${c.coordinatorNotes ? `<div class="text-[10px] text-[#0095D9] font-medium truncate mt-0.5"><i class="fa-solid fa-note-sticky mr-1"></i>${escapeHtml(c.coordinatorNotes)}</div>` : ""}
                     </div>
                     <select onchange="updateVrCandidateStageInline('${vr.id}', '${c.id}', this.value)" class="w-full sm:w-auto max-w-full px-2 py-1 sm:py-0.5 rounded-lg sm:rounded text-xs sm:text-[10px] font-bold border truncate ${getVrCandidateStageBadgeClass(c.stage)}">
                       ${stageOpts.map(st => `<option value="${escapeHtml(st)}" ${c.stage === st ? "selected" : ""}>${escapeHtml(st)}</option>`).join("")}
@@ -6682,7 +6675,419 @@
         `;
         container.appendChild(card);
       });
-      restoreActiveCommentDrafts(savedDrafts);
+
+      restoreActiveCommentDrafts(draftSnapshot);
+    }
+
+    // =========================================================================
+    // TEAM COLLABORATION & OPERATIONS CHAT
+    // =========================================================================
+    function selectChatChannel(channelKey) {
+      if (!CHAT_CHANNELS_META[channelKey]) return;
+      activeChatChannel = channelKey;
+      Object.keys(CHAT_CHANNELS_META).forEach(key => {
+        const btn = document.getElementById(`chatChannelBtn-${key}`);
+        if (!btn) return;
+        if (key === channelKey) {
+          btn.className = "w-full px-3 py-2 rounded-xl bg-[#0D2561] text-white text-xs font-extrabold flex items-center justify-between transition";
+        } else {
+          btn.className = "w-full px-3 py-2 rounded-xl text-[#0D2561] hover:bg-white text-xs font-bold flex items-center justify-between transition";
+        }
+      });
+      const meta = CHAT_CHANNELS_META[channelKey];
+      const titleEl = document.getElementById("chatActiveChannelTitle");
+      const descEl = document.getElementById("chatActiveChannelDesc");
+      if (titleEl) titleEl.textContent = meta.title;
+      if (descEl) descEl.textContent = meta.desc;
+      renderTeamChatFeed();
+    }
+
+    function toggleChatLinkBox(forceState = null) {
+      const box = document.getElementById("chatLinkInputBox");
+      if (!box) return;
+      const show = typeof forceState === "boolean" ? forceState : box.classList.contains("hidden");
+      box.classList.toggle("hidden", !show);
+      if (show) document.getElementById("chatLinkTitleInput")?.focus();
+    }
+
+    function attachGoogleSheetOrLink() {
+      const titleInp = document.getElementById("chatLinkTitleInput");
+      const urlInp = document.getElementById("chatLinkUrlInput");
+      const rawUrl = (urlInp?.value || "").trim();
+      if (!rawUrl) {
+        showToast("Please paste a valid Google Sheet, Drive, or web URL.", "warning");
+        return;
+      }
+      const normalizedUrl = /^https?:\/\//i.test(rawUrl) ? rawUrl : `https://${rawUrl}`;
+      const lower = normalizedUrl.toLowerCase();
+      let linkType = "link";
+      let defaultLabel = "Shared Link";
+      if (lower.includes("docs.google.com/spreadsheets") || lower.includes("sheets.google.com")) {
+        linkType = "sheet";
+        defaultLabel = "Google Sheet";
+      } else if (lower.includes("docs.google.com/document")) {
+        linkType = "doc";
+        defaultLabel = "Google Doc";
+      } else if (lower.includes("drive.google.com")) {
+        linkType = "drive";
+        defaultLabel = "Google Drive File";
+      }
+
+      const label = (titleInp?.value || "").trim() || defaultLabel;
+      pendingChatAttachments.push({
+        id: `att-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
+        kind: linkType,
+        name: label,
+        url: normalizedUrl
+      });
+
+      if (titleInp) titleInp.value = "";
+      if (urlInp) urlInp.value = "";
+      toggleChatLinkBox(false);
+      renderPendingChatAttachments();
+      showToast(`Attached ${defaultLabel}!`);
+    }
+
+    function handleChatFileUpload(event, fileKind) {
+      const file = event.target.files?.[0];
+      if (!file) return;
+      if (file.size > 6 * 1024 * 1024) {
+        showToast("Please select a file smaller than 6 MB.", "warning");
+        event.target.value = "";
+        return;
+      }
+
+      const reader = new FileReader();
+      reader.onload = function (e) {
+        const dataUrl = e.target.result;
+        if (fileKind === "image") {
+          const img = new Image();
+          img.onload = function () {
+            const canvas = document.createElement("canvas");
+            const maxDim = 960;
+            let w = img.width;
+            let h = img.height;
+            if (w > maxDim || h > maxDim) {
+              if (w > h) { h = Math.round((h * maxDim) / w); w = maxDim; }
+              else { w = Math.round((w * maxDim) / h); h = maxDim; }
+            }
+            canvas.width = w;
+            canvas.height = h;
+            const ctx = canvas.getContext("2d");
+            ctx.drawImage(img, 0, 0, w, h);
+            const compressed = canvas.toDataURL("image/jpeg", 0.78);
+            pendingChatAttachments.push({
+              id: `att-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
+              kind: "image",
+              name: file.name,
+              dataUrl: compressed
+            });
+            renderPendingChatAttachments();
+            showToast(`Photo "${file.name}" ready to send!`);
+          };
+          img.src = dataUrl;
+        } else {
+          if (dataUrl.length > 900000) {
+            showToast("For PDFs/docs larger than ~650 KB, upload to Google Drive & use 'Share Google Sheet / Link'.", "warning");
+            return;
+          }
+          pendingChatAttachments.push({
+            id: `att-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
+            kind: "file",
+            name: file.name,
+            mimeType: file.type || "application/pdf",
+            dataUrl
+          });
+          renderPendingChatAttachments();
+          showToast(`Document "${file.name}" attached!`);
+        }
+      };
+      reader.readAsDataURL(file);
+      event.target.value = "";
+    }
+
+    function removePendingChatAttachment(idx) {
+      pendingChatAttachments.splice(idx, 1);
+      renderPendingChatAttachments();
+    }
+
+    function renderPendingChatAttachments() {
+      const bar = document.getElementById("chatPendingAttachmentsBar");
+      if (!bar) return;
+      if (pendingChatAttachments.length === 0) {
+        bar.classList.add("hidden");
+        bar.innerHTML = "";
+        return;
+      }
+      bar.classList.remove("hidden");
+      bar.innerHTML = pendingChatAttachments.map((att, idx) => {
+        const icon = att.kind === "image"
+          ? "fa-image text-[#0095D9]"
+          : (att.kind === "sheet"
+              ? "fa-table text-emerald-600"
+              : (att.kind === "file" ? "fa-file-pdf text-rose-600" : "fa-link text-indigo-600"));
+        return `
+          <div class="inline-flex items-center gap-2 px-2.5 py-1.5 rounded-lg bg-white border border-slate-300 text-xs font-bold text-[#0D2561] shadow-sm">
+            <i class="fa-solid ${icon}"></i>
+            <span class="max-w-[180px] truncate">${escapeHtml(att.name)}</span>
+            <button type="button" onclick="removePendingChatAttachment(${idx})" class="text-rose-600 hover:text-rose-800 font-extrabold ml-1">&times;</button>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function handleChatInputKeydown(event) {
+      if (event.key === "Enter" && !event.shiftKey) {
+        event.preventDefault();
+        submitTeamChatMessage(event);
+      }
+    }
+
+    function submitTeamChatMessage(event) {
+      if (event) event.preventDefault();
+      const inputEl = document.getElementById("teamChatMessageInput");
+      const text = (inputEl?.value || "").trim();
+      if (!text && pendingChatAttachments.length === 0) {
+        showToast("Type a message or attach a photo, PDF, or Google Sheet first.", "warning");
+        return;
+      }
+
+      const actorName = getResolvedLoggedInActorName();
+      const actorTitle = currentAuthProfile?.title || "";
+      const now = formatAuditTimestamp();
+
+      const msgObj = {
+        id: `chat-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
+        channel: activeChatChannel,
+        author: actorName,
+        authorTitle: actorTitle,
+        text,
+        attachments: [...pendingChatAttachments],
+        pinned: false,
+        timestamp: now,
+        createdTs: Date.now()
+      };
+
+      teamChatMessages.push(msgObj);
+      if (inputEl) inputEl.value = "";
+      pendingChatAttachments = [];
+      renderPendingChatAttachments();
+      syncChatMessageToCloud(msgObj);
+
+      const channelTitle = CHAT_CHANNELS_META[activeChatChannel]?.title || "#general-operations";
+      const preview = text || `Shared ${msgObj.attachments.length} attachment(s)`;
+      pushInAppNotification({
+        type: "chat",
+        title: `Team Chat (${channelTitle})`,
+        message: `${actorName}: ${preview}`,
+        targetScope: "ALL_TEAM",
+        refType: "chat",
+        refId: activeChatChannel
+      });
+
+      renderAllViews();
+      const stream = document.getElementById("teamChatMessagesContainer");
+      if (stream) stream.scrollTop = stream.scrollHeight;
+    }
+
+    function togglePinChatMessage(msgId) {
+      const idx = teamChatMessages.findIndex(m => m.id === msgId);
+      if (idx === -1) return;
+      teamChatMessages[idx].pinned = !teamChatMessages[idx].pinned;
+      syncChatMessageToCloud(teamChatMessages[idx]);
+      renderTeamChatFeed();
+      showToast(teamChatMessages[idx].pinned ? "Pinned message to channel!" : "Unpinned message.");
+    }
+
+    function deleteChatMessage(msgId) {
+      teamChatMessages = teamChatMessages.filter(m => m.id !== msgId);
+      saveTeamChatToStorage();
+      if (window.CloudSync?.enabled) {
+        window.CloudSync.removeChatMessage(msgId);
+      }
+      renderAllViews();
+      showToast("Message deleted.", "warning");
+    }
+
+    function renderTeamChatOnlineSidebar() {
+      const onlineEl = document.getElementById("chatOnlineTeamList");
+      if (!onlineEl) return;
+      const activeList = onlineUsers.length > 0
+        ? onlineUsers
+        : (currentAuthProfile ? [{ name: currentAuthProfile.name, title: currentAuthProfile.title }] : []);
+      onlineEl.innerHTML = activeList.map(u => `
+        <div class="flex items-center gap-2 text-xs bg-white px-2.5 py-1.5 rounded-lg border border-slate-200">
+          <span class="w-2 h-2 rounded-full bg-emerald-500 shrink-0"></span>
+          <div class="min-w-0">
+            <div class="font-bold text-[#0D2561] truncate">${escapeHtml(u.name || u.email)}</div>
+            ${u.title ? `<div class="text-[10px] text-slate-400 truncate">${escapeHtml(u.title)}</div>` : ""}
+          </div>
+        </div>
+      `).join("");
+    }
+
+    function renderTeamChatPage() {
+      const actorEl = document.getElementById("chatComposerActorName");
+      if (actorEl) actorEl.textContent = getResolvedLoggedInActorName();
+
+      Object.keys(CHAT_CHANNELS_META).forEach(key => {
+        const badge = document.getElementById(`chatCount-${key}`);
+        if (badge) {
+          badge.textContent = teamChatMessages.filter(m => (m.channel || "general") === key).length;
+        }
+      });
+
+      const vaultEl = document.getElementById("chatSharedVaultList");
+      const vaultCountEl = document.getElementById("chatVaultCount");
+      const allAttachments = [];
+      [...teamChatMessages].sort((a, b) => (b.createdTs || 0) - (a.createdTs || 0)).forEach(m => {
+        (m.attachments || []).forEach(att => {
+          allAttachments.push({ ...att, author: m.author, timestamp: m.timestamp });
+        });
+      });
+
+      if (vaultCountEl) vaultCountEl.textContent = `${allAttachments.length} item${allAttachments.length === 1 ? "" : "s"}`;
+      if (vaultEl) {
+        if (allAttachments.length === 0) {
+          vaultEl.innerHTML = `<p class="text-[11px] text-slate-400 italic">No shared files or sheets yet.</p>`;
+        } else {
+          vaultEl.innerHTML = allAttachments.slice(0, 12).map(att => {
+            const href = att.url || att.dataUrl || "#";
+            const downloadAttr = att.dataUrl ? `download="${escapeHtml(att.name)}"` : `target="_blank" rel="noopener noreferrer"`;
+            const icon = att.kind === "image"
+              ? "fa-image text-[#0095D9]"
+              : (att.kind === "sheet"
+                  ? "fa-table text-emerald-600"
+                  : (att.kind === "file" ? "fa-file-pdf text-rose-600" : "fa-link text-indigo-600"));
+            return `
+              <a href="${escapeHtml(href)}" ${downloadAttr} class="block p-2 rounded-lg bg-white hover:bg-sky-50 border border-slate-200 transition text-[11px]">
+                <div class="font-bold text-[#0D2561] truncate flex items-center gap-1.5">
+                  <i class="fa-solid ${icon} shrink-0"></i>
+                  <span class="truncate">${escapeHtml(att.name)}</span>
+                </div>
+                <div class="text-[9px] text-slate-400 mt-0.5 truncate">By ${escapeHtml(att.author)}</div>
+              </a>
+            `;
+          }).join("");
+        }
+      }
+
+      renderTeamChatOnlineSidebar();
+      renderTeamChatFeed();
+    }
+
+    function renderTeamChatFeed() {
+      const container = document.getElementById("teamChatMessagesContainer");
+      const pinnedBanner = document.getElementById("chatPinnedBanner");
+      if (!container) return;
+
+      const query = (document.getElementById("chatSearchInput")?.value || "").trim().toLowerCase();
+      const channelMsgs = teamChatMessages
+        .filter(m => (m.channel || "general") === activeChatChannel)
+        .filter(m => {
+          if (!query) return true;
+          const attHay = (m.attachments || []).map(a => a.name).join(" ");
+          return `${m.author} ${m.text} ${attHay}`.toLowerCase().includes(query);
+        })
+        .sort((a, b) => (a.createdTs || 0) - (b.createdTs || 0));
+
+      const pinnedMsgs = channelMsgs.filter(m => m.pinned);
+      if (pinnedBanner) {
+        if (pinnedMsgs.length > 0) {
+          const latestPin = pinnedMsgs[pinnedMsgs.length - 1];
+          pinnedBanner.classList.remove("hidden");
+          pinnedBanner.innerHTML = `
+            <div class="flex items-center gap-2 min-w-0">
+              <i class="fa-solid fa-thumbtack text-amber-600 shrink-0"></i>
+              <span class="font-extrabold text-[#0D2561] shrink-0">Pinned:</span>
+              <span class="text-slate-700 truncate">${escapeHtml(latestPin.text || (latestPin.attachments?.[0]?.name || "Shared resource"))}</span>
+            </div>
+            <button type="button" onclick="togglePinChatMessage('${latestPin.id}')" class="text-[10px] font-bold text-amber-800 hover:underline shrink-0">Unpin</button>
+          `;
+        } else {
+          pinnedBanner.classList.add("hidden");
+        }
+      }
+
+      if (channelMsgs.length === 0) {
+        container.innerHTML = `
+          <div class="py-12 text-center space-y-2">
+            <div class="w-12 h-12 rounded-2xl bg-[#EBF1F8] text-[#0095D9] flex items-center justify-center mx-auto text-xl">
+              <i class="fa-solid fa-comments"></i>
+            </div>
+            <h4 class="font-display font-extrabold text-sm text-[#0D2561]">No messages in ${CHAT_CHANNELS_META[activeChatChannel]?.title || "this channel"} yet</h4>
+            <p class="text-xs text-slate-500 max-w-md mx-auto">Start the conversation below—upload site photos, attach PDFs, or share live Google Sheets with Operations.</p>
+          </div>
+        `;
+        return;
+      }
+
+      const myName = getResolvedLoggedInActorName().toLowerCase();
+      const isAdmin = currentAuthProfile && currentAuthProfile.role === "admin";
+
+      container.innerHTML = channelMsgs.map(m => {
+        const isMine = (m.author || "").trim().toLowerCase() === myName;
+        const canDelete = isMine || isAdmin;
+        const attachmentsHtml = (m.attachments || []).map(att => {
+          if (att.kind === "image" && att.dataUrl) {
+            return `
+              <div class="mt-2 rounded-xl overflow-hidden border border-slate-200 bg-white max-w-sm">
+                <img src="${att.dataUrl}" alt="${escapeHtml(att.name)}" class="max-h-56 w-auto object-contain bg-slate-100" />
+                <div class="px-3 py-1.5 bg-slate-50 border-t border-slate-200 flex items-center justify-between text-[11px]">
+                  <span class="font-bold text-[#0D2561] truncate">${escapeHtml(att.name)}</span>
+                  <a href="${att.dataUrl}" download="${escapeHtml(att.name)}" class="text-[#0095D9] font-extrabold hover:underline shrink-0 ml-2"><i class="fa-solid fa-download mr-1"></i>Download</a>
+                </div>
+              </div>
+            `;
+          }
+          if (att.kind === "file" && att.dataUrl) {
+            return `
+              <a href="${att.dataUrl}" download="${escapeHtml(att.name)}" class="mt-2 inline-flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl bg-rose-50 hover:bg-rose-100 border border-rose-200 text-xs font-bold text-[#0D2561] transition">
+                <i class="fa-solid fa-file-pdf text-rose-600 text-base"></i>
+                <div>
+                  <div class="font-extrabold">${escapeHtml(att.name)}</div>
+                  <div class="text-[10px] text-rose-700 font-semibold">Click to download document</div>
+                </div>
+              </a>
+            `;
+          }
+          const isSheet = att.kind === "sheet";
+          return `
+            <a href="${escapeHtml(att.url || "#")}" target="_blank" rel="noopener noreferrer" class="mt-2 inline-flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl ${isSheet ? "bg-emerald-50 hover:bg-emerald-100 border-emerald-200" : "bg-indigo-50 hover:bg-indigo-100 border-indigo-200"} border text-xs font-bold text-[#0D2561] transition">
+              <i class="fa-solid ${isSheet ? "fa-table text-emerald-600" : "fa-link text-indigo-600"} text-base"></i>
+              <div>
+                <div class="font-extrabold">${escapeHtml(att.name)}</div>
+                <div class="text-[10px] ${isSheet ? "text-emerald-700" : "text-indigo-700"} font-semibold truncate max-w-xs">${escapeHtml(att.url || "")}</div>
+              </div>
+              <i class="fa-solid fa-arrow-up-right-from-square text-[10px] text-slate-400 ml-1"></i>
+            </a>
+          `;
+        }).join("");
+
+        return `
+          <div class="p-3.5 rounded-2xl ${m.pinned ? "bg-amber-50/60 border-amber-300" : "bg-white border-slate-200"} border shadow-sm space-y-1.5">
+            <div class="flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2 flex-wrap">
+                <span class="font-extrabold text-xs text-[#0D2561]">${escapeHtml(m.author)}</span>
+                ${m.authorTitle ? `<span class="px-2 py-0.5 rounded-full bg-[#EBF1F8] text-[#0D2561] text-[10px] font-bold">${escapeHtml(m.authorTitle)}</span>` : ""}
+                <span class="text-[10px] text-slate-400">${escapeHtml(m.timestamp)}</span>
+              </div>
+              <div class="flex items-center gap-1">
+                <button type="button" onclick="togglePinChatMessage('${m.id}')" title="${m.pinned ? "Unpin" : "Pin message"}" class="w-6 h-6 rounded-lg hover:bg-amber-100 text-slate-400 hover:text-amber-700 flex items-center justify-center text-[11px] transition">
+                  <i class="fa-solid fa-thumbtack"></i>
+                </button>
+                ${canDelete ? `
+                  <button type="button" onclick="deleteChatMessage('${m.id}')" title="Delete message" class="w-6 h-6 rounded-lg hover:bg-rose-100 text-slate-400 hover:text-rose-600 flex items-center justify-center text-[11px] transition">
+                    <i class="fa-solid fa-trash"></i>
+                  </button>
+                ` : ""}
+              </div>
+            </div>
+            ${m.text ? `<p class="text-xs text-slate-800 whitespace-pre-wrap leading-relaxed">${escapeHtml(m.text)}</p>` : ""}
+            ${attachmentsHtml}
+          </div>
+        `;
+      }).join("");
     }
 
     // =========================================================================
@@ -7400,6 +7805,14 @@
       });
 
       syncVendorUpsertToCloud(vendors[idx]);
+      pushInAppNotification({
+        type: "compliance",
+        title: `Compliance Update: ${vendors[idx].company}`,
+        message: `${actorName}: ${presetMessage}`,
+        targetScope: "ALL_TEAM",
+        refType: "vendor",
+        refId: vendors[idx].id
+      });
       renderCommentThreadFeed(vendors[idx]);
       renderAllViews();
       showToast(
