@@ -5236,7 +5236,7 @@
       });
       renderAllViews();
       if (!document.getElementById("vrDetailModal").classList.contains("hidden")) {
-        openVrDetailModal(vrId);
+        openVrDetailModal(vrId, { scrollToBottom: true });
       }
       showToast("Collaboration note added to VR!");
     }
@@ -5268,9 +5268,16 @@
       copyText(summary, "VR details copied to clipboard!");
     }
 
-    function openVrDetailModal(vrId) {
+    function openVrDetailModal(vrId, options = {}) {
       const vr = vendorRequests.find(item => item.id === vrId);
       if (!vr) return;
+      const modalEl = document.getElementById("vrDetailModal");
+      const wasAlreadyOpen = modalEl && !modalEl.classList.contains("hidden") && activeVrDetailModalId === vr.id;
+      const prevBodyScrollTop = wasAlreadyOpen ? (document.getElementById("vrDetailBody")?.scrollTop ?? 0) : 0;
+      const prevCommentsScrollBox = wasAlreadyOpen ? document.getElementById(`vrDetailCommentsScrollBox-${vr.id}`) : null;
+      const prevCommentsScrollTop = prevCommentsScrollBox ? prevCommentsScrollBox.scrollTop : 0;
+      const shouldScrollToBottom = options.scrollToBottom === true || !wasAlreadyOpen;
+
       const modalDraft = document.getElementById(`vrCommentInput-modal-${vr.id}`)?.value || "";
       activeVrDetailModalId = vr.id;
       const displayTitle = `${vr.clientName} - ${vr.city}, ${vr.state}`;
@@ -5446,9 +5453,17 @@
       `;
 
       document.getElementById("vrDetailModal").classList.remove("hidden");
+      const detailBodyEl = document.getElementById("vrDetailBody");
       const commentsScrollBox = document.getElementById(`vrDetailCommentsScrollBox-${vr.id}`);
       if (commentsScrollBox) {
-        commentsScrollBox.scrollTop = commentsScrollBox.scrollHeight;
+        if (shouldScrollToBottom) {
+          commentsScrollBox.scrollTop = commentsScrollBox.scrollHeight;
+        } else {
+          commentsScrollBox.scrollTop = prevCommentsScrollTop;
+        }
+      }
+      if (detailBodyEl && wasAlreadyOpen && !shouldScrollToBottom) {
+        detailBodyEl.scrollTop = prevBodyScrollTop;
       }
     }
 
@@ -5456,7 +5471,7 @@
       if (isUserActivelyTypingInVrOrChat()) return;
       const modal = document.getElementById("vrDetailModal");
       if (modal && !modal.classList.contains("hidden") && activeVrDetailModalId) {
-        openVrDetailModal(activeVrDetailModalId);
+        openVrDetailModal(activeVrDetailModalId, { scrollToBottom: false });
       }
     };
 
