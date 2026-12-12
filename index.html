@@ -154,16 +154,16 @@
       <div class="bg-[#081842] px-6 py-5 text-white border-b border-[#0095D9]/30">
         <div class="flex items-center justify-between gap-3">
           <div class="flex items-center gap-3 min-w-0">
-            <div class="w-10 h-10 rounded-2xl bg-[#0095D9]/20 border border-[#0095D9]/50 flex items-center justify-center text-[#FBC738] text-lg shadow-inner shrink-0">
+            <div class="w-11 h-11 rounded-2xl bg-[#0095D9]/20 border border-[#0095D9]/40 flex items-center justify-center text-[#FBC738] text-xl shrink-0">
               <i class="fa-solid fa-shield-halved"></i>
             </div>
             <div class="min-w-0">
-              <span class="inline-block text-[10px] font-extrabold uppercase tracking-widest text-[#7dd3fc] bg-[#0095D9]/20 px-2 py-0.5 rounded-full mb-1">Authorized Team Access Only</span>
+              <span class="text-[10px] font-extrabold uppercase tracking-widest text-[#7dd3fc] block">Authorized Team Access Only</span>
               <h1 class="font-display font-extrabold text-base sm:text-lg leading-tight text-white">Agile Facility Solutions</h1>
               <p class="text-xs text-slate-300 font-medium">Vendor Management System</p>
             </div>
           </div>
-          <div class="bg-white rounded-xl px-2.5 py-1.5 shadow-md border border-white/40 flex items-center justify-center shrink-0">
+          <div class="bg-white rounded-xl px-2.5 py-1.5 shadow-md flex items-center justify-center shrink-0">
             <svg viewBox="0 0 540 295" class="brand-logo-img h-8 sm:h-9" role="img" aria-label="Agile Facility Solutions">
               <path d="M 10 82 C 65 44, 198 42, 232 78 C 254 101, 236 126, 206 144 C 216 118, 212 96, 186 80 C 150 58, 72 62, 10 82 Z" fill="#FBC738" />
               <path d="M 102 8 L 16 232 L 54 232 L 74 176 L 136 176 L 156 232 L 196 232 L 112 8 Z M 106 66 L 126 144 L 84 144 Z" fill="#0B2560" />
@@ -5824,27 +5824,209 @@
       }
     }
 
+    let adminEditingUserEmail = null;
+
+    function toggleEditAuthorizedUser(email) {
+      const clean = (email || "").trim().toLowerCase();
+      adminEditingUserEmail = adminEditingUserEmail === clean ? null : clean;
+      renderAdminAuthorizedUsersList();
+    }
+
+    function toggleAdminEditRoleBox(email) {
+      const safeId = email.replace(/[^a-z0-9]/gi, "_");
+      const roleSel = document.getElementById(`adminEditRole-${safeId}`);
+      const pagesBox = document.getElementById(`adminEditPagesBox-${safeId}`);
+      if (roleSel && pagesBox) {
+        pagesBox.classList.toggle("hidden", roleSel.value === "admin");
+      }
+    }
+
+    async function saveEditedAuthorizedUser(email) {
+      const cleanEmail = (email || "").trim().toLowerCase();
+      const idx = authorizedUsers.findIndex(u => (u.email || "").trim().toLowerCase() === cleanEmail);
+      if (idx === -1) return;
+
+      const safeId = cleanEmail.replace(/[^a-z0-9]/gi, "_");
+      const nameVal = (document.getElementById(`adminEditName-${safeId}`)?.value || "").trim();
+      const titleVal = (document.getElementById(`adminEditTitle-${safeId}`)?.value || "").trim();
+      const roleVal = cleanEmail === "jcorrado@agilefacilitysolutions.com"
+        ? "admin"
+        : (document.getElementById(`adminEditRole-${safeId}`)?.value || "member");
+
+      if (!nameVal) {
+        showToast("Full name cannot be empty.", true);
+        return;
+      }
+
+      const checkedPages = roleVal === "admin"
+        ? ["overview", "map", "requests", "directory", "deleted", "chat"]
+        : Array.from(document.querySelectorAll(`input[name="adminEditPages-${safeId}"]:checked`)).map(cb => cb.value);
+
+      const finalPages = checkedPages.length > 0 ? checkedPages : ["overview"];
+      const updatedRecord = {
+        ...authorizedUsers[idx],
+        email: cleanEmail,
+        name: nameVal,
+        title: titleVal,
+        role: roleVal,
+        allowedPages: finalPages
+      };
+
+      try {
+        const saved = await window.CloudSync?.addAuthorizedUser(updatedRecord) || updatedRecord;
+        authorizedUsers[idx] = { ...updatedRecord, ...saved };
+        saveLocalAuthorizedUsers();
+
+        if (currentAuthProfile && currentAuthProfile.email === cleanEmail) {
+          currentAuthProfile.name = authorizedUsers[idx].name;
+          currentAuthProfile.title = authorizedUsers[idx].title;
+          currentAuthProfile.role = authorizedUsers[idx].role;
+          currentAuthProfile.allowedPages = authorizedUsers[idx].allowedPages;
+          setActiveUser(currentAuthProfile.name);
+          const userBadge = document.getElementById("authUserBadgeText");
+          if (userBadge) userBadge.textContent = currentAuthProfile.name;
+          applyPageAccessControls();
+        }
+
+        adminEditingUserEmail = null;
+        renderAdminAuthorizedUsersList();
+        showToast(`Saved permissions & profile for ${nameVal}!`);
+      } catch (err) {
+        showToast("Error saving user updates: " + err.message, true);
+      }
+    }
+
+    function formatUserLastSeenStatus(u) {
+      const cleanEmail = (u.email || "").trim().toLowerCase();
+      const onlineMatch = onlineUsers.find(o => (o.email || "").trim().toLowerCase() === cleanEmail);
+      if (onlineMatch || (currentAuthProfile && currentAuthProfile.email === cleanEmail)) {
+        return {
+          isOnline: true,
+          label: "Online Now",
+          badgeCls: "bg-emerald-100 text-emerald-800 border-emerald-200"
+        };
+      }
+      if (u.lastSeenFormatted) {
+        return {
+          isOnline: false,
+          label: `Last seen: ${u.lastSeenFormatted}`,
+          badgeCls: "bg-slate-100 text-slate-600 border-slate-200"
+        };
+      }
+      if (typeof u.lastSeenAt === "number" && u.lastSeenAt > 0) {
+        const d = new Date(u.lastSeenAt).toLocaleString("en-US", {
+          month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit"
+        });
+        return {
+          isOnline: false,
+          label: `Last seen: ${d}`,
+          badgeCls: "bg-slate-100 text-slate-600 border-slate-200"
+        };
+      }
+      return {
+        isOnline: false,
+        label: "Last seen: Never signed in yet",
+        badgeCls: "bg-amber-50 text-amber-800 border-amber-200"
+      };
+    }
+
     function renderAdminAuthorizedUsersList() {
       const list = document.getElementById("adminAuthorizedUsersList");
       const countEl = document.getElementById("adminAuthorizedCount");
       if (countEl) countEl.textContent = authorizedUsers.length;
       if (!list) return;
 
-      list.innerHTML = authorizedUsers.map(u => `
-        <div class="p-3 rounded-xl bg-[#F4F7FB] border border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
-          <div class="min-w-0">
-            <div class="flex flex-wrap items-center gap-1.5">
-              <strong class="text-[#0D2561]">${escapeHtml(u.name)}</strong>
-              <span class="px-2 py-0.5 rounded-full bg-[#0D2561] text-[#FBC738] text-[10px] font-extrabold uppercase">${escapeHtml(u.role || "member")}</span>
+      const allPageKeys = ["overview", "map", "requests", "directory", "deleted", "chat"];
+
+      list.innerHTML = authorizedUsers.map(u => {
+        const cleanEmail = (u.email || "").trim().toLowerCase();
+        const safeId = cleanEmail.replace(/[^a-z0-9]/gi, "_");
+        const isOwner = cleanEmail === "jcorrado@agilefacilitysolutions.com";
+        const isEditing = adminEditingUserEmail === cleanEmail;
+        const statusInfo = formatUserLastSeenStatus(u);
+        const userRole = isOwner ? "admin" : (u.role || "member");
+        const userPages = userRole === "admin"
+          ? allPageKeys
+          : (Array.isArray(u.allowedPages) && u.allowedPages.length > 0 ? u.allowedPages : ["overview", "requests", "directory", "chat"]);
+
+        return `
+          <div class="p-3.5 rounded-xl bg-[#F4F7FB] border ${isEditing ? "border-[#0095D9] ring-2 ring-[#0095D9]/20 bg-white" : "border-slate-200"} space-y-2.5 text-xs transition">
+            <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-2">
+              <div class="min-w-0 flex-1 space-y-1">
+                <div class="flex flex-wrap items-center gap-1.5">
+                  <strong class="text-[#0D2561] text-xs sm:text-sm">${escapeHtml(u.name)}</strong>
+                  <span class="px-2 py-0.5 rounded-full bg-[#0D2561] text-[#FBC738] text-[10px] font-extrabold uppercase">${escapeHtml(userRole)}</span>
+                  <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full border text-[10px] font-bold ${statusInfo.badgeCls}">
+                    ${statusInfo.isOnline ? `<span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-ping"></span>` : `<i class="fa-regular fa-clock text-[9px]"></i>`}
+                    <span>${escapeHtml(statusInfo.label)}</span>
+                  </span>
+                </div>
+                <p class="text-[11px] text-slate-600 break-all">
+                  <span>${escapeHtml(u.email)}</span>
+                  <span class="mx-1 text-slate-300">•</span>
+                  <strong class="text-[#0D2561]">${escapeHtml(u.title || "No position set")}</strong>
+                </p>
+                ${!isEditing ? `
+                  <div class="flex flex-wrap gap-1 pt-1">
+                    ${userPages.map(p => `<span class="px-2 py-0.5 rounded bg-white border border-slate-200 text-[#0D2561] text-[10px] font-semibold">${escapeHtml(PORTAL_PAGES_META[p]?.short || p)}</span>`).join("")}
+                  </div>
+                ` : ""}
+              </div>
+
+              <div class="flex items-center gap-1.5 shrink-0 self-start">
+                <button type="button" onclick="toggleEditAuthorizedUser('${escapeHtml(cleanEmail)}')" class="px-2.5 py-1 rounded-lg ${isEditing ? "bg-slate-200 text-slate-700" : "bg-[#0D2561] hover:bg-[#0095D9] text-white"} font-bold transition flex items-center gap-1">
+                  <i class="fa-solid ${isEditing ? "fa-xmark" : "fa-pen-to-square"}"></i>
+                  <span>${isEditing ? "Cancel" : "Edit"}</span>
+                </button>
+                ${!isOwner ? `
+                  <button type="button" onclick="removeAuthorizedUserFromAdmin('${escapeHtml(cleanEmail)}')" class="px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-600 text-rose-600 hover:text-white font-bold transition">Remove</button>
+                ` : `<span class="px-2 py-1 rounded-lg bg-emerald-50 border border-emerald-200 text-[10px] font-extrabold text-emerald-700">Primary Owner</span>`}
+              </div>
             </div>
-            <p class="text-[11px] text-slate-600 break-all">${escapeHtml(u.email)} • <strong>${escapeHtml(u.title || "Member")}</strong></p>
-            <p class="text-[10px] text-slate-400 mt-0.5">Pages: ${escapeHtml((u.allowedPages || []).join(", "))}</p>
+
+            ${isEditing ? `
+              <div class="pt-2.5 border-t border-slate-200 space-y-3">
+                <div class="grid grid-cols-1 sm:grid-cols-12 gap-2">
+                  <div class="sm:col-span-4">
+                    <label class="block text-[10px] font-bold text-[#0D2561] mb-1">Full Name *</label>
+                    <input type="text" id="adminEditName-${safeId}" value="${escapeHtml(u.name || "")}" class="w-full px-2.5 py-1.5 text-xs bg-[#F4F7FB] border border-slate-300 rounded-lg focus:ring-2 focus:ring-[#0095D9] outline-none" />
+                  </div>
+                  <div class="sm:col-span-5">
+                    <label class="block text-[10px] font-bold text-[#0D2561] mb-1">Position / Job Title *</label>
+                    <input type="text" id="adminEditTitle-${safeId}" value="${escapeHtml(u.title || "")}" placeholder="e.g. National Accounts Manager" class="w-full px-2.5 py-1.5 text-xs bg-[#F4F7FB] border border-slate-300 rounded-lg focus:ring-2 focus:ring-[#0095D9] outline-none" />
+                  </div>
+                  <div class="sm:col-span-3">
+                    <label class="block text-[10px] font-bold text-[#0D2561] mb-1">Access Role</label>
+                    <select id="adminEditRole-${safeId}" onchange="toggleAdminEditRoleBox('${escapeHtml(cleanEmail)}')" ${isOwner ? "disabled" : ""} class="w-full px-2 py-1.5 text-xs font-bold bg-[#F4F7FB] border border-slate-300 rounded-lg outline-none">
+                      <option value="member" ${userRole === "member" ? "selected" : ""}>Team Member</option>
+                      <option value="admin" ${userRole === "admin" ? "selected" : ""}>VMS Admin</option>
+                    </select>
+                  </div>
+                </div>
+
+                <div id="adminEditPagesBox-${safeId}" class="${userRole === "admin" ? "hidden" : ""} p-2.5 rounded-xl bg-[#F4F7FB] border border-slate-200 space-y-1.5">
+                  <span class="block text-[10px] font-extrabold uppercase tracking-wider text-[#0D2561]">Allowed Portal Pages</span>
+                  <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-1.5">
+                    ${allPageKeys.map(pk => `
+                      <label class="flex items-center gap-1.5 p-1.5 rounded-lg bg-white border border-slate-200 cursor-pointer text-[11px]">
+                        <input type="checkbox" name="adminEditPages-${safeId}" value="${pk}" ${userPages.includes(pk) ? "checked" : ""} class="rounded text-[#0095D9]" />
+                        <span class="font-semibold text-[#0D2561]">${escapeHtml(PORTAL_PAGES_META[pk]?.label || pk)}</span>
+                      </label>
+                    `).join("")}
+                  </div>
+                </div>
+
+                <div class="flex justify-end gap-2">
+                  <button type="button" onclick="toggleEditAuthorizedUser('${escapeHtml(cleanEmail)}')" class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold">Cancel</button>
+                  <button type="button" onclick="saveEditedAuthorizedUser('${escapeHtml(cleanEmail)}')" class="px-4 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold shadow-sm flex items-center gap-1.5">
+                    <i class="fa-solid fa-check"></i> Save User & Permissions
+                  </button>
+                </div>
+              </div>
+            ` : ""}
           </div>
-          ${u.email !== "jcorrado@agilefacilitysolutions.com" ? `
-            <button type="button" onclick="removeAuthorizedUserFromAdmin('${escapeHtml(u.email)}')" class="px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-600 text-rose-600 hover:text-white font-bold shrink-0 self-start sm:self-center">Remove</button>
-          ` : `<span class="text-[10px] font-bold text-emerald-700 shrink-0">Primary Owner</span>`}
-        </div>
-      `).join("");
+        `;
+      }).join("");
     }
 
     async function syncSeedDataToFirestore() {
