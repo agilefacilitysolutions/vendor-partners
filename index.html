@@ -3066,23 +3066,48 @@
     // =========================================================================
     // REAL-TIME IN-APP BELL NOTIFICATION CENTER
     // =========================================================================
-    function playNotificationChime() {
-      if (!notificationSoundEnabled) return;
+    let sharedAudioCtx = null;
+
+    function unlockNotificationAudioContext() {
       try {
         const AudioCtx = window.AudioContext || window.webkitAudioContext;
         if (!AudioCtx) return;
-        const ctx = new AudioCtx();
+        if (!sharedAudioCtx) {
+          sharedAudioCtx = new AudioCtx();
+        }
+        if (sharedAudioCtx.state === "suspended") {
+          sharedAudioCtx.resume().catch(() => {});
+        }
+      } catch (e) {}
+    }
+
+    // Unlock Web Audio on any user interaction so background Firestore alerts always chime
+    ["click", "touchstart", "keydown"].forEach(evtName => {
+      document.addEventListener(evtName, unlockNotificationAudioContext, { passive: true });
+    });
+
+    function playNotificationChime() {
+      if (!notificationSoundEnabled) return;
+      try {
+        unlockNotificationAudioContext();
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return;
+        const ctx = sharedAudioCtx || new AudioCtx();
+        if (ctx.state === "suspended") {
+          ctx.resume().catch(() => {});
+        }
+        const now = ctx.currentTime;
         const osc = ctx.createOscillator();
         const gain = ctx.createGain();
-        osc.type = "sine";
-        osc.frequency.setValueAtTime(660, ctx.currentTime);
-        osc.frequency.exponentialRampToValueAtTime(880, ctx.currentTime + 0.12);
-        gain.gain.setValueAtTime(0.06, ctx.currentTime);
-        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.25);
+        osc.type = "triangle";
+        osc.frequency.setValueAtTime(660, now);
+        osc.frequency.setValueAtTime(880, now + 0.11);
+        gain.gain.setValueAtTime(0.14, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.35);
         osc.connect(gain);
         gain.connect(ctx.destination);
-        osc.start();
-        osc.stop(ctx.currentTime + 0.26);
+        osc.start(now);
+        osc.stop(now + 0.36);
       } catch (e) {}
     }
 
@@ -3094,6 +3119,10 @@
           ? `<i class="fa-solid fa-volume-high"></i>`
           : `<i class="fa-solid fa-volume-xmark text-slate-400"></i>`;
       }
+      if (notificationSoundEnabled) {
+        unlockNotificationAudioContext();
+        playNotificationChime();
+      }
       showToast(notificationSoundEnabled ? "Notification chime enabled" : "Notification chime muted");
     }
 
@@ -3101,26 +3130,33 @@
       if (!currentAuthProfile) return false;
       if (currentAuthProfile.role === "admin") return true;
       const title = (currentAuthProfile.title || "").trim().toLowerCase();
-      return title.includes("vendor coordinator");
+      return title.includes("vendor coordinator") || title.includes("coordinator") || title.includes("vms admin");
     }
 
     function isCurrentUserVpOfOperations() {
       if (!currentAuthProfile) return false;
       const title = (currentAuthProfile.title || "").trim().toLowerCase();
-      return title.includes("vice president of operations") || title.includes("vp of operations") || title.includes("vp operations");
+      return title.includes("vice president") || title.includes("vp of operations") || title.includes("vp operations");
     }
 
     function isNotificationTargetedToCurrentUser(n) {
-      if (!currentAuthProfile) return false;
+      if (!currentAuthProfile || !n) return false;
       const myEmail = (currentAuthProfile.email || "").trim().toLowerCase();
       const myName = (currentAuthProfile.name || "").trim().toLowerCase();
+      const fbDisplayName = (window.CloudSync?.user?.displayName || "").trim().toLowerCase();
       const actorEmail = (n.actorEmail || "").trim().toLowerCase();
       const actorName = (n.actorName || "").trim().toLowerCase();
 
-      if ((myEmail && actorEmail === myEmail) || (myName && actorName === myName)) return false;
+      // Exclude alerts triggered by the current user themselves
+      if ((myEmail && actorEmail && actorEmail === myEmail) || (myName && actorName && actorName === myName)) {
+        return false;
+      }
 
-      if (n.targetEmail && n.targetEmail.trim().toLowerCase() === myEmail) return true;
-      if (n.targetName && n.targetName.trim().toLowerCase() === myName) return true;
+      const targetEmail = (n.targetEmail || "").trim().toLowerCase();
+      const targetName = (n.targetName || "").trim().toLowerCase();
+
+      if (targetEmail && myEmail && targetEmail === myEmail) return true;
+      if (targetName && ((myName && targetName === myName) || (fbDisplayName && targetName === fbDisplayName))) return true;
       if ((n.targetScope === "VR_OWNER" || n.refType === "vr") && isCurrentUserVpOfOperations()) return true;
       if (n.targetScope === "VENDOR_COORDINATORS" && isCurrentUserVendorCoordinator()) return true;
       if (n.targetScope === "ALL_TEAM") return true;
@@ -3129,9 +3165,10 @@
 
     function isNotificationReadByMe(n) {
       if (!currentAuthProfile) return true;
-      const myKey = (currentAuthProfile.email || currentAuthProfile.name || "").trim().toLowerCase();
-      const readBy = Array.isArray(n.readBy) ? n.readBy.map(x => String(x).toLowerCase()) : [];
-      return readBy.includes(myKey);
+      const myEmail = (currentAuthProfile.email || "").trim().toLowerCase();
+      const myName = (currentAuthProfile.name || "").trim().toLowerCase();
+      const readBy = Array.isArray(n.readBy) ? n.readBy.map(x => String(x).trim().toLowerCase()) : [];
+      return (myEmail && readBy.includes(myEmail)) || (myName && readBy.includes(myName));
     }
 
     function getNotificationSortTimestamp(n) {
@@ -3149,12 +3186,30 @@
     function handleIncomingNotificationsSnapshot(remoteList) {
       const sorted = [...(remoteList || [])].sort((a, b) => getNotificationSortTimestamp(b) - getNotificationSortTimestamp(a));
 
-      if (notificationsInitialized && currentAuthProfile) {
+      if (!currentAuthProfile) {
+        appNotifications = sorted;
+        saveNotificationsToStorage();
+        return;
+      }
+
+      if (notificationsInitialized) {
         const brandNewForMe = sorted.filter(n => !knownNotificationIds.has(n.id) && isNotificationTargetedToCurrentUser(n));
         if (brandNewForMe.length > 0) {
           const newest = brandNewForMe[0];
           playNotificationChime();
           showToast(`${newest.title}: ${newest.message}`);
+        }
+      } else {
+        // On initial load, chime if there is a very recent unread alert (< 90 seconds old)
+        const now = Date.now();
+        const freshUnread = sorted.filter(n =>
+          isNotificationTargetedToCurrentUser(n) &&
+          !isNotificationReadByMe(n) &&
+          (now - getNotificationSortTimestamp(n)) < 90000
+        );
+        if (freshUnread.length > 0) {
+          playNotificationChime();
+          showToast(`${freshUnread[0].title}: ${freshUnread[0].message}`);
         }
       }
 
@@ -3167,12 +3222,13 @@
 
     async function pushInAppNotification({ type, title, message, targetName = "", targetEmail = "", targetScope = "USER", refType = "", refId = "" }) {
       const actorName = getResolvedLoggedInActorName();
-      const actorEmail = currentAuthProfile?.email || "";
-      const myKey = (actorEmail || actorName).trim().toLowerCase();
+      const actorEmail = (currentAuthProfile?.email || window.CloudSync?.user?.email || "").trim().toLowerCase();
+      const myKey = actorEmail || actorName.trim().toLowerCase();
 
       let resolvedEmail = (targetEmail || "").trim().toLowerCase();
       if (!resolvedEmail && targetName) {
-        const matchedUser = authorizedUsers.find(u => (u.name || "").trim().toLowerCase() === targetName.trim().toLowerCase());
+        const cleanTarget = targetName.trim().toLowerCase();
+        const matchedUser = authorizedUsers.find(u => (u.name || "").trim().toLowerCase() === cleanTarget);
         if (matchedUser) resolvedEmail = (matchedUser.email || "").trim().toLowerCase();
       }
 
@@ -3199,7 +3255,11 @@
       renderNotificationCenterUI();
 
       if (window.CloudSync?.enabled) {
-        await window.CloudSync.saveNotification(notifObj);
+        try {
+          await window.CloudSync.saveNotification(notifObj);
+        } catch (err) {
+          console.error("Failed to save notification to Firestore:", err);
+        }
       }
     }
 
