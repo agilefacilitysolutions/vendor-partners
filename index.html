@@ -2759,12 +2759,6 @@
             authorizedUsers = update.data;
             saveLocalAuthorizedUsers();
             backfillVrOwnerTitlesIfAdmin();
-            if (!isUserActivelyTypingInVrOrChat()) {
-              renderAllViews();
-            }
-            if (!document.getElementById("adminPanelModal")?.classList.contains("hidden")) {
-              renderAdminAuthorizedUsersList();
-            }
             if (currentAuthProfile) {
               const latestMe = authorizedUsers.find(u => u.email === currentAuthProfile.email);
               if (latestMe) {
@@ -2780,6 +2774,13 @@
                   applyPageAccessControls();
                 }
               }
+            }
+            renderNotificationCenterUI();
+            if (!isUserActivelyTypingInVrOrChat()) {
+              renderAllViews();
+            }
+            if (!document.getElementById("adminPanelModal")?.classList.contains("hidden")) {
+              renderAdminAuthorizedUsersList();
             }
           } else if (update.type === "online_presence") {
             onlineUsers = update.data;
@@ -2974,6 +2975,8 @@
 
     window.onAuthorizedSessionReady = function (profile) {
       currentAuthProfile = profile;
+      knownNotificationIds = new Set();
+      notificationsInitialized = false;
       document.getElementById("authGateOverlay")?.classList.add("hidden");
       setActiveUser(profile.name, true);
 
@@ -2988,7 +2991,11 @@
 
       backfillVrOwnerTitlesIfAdmin();
       applyPageAccessControls();
-      renderNotificationCenterUI();
+      if (appNotifications.length > 0) {
+        handleIncomingNotificationsSnapshot(appNotifications);
+      } else {
+        renderNotificationCenterUI();
+      }
       renderAllViews();
       if (mapInstance) setTimeout(() => mapInstance.invalidateSize(), 200);
     };
@@ -3029,7 +3036,13 @@
       try { await window.CloudSync?.sendPasswordReset(email); showAuthLoginScreen("", `Reset email sent to ${email}`); } catch (e) { showAuthLoginScreen(e.message); }
     }
     async function recheckCurrentUserAuthorization() { if (window.CloudSync?.user) await window.CloudSync.verifyAndStartSession(window.CloudSync.user); }
-    async function handleSignOut() { await window.CloudSync?.signOutUser(); currentAuthProfile = null; showAuthLoginScreen("", "Signed out."); }
+    async function handleSignOut() {
+      await window.CloudSync?.signOutUser();
+      currentAuthProfile = null;
+      knownNotificationIds = new Set();
+      notificationsInitialized = false;
+      showAuthLoginScreen("", "Signed out.");
+    }
 
     function loadTeamRoster() { try { const r = JSON.parse(localStorage.getItem(TEAM_ROSTER_KEY)); if (Array.isArray(r) && r.length) teamRoster = r; } catch (e) {} }
     function saveTeamRoster() { try { localStorage.setItem(TEAM_ROSTER_KEY, JSON.stringify(teamRoster)); } catch (e) {} }
@@ -3044,7 +3057,6 @@
         const n = JSON.parse(localStorage.getItem(NOTIFS_STORAGE_KEY));
         if (Array.isArray(n)) {
           appNotifications = n;
-          knownNotificationIds = new Set(n.map(item => item.id));
         }
       } catch (e) {}
     }
@@ -3064,9 +3076,10 @@
     window.formatAuditTimestamp = formatAuditTimestamp;
 
     // =========================================================================
-    // REAL-TIME IN-APP BELL NOTIFICATION CENTER
+    // REAL-TIME IN-APP BELL NOTIFICATION CENTER & AUDIO CHIME
     // =========================================================================
     let sharedAudioCtx = null;
+    let pendingChimeOnInteraction = false;
 
     function unlockNotificationAudioContext() {
       try {
@@ -3076,12 +3089,19 @@
           sharedAudioCtx = new AudioCtx();
         }
         if (sharedAudioCtx.state === "suspended") {
-          sharedAudioCtx.resume().catch(() => {});
+          sharedAudioCtx.resume().then(() => {
+            if (pendingChimeOnInteraction) {
+              pendingChimeOnInteraction = false;
+              playNotificationChime();
+            }
+          }).catch(() => {});
+        } else if (pendingChimeOnInteraction) {
+          pendingChimeOnInteraction = false;
+          playNotificationChime();
         }
       } catch (e) {}
     }
 
-    // Unlock Web Audio on any user interaction so background Firestore alerts always chime
     ["click", "touchstart", "keydown"].forEach(evtName => {
       document.addEventListener(evtName, unlockNotificationAudioContext, { passive: true });
     });
@@ -3089,25 +3109,44 @@
     function playNotificationChime() {
       if (!notificationSoundEnabled) return;
       try {
-        unlockNotificationAudioContext();
         const AudioCtx = window.AudioContext || window.webkitAudioContext;
         if (!AudioCtx) return;
-        const ctx = sharedAudioCtx || new AudioCtx();
-        if (ctx.state === "suspended") {
-          ctx.resume().catch(() => {});
+        if (!sharedAudioCtx) {
+          sharedAudioCtx = new AudioCtx();
         }
+        if (sharedAudioCtx.state === "suspended") {
+          pendingChimeOnInteraction = true;
+          sharedAudioCtx.resume().catch(() => {});
+          return;
+        }
+        pendingChimeOnInteraction = false;
+        const ctx = sharedAudioCtx;
         const now = ctx.currentTime;
-        const osc = ctx.createOscillator();
-        const gain = ctx.createGain();
-        osc.type = "triangle";
-        osc.frequency.setValueAtTime(660, now);
-        osc.frequency.setValueAtTime(880, now + 0.11);
-        gain.gain.setValueAtTime(0.14, now);
-        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.35);
-        osc.connect(gain);
-        gain.connect(ctx.destination);
-        osc.start(now);
-        osc.stop(now + 0.36);
+
+        // Crisp two-tone notification bell chime (E5 -> B5)
+        const osc1 = ctx.createOscillator();
+        const gain1 = ctx.createGain();
+        osc1.type = "sine";
+        osc1.frequency.setValueAtTime(659.25, now);
+        gain1.gain.setValueAtTime(0.001, now);
+        gain1.gain.linearRampToValueAtTime(0.24, now + 0.02);
+        gain1.gain.exponentialRampToValueAtTime(0.001, now + 0.28);
+        osc1.connect(gain1);
+        gain1.connect(ctx.destination);
+        osc1.start(now);
+        osc1.stop(now + 0.29);
+
+        const osc2 = ctx.createOscillator();
+        const gain2 = ctx.createGain();
+        osc2.type = "sine";
+        osc2.frequency.setValueAtTime(987.77, now + 0.13);
+        gain2.gain.setValueAtTime(0.001, now + 0.13);
+        gain2.gain.linearRampToValueAtTime(0.26, now + 0.15);
+        gain2.gain.exponentialRampToValueAtTime(0.001, now + 0.55);
+        osc2.connect(gain2);
+        gain2.connect(ctx.destination);
+        osc2.start(now + 0.13);
+        osc2.stop(now + 0.56);
       } catch (e) {}
     }
 
@@ -3123,7 +3162,7 @@
         unlockNotificationAudioContext();
         playNotificationChime();
       }
-      showToast(notificationSoundEnabled ? "Notification chime enabled" : "Notification chime muted");
+      showToast(notificationSoundEnabled ? "Notification bell sound enabled" : "Notification bell sound muted");
     }
 
     function isCurrentUserVendorCoordinator() {
@@ -3137,6 +3176,12 @@
       if (!currentAuthProfile) return false;
       const title = (currentAuthProfile.title || "").trim().toLowerCase();
       return title.includes("vice president") || title.includes("vp of operations") || title.includes("vp operations");
+    }
+
+    function isCurrentUserNationalAccountsManager() {
+      if (!currentAuthProfile) return false;
+      const title = (currentAuthProfile.title || "").trim().toLowerCase();
+      return title.includes("national account") || title.includes("account manager") || title === "nam";
     }
 
     function isNotificationTargetedToCurrentUser(n) {
@@ -3157,7 +3202,7 @@
 
       if (targetEmail && myEmail && targetEmail === myEmail) return true;
       if (targetName && ((myName && targetName === myName) || (fbDisplayName && targetName === fbDisplayName))) return true;
-      if ((n.targetScope === "VR_OWNER" || n.refType === "vr") && isCurrentUserVpOfOperations()) return true;
+      if ((n.targetScope === "VR_OWNER" || n.refType === "vr") && (isCurrentUserVpOfOperations() || isCurrentUserNationalAccountsManager())) return true;
       if (n.targetScope === "VENDOR_COORDINATORS" && isCurrentUserVendorCoordinator()) return true;
       if (n.targetScope === "ALL_TEAM") return true;
       return false;
@@ -3200,16 +3245,15 @@
           showToast(`${newest.title}: ${newest.message}`);
         }
       } else {
-        // On initial load, chime if there is a very recent unread alert (< 90 seconds old)
-        const now = Date.now();
-        const freshUnread = sorted.filter(n =>
+        // When signing into a fresh browser/account, alert & chime for any unread notifications targeted to this user
+        const unreadForMe = sorted.filter(n =>
           isNotificationTargetedToCurrentUser(n) &&
-          !isNotificationReadByMe(n) &&
-          (now - getNotificationSortTimestamp(n)) < 90000
+          !isNotificationReadByMe(n)
         );
-        if (freshUnread.length > 0) {
+        if (unreadForMe.length > 0) {
+          const newest = unreadForMe[0];
           playNotificationChime();
-          showToast(`${freshUnread[0].title}: ${freshUnread[0].message}`);
+          showToast(`${newest.title}: ${newest.message}`);
         }
       }
 
@@ -3410,7 +3454,7 @@
               <i class="fa-regular fa-bell-slash"></i>
             </div>
             <p class="font-bold text-xs text-[#0D2561]">No notifications right now</p>
-            <p class="text-[11px] text-slate-400">When Vendor Coordinators endorse vendors on your VRs or post updates, they appear here in real time.</p>
+            <p class="text-[11px] text-slate-400">When teammates update VRs, post notes, or endorse vendors, alerts appear here in real time.</p>
           </div>
         `;
         return;
@@ -3671,6 +3715,7 @@
         });
       }
 
+      renderNotificationCenterUI();
       renderAdminAuthorizedUsersList();
       renderAllViews();
       showToast(`Updated profile for ${cleanName}!`);
@@ -5282,11 +5327,12 @@
       syncVrToCloud(vrObj);
 
       if (!existingId) {
-        // New Vendor Request (VR) queued -> Alert everyone on the team
+        // New Vendor Request (VR) queued -> Alert assigned NAM & everyone on the team
         pushInAppNotification({
           type: "vr_update",
           title: `New Vendor Request Queued: ${vrObj.title}`,
           message: `${actorName} queued a new VR for ${vrObj.facilityType} (${vrObj.services.join(", ")}) • Due ${vrObj.dueDate || "TBD"}.`,
+          targetName: vrObj.assignedNam,
           targetScope: "ALL_TEAM",
           refType: "vr",
           refId: vrObj.id
