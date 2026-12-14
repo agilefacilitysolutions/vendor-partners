@@ -332,7 +332,7 @@
                 <div class="bg-[#081842] px-3.5 sm:px-4 py-3 text-white flex items-center justify-between gap-2 border-b border-[#0095D9]/30 shrink-0">
                   <div class="min-w-0 flex-1">
                     <h4 class="font-display font-extrabold text-xs sm:text-sm leading-tight truncate">In-App Notification Center</h4>
-                    <p class="text-[10px] text-slate-300 mt-0.5 truncate">Live VR endorsements, candidate updates & alerts</p>
+                    <p class="text-[10px] text-slate-300 mt-0.5 truncate">Live team-wide VR updates, endorsements & alerts</p>
                   </div>
                   <div class="flex items-center gap-1.5 shrink-0">
                     <button type="button" id="notifSoundToggleBtn" onclick="toggleNotificationSound()" title="Toggle notification alert chime" class="w-7 h-7 rounded-lg bg-white/10 hover:bg-white/20 text-[#FBC738] flex items-center justify-center text-xs transition shrink-0">
@@ -2243,31 +2243,48 @@
         const authUsersCol = collection(this.db, "artifacts", this.appId, "public", "data", "authorized_users");
         const presenceCol = collection(this.db, "artifacts", this.appId, "public", "data", "online_presence");
 
+        const onSyncErr = (label) => (err) => {
+          console.error(`Firestore listener error (${label}):`, err);
+        };
+
         const unsubVendors = onSnapshot(vendorsCol, (snap) => {
           const list = [];
           snap.forEach(d => list.push(d.data()));
-          if (this._callback) this._callback({ type: "vendors", data: list });
-        });
+          vendors = list.map(normalizeVendorRecord);
+          saveVendorsToStorage();
+          if (this._callback) this._callback({ type: "vendors", data: vendors });
+        }, onSyncErr("vendors"));
+
         const unsubVrs = onSnapshot(vrCol, (snap) => {
           const list = [];
           snap.forEach(d => list.push(d.data()));
-          if (this._callback) this._callback({ type: "vendor_requests", data: list });
-        });
+          vendorRequests = list;
+          saveVendorRequestsToStorage();
+          if (this._callback) this._callback({ type: "vendor_requests", data: vendorRequests });
+        }, onSyncErr("vendor_requests"));
+
         const unsubDeleted = onSnapshot(deletedCol, (snap) => {
           const list = [];
           snap.forEach(d => list.push(d.data()));
-          if (this._callback) this._callback({ type: "deleted", data: list });
-        });
+          deletedVendors = list;
+          saveVendorsToStorage();
+          if (this._callback) this._callback({ type: "deleted", data: deletedVendors });
+        }, onSyncErr("deleted_vendors"));
+
         const unsubChat = onSnapshot(chatCol, (snap) => {
           const list = [];
           snap.forEach(d => list.push(d.data()));
-          if (this._callback) this._callback({ type: "team_chat", data: list });
-        });
+          teamChatMessages = list;
+          saveTeamChatToStorage();
+          if (this._callback) this._callback({ type: "team_chat", data: teamChatMessages });
+        }, onSyncErr("team_chat"));
+
         const unsubNotifs = onSnapshot(notifsCol, (snap) => {
           const list = [];
           snap.forEach(d => list.push(d.data()));
           if (this._callback) this._callback({ type: "notifications", data: list });
-        });
+        }, onSyncErr("notifications"));
+
         const unsubAuthUsers = onSnapshot(authUsersCol, (snap) => {
           const list = [];
           snap.forEach(d => list.push(d.data()));
@@ -2275,7 +2292,8 @@
           if (list.length > 0 && typeof window.refreshOpenVrDetailIfVisible === "function") {
             window.refreshOpenVrDetailIfVisible();
           }
-        });
+        }, onSyncErr("authorized_users"));
+
         const unsubPresence = onSnapshot(presenceCol, (snap) => {
           const list = [];
           const now = Date.now();
@@ -2284,7 +2302,7 @@
             if (data && data.online && (!data.lastSeen || (now - data.lastSeen) < 120000)) list.push(data);
           });
           if (this._callback) this._callback({ type: "online_presence", data: list });
-        });
+        }, onSyncErr("online_presence"));
 
         this.unsubscribers.push(unsubVendors, unsubVrs, unsubDeleted, unsubChat, unsubNotifs, unsubAuthUsers, unsubPresence);
       },
@@ -3235,28 +3253,15 @@
       if (!currentAuthProfile || !n) return false;
       const myEmail = (currentAuthProfile.email || "").trim().toLowerCase();
       const myName = (currentAuthProfile.name || "").trim().toLowerCase();
-      const fbDisplayName = (window.CloudSync?.user?.displayName || "").trim().toLowerCase();
       const actorEmail = (n.actorEmail || "").trim().toLowerCase();
       const actorName = (n.actorName || "").trim().toLowerCase();
 
-      // Exclude alerts triggered by the current user themselves
+      // Option A: Notify all authorized team members except the person who made the update
       if ((myEmail && actorEmail && actorEmail === myEmail) || (myName && actorName && actorName === myName)) {
         return false;
       }
 
-      const targetEmail = (n.targetEmail || "").trim().toLowerCase();
-      const targetName = (n.targetName || "").trim().toLowerCase();
-
-      if (targetEmail && myEmail && targetEmail === myEmail) return true;
-      if (targetName && ((myName && targetName === myName) || (fbDisplayName && targetName === fbDisplayName))) return true;
-      if (n.targetScope === "ALL_TEAM") return true;
-      if (n.refType === "vr" || n.targetScope === "VR_OWNER") {
-        if (isCurrentUserVpOfOperations() || isCurrentUserNationalAccountsManager() || isCurrentUserVendorCoordinator()) return true;
-      }
-      if (n.refType === "vendor" || n.targetScope === "VENDOR_COORDINATORS") {
-        if (isCurrentUserVendorCoordinator()) return true;
-      }
-      return false;
+      return true;
     }
 
     function isNotificationReadByMe(n) {
@@ -3266,32 +3271,45 @@
       return readBy.includes(myKey);
     }
 
-    function handleIncomingNotificationsSnapshot(remoteList, forceReevaluate = false) {
-      const sorted = [...(remoteList || [])].sort((a, b) => (b.createdTs || 0) - (a.createdTs || 0));
+    function getNotificationSortTimestamp(n) {
+      if (!n) return 0;
+      if (typeof n.createdTs === "number" && isFinite(n.createdTs) && n.createdTs > 0) {
+        return n.createdTs;
+      }
+      if (n.createdAt) {
+        const parsed = Date.parse(n.createdAt);
+        if (!isNaN(parsed)) return parsed;
+      }
+      const idNum = parseInt(String(n.id || "").replace(/\D/g, ""), 10);
+      return isFinite(idNum) ? idNum : 0;
+    }
 
-      if (currentAuthProfile && (!notificationsInitialized || forceReevaluate || sorted.some(n => !knownNotificationIds.has(n.id)))) {
-        const brandNewForMe = sorted.filter(n =>
+    function handleIncomingNotificationsSnapshot(remoteList, isReEvaluation = false) {
+      const sorted = [...(remoteList || [])].sort((a, b) => getNotificationSortTimestamp(b) - getNotificationSortTimestamp(a));
+
+      if (currentAuthProfile) {
+        const unalertedForMe = sorted.filter(n =>
           !knownNotificationIds.has(n.id) &&
-          isNotificationTargetedToCurrentUser(n) &&
-          !isNotificationReadByMe(n)
+          !isNotificationReadByMe(n) &&
+          isNotificationTargetedToCurrentUser(n)
         );
-        if (brandNewForMe.length > 0) {
-          const newest = brandNewForMe[0];
+
+        sorted.forEach(n => knownNotificationIds.add(n.id));
+        notificationsInitialized = true;
+
+        if (unalertedForMe.length > 0 && !isReEvaluation) {
+          const newest = unalertedForMe[0];
           playNotificationChime();
           showToast(`${newest.title}: ${newest.message}`);
         }
       }
 
       appNotifications = sorted;
-      if (currentAuthProfile) {
-        knownNotificationIds = new Set(sorted.map(item => item.id));
-        notificationsInitialized = true;
-      }
       saveNotificationsToStorage();
       renderNotificationCenterUI();
     }
 
-    async function pushInAppNotification({ type, title, message, targetName = "", targetEmail = "", targetScope = "USER", refType = "", refId = "" }) {
+    async function pushInAppNotification({ type, title, message, targetName = "", targetEmail = "", targetScope = "ALL_TEAM", refType = "", refId = "" }) {
       const actorName = getResolvedLoggedInActorName();
       const actorEmail = currentAuthProfile?.email || "";
       const myKey = (actorEmail || actorName).trim().toLowerCase();
@@ -3311,7 +3329,7 @@
         actorEmail,
         targetName: (targetName || "").trim(),
         targetEmail: resolvedEmail,
-        targetScope,
+        targetScope: targetScope || "ALL_TEAM",
         refType,
         refId,
         createdAt: formatAuditTimestamp(),
@@ -3345,11 +3363,11 @@
     }
 
     function setNotificationScope(scope) {
-      currentNotificationScope = scope;
+      currentNotificationScope = scope === "ALL" ? "ALL" : "MINE";
       const mineBtn = document.getElementById("notifFilterMineBtn");
       const allBtn = document.getElementById("notifFilterAllBtn");
       if (mineBtn && allBtn) {
-        if (scope === "MINE") {
+        if (currentNotificationScope === "MINE") {
           mineBtn.className = "px-2.5 py-1 rounded-lg bg-[#0D2561] text-white font-bold whitespace-nowrap transition";
           allBtn.className = "px-2.5 py-1 rounded-lg bg-white text-[#0D2561] border border-slate-200 font-semibold whitespace-nowrap transition";
         } else {
@@ -3452,7 +3470,7 @@
       const mobileBadgeEl = document.getElementById("mobileNotifUnreadBadge");
       const listEl = document.getElementById("notificationCenterList");
 
-      const sortedNotifications = [...appNotifications].sort((a, b) => (b.createdTs || 0) - (a.createdTs || 0));
+      const sortedNotifications = [...appNotifications].sort((a, b) => getNotificationSortTimestamp(b) - getNotificationSortTimestamp(a));
       const myTargeted = sortedNotifications.filter(n => isNotificationTargetedToCurrentUser(n));
       const unreadCount = myTargeted.filter(n => !isNotificationReadByMe(n)).length;
 
@@ -3476,7 +3494,7 @@
               <i class="fa-regular fa-bell-slash"></i>
             </div>
             <p class="font-bold text-xs text-[#0D2561]">No notifications right now</p>
-            <p class="text-[11px] text-slate-400">When teammates update VRs, endorse vendors, or post notes, alerts appear here in real time.</p>
+            <p class="text-[11px] text-slate-400">When teammates queue VRs, endorse vendors, or post updates, they appear here in real time.</p>
           </div>
         `;
         return;
@@ -4179,6 +4197,7 @@
         const feedEvents = [];
 
         const parseEventSortMs = (tsStr, fallbackMs = 0) => {
+          if (typeof tsStr === "number" && isFinite(tsStr) && tsStr > 0) return tsStr;
           if (tsStr) {
             const parsed = Date.parse(tsStr);
             if (!isNaN(parsed)) return parsed;
@@ -4188,6 +4207,8 @@
 
         vendors.forEach(v => {
           const idNum = parseInt(String(v.id || "").replace(/\D/g, ""), 10) || 0;
+          const vCreatedMs = parseEventSortMs(v.createdTs || v.createdAt, idNum);
+          const vUpdatedMs = parseEventSortMs(v.updatedTs || v.updatedAt, vCreatedMs);
 
           if (v.createdAt || v.createdBy) {
             feedEvents.push({
@@ -4196,7 +4217,7 @@
               title: v.company,
               actor: v.createdBy || "Jowie Corrado",
               timestamp: v.createdAt || "",
-              sortMs: parseEventSortMs(v.createdAt, idNum),
+              sortMs: vCreatedMs,
               summary: `Added ${v.status.toLowerCase()} record • HQ: ${v.hqCity}, ${v.hqState}`,
               onClickAttr: `openVendorProfileDetailModal('${v.id}')`
             });
@@ -4209,21 +4230,21 @@
               title: v.company,
               actor: v.updatedBy || v.createdBy || "Jowie Corrado",
               timestamp: v.updatedAt,
-              sortMs: parseEventSortMs(v.updatedAt, idNum + 1),
+              sortMs: vUpdatedMs + 1,
               summary: `Updated profile / compliance • Status: ${v.status}`,
               onClickAttr: `openVendorProfileDetailModal('${v.id}')`
             });
           }
 
           (v.comments || []).forEach((c, cIdx) => {
-            const cIdNum = parseInt(String(c.id || "").replace(/\D/g, ""), 10) || (idNum + cIdx + 2);
+            const cIdNum = parseInt(String(c.id || "").replace(/\D/g, ""), 10) || (vUpdatedMs + cIdx + 2);
             feedEvents.push({
               badge: "Vendor Note",
               badgeCls: "bg-teal-100 text-teal-900",
               title: v.company,
               actor: c.author || "Team Member",
               timestamp: c.timestamp || "",
-              sortMs: parseEventSortMs(c.timestamp, cIdNum),
+              sortMs: parseEventSortMs(c.createdTs || c.timestamp, cIdNum),
               summary: `Commented: "${c.text}"`,
               onClickAttr: `openVendorProfileDetailModal('${v.id}')`
             });
@@ -4233,6 +4254,8 @@
         vendorRequests.forEach(vr => {
           const vrTitle = `${vr.clientName} - ${vr.city}, ${vr.state}`;
           const vrIdNum = parseInt(String(vr.id || "").replace(/\D/g, ""), 10) || (vr.createdTs || 0);
+          const vrCreatedMs = parseEventSortMs(vr.createdTs || vr.createdAt, vrIdNum);
+          const vrUpdatedMs = parseEventSortMs(vr.updatedTs || vr.updatedAt, vrCreatedMs);
 
           if (vr.createdAt || vr.createdBy) {
             feedEvents.push({
@@ -4241,7 +4264,7 @@
               title: vrTitle,
               actor: vr.createdBy || "Team Member",
               timestamp: vr.createdAt || "",
-              sortMs: parseEventSortMs(vr.createdAt, vr.createdTs || vrIdNum),
+              sortMs: vrCreatedMs,
               summary: `Submitted VR (${vr.facilityType || "Facility"} • ${(vr.services || [])[0] || "Service"})`,
               onClickAttr: `openVrDetailModal('${vr.id}')`
             });
@@ -4254,14 +4277,14 @@
               title: vrTitle,
               actor: vr.updatedBy || vr.createdBy || "Team Member",
               timestamp: vr.updatedAt,
-              sortMs: parseEventSortMs(vr.updatedAt, vrIdNum + 1),
+              sortMs: vrUpdatedMs + 1,
               summary: `Updated VR card • Status: ${vr.status || "Open / Sourcing"}`,
               onClickAttr: `openVrDetailModal('${vr.id}')`
             });
           }
 
           (vr.comments || []).forEach((c, cIdx) => {
-            const cIdNum = parseInt(String(c.id || "").replace(/\D/g, ""), 10) || (vrIdNum + cIdx + 2);
+            const cIdNum = parseInt(String(c.id || "").replace(/\D/g, ""), 10) || (vrUpdatedMs + cIdx + 2);
             const isVendorCandActivity = /vendor candidate/i.test(c.text || "");
             feedEvents.push({
               badge: isVendorCandActivity ? "VR Vendor" : "VR Note",
@@ -4269,7 +4292,7 @@
               title: vrTitle,
               actor: c.author || "Team Member",
               timestamp: c.timestamp || "",
-              sortMs: parseEventSortMs(c.timestamp, cIdNum),
+              sortMs: parseEventSortMs(c.createdTs || c.timestamp, cIdNum),
               summary: isVendorCandActivity ? c.text : `Commented: "${c.text}"`,
               onClickAttr: `openVrDetailModal('${vr.id}')`
             });
@@ -4994,18 +5017,10 @@
       syncVrToCloud(vendorRequests[idx]);
       pushInAppNotification({
         type: "vr_update",
-        title: "VR Owner Assigned",
-        message: `${actorName} assigned VR "${vendorRequests[idx].clientName} - ${vendorRequests[idx].city}, ${vendorRequests[idx].state}" to you.`,
-        targetName: cleanNam,
-        targetScope: "VR_OWNER",
-        refType: "vr",
-        refId: vrId
-      });
-      pushInAppNotification({
-        type: "vr_update",
         title: "VR Owner Updated",
         message: `${actorName} assigned VR "${vendorRequests[idx].clientName} - ${vendorRequests[idx].city}, ${vendorRequests[idx].state}" to ${cleanNam}.`,
-        targetScope: "VENDOR_COORDINATORS",
+        targetName: cleanNam,
+        targetScope: "ALL_TEAM",
         refType: "vr",
         refId: vrId
       });
@@ -5348,7 +5363,7 @@
       syncVrToCloud(vrObj);
 
       if (!existingId) {
-        // New Vendor Request (VR) queued -> Alert assigned NAM & everyone on the team
+        // New Vendor Request (VR) queued -> Alert all team members
         pushInAppNotification({
           type: "vr_update",
           title: `New Vendor Request Queued: ${vrObj.title}`,
@@ -5358,63 +5373,47 @@
           refType: "vr",
           refId: vrObj.id
         });
+      } else if (newlyOnboardedCandidates.length > 0) {
+        const onboardedNames = newlyOnboardedCandidates.map(c => c.company || c.repName).join(", ");
+        pushInAppNotification({
+          type: "vr_vendor",
+          title: `Vendor Onboarded for VR: ${vrObj.title}`,
+          message: `${actorName} updated "${onboardedNames}" to Ready to Start Services / Onboarded on VR "${vrObj.title}".`,
+          targetScope: "ALL_TEAM",
+          refType: "vr",
+          refId: vrObj.id
+        });
+      } else if (newlyAddedCandidates.length > 0) {
+        const namesStr = newlyAddedCandidates.map(c => c.company || c.repName).join(", ");
+        pushInAppNotification({
+          type: "vr_vendor",
+          title: `Interested Vendor Added (${vrObj.title})`,
+          message: `${actorName} added ${namesStr} (${newlyAddedCandidates[0].stage}) to VR "${vrObj.title}".`,
+          targetName: vrObj.assignedNam,
+          targetScope: "ALL_TEAM",
+          refType: "vr",
+          refId: vrObj.id
+        });
+      } else if (existingVr && resolvedAssignedNam !== baseOwner) {
+        pushInAppNotification({
+          type: "vr_update",
+          title: `VR Owner Updated (${vrObj.title})`,
+          message: `${actorName} assigned VR "${vrObj.title}" to ${resolvedAssignedNam}.`,
+          targetName: resolvedAssignedNam,
+          targetScope: "ALL_TEAM",
+          refType: "vr",
+          refId: vrObj.id
+        });
       } else {
-        if (newlyAddedCandidates.length > 0) {
-          const namesStr = newlyAddedCandidates.map(c => c.company || c.repName).join(", ");
-          pushInAppNotification({
-            type: "vr_vendor",
-            title: `Interested Vendor Added (${vrObj.title})`,
-            message: `${actorName} added ${namesStr} (${newlyAddedCandidates[0].stage}) to your VR.`,
-            targetName: vrObj.assignedNam,
-            targetScope: "VR_OWNER",
-            refType: "vr",
-            refId: vrObj.id
-          });
-        } else if (existingVr && resolvedAssignedNam !== baseOwner) {
-          pushInAppNotification({
-            type: "vr_update",
-            title: `VR Assigned to You`,
-            message: `${actorName} assigned VR "${vrObj.title}" to you.`,
-            targetName: resolvedAssignedNam,
-            targetScope: "VR_OWNER",
-            refType: "vr",
-            refId: vrObj.id
-          });
-        } else {
-          // Notify VR Owner (NAM) about updates to their VR
-          pushInAppNotification({
-            type: "vr_update",
-            title: `VR Card Updated (${vrObj.title})`,
-            message: `${actorName} updated your VR card (${vrObj.status}).`,
-            targetName: vrObj.assignedNam,
-            targetScope: "VR_OWNER",
-            refType: "vr",
-            refId: vrObj.id
-          });
-        }
-
-        // Also notify Vendor Coordinators when someone updates a VR card
         pushInAppNotification({
           type: "vr_update",
           title: `VR Card Updated (${vrObj.title})`,
           message: `${actorName} updated VR "${vrObj.title}" (${vrObj.status}).`,
-          targetScope: "VENDOR_COORDINATORS",
+          targetName: vrObj.assignedNam,
+          targetScope: "ALL_TEAM",
           refType: "vr",
           refId: vrObj.id
         });
-
-        // If a vendor candidate on this VR was set to Ready to Start Services / Onboarded -> Alert Everyone on the Team
-        if (newlyOnboardedCandidates.length > 0) {
-          const onboardedNames = newlyOnboardedCandidates.map(c => c.company || c.repName).join(", ");
-          pushInAppNotification({
-            type: "vr_vendor",
-            title: `Vendor Onboarded for VR: ${vrObj.title}`,
-            message: `${actorName} updated "${onboardedNames}" to Ready to Start Services / Onboarded on VR "${vrObj.title}".`,
-            targetScope: "ALL_TEAM",
-            refType: "vr",
-            refId: vrObj.id
-          });
-        }
       }
 
       closeVrModal();
@@ -5447,35 +5446,15 @@
       const candDisplayName = candidates[cIdx].company || candidates[cIdx].repName || "Vendor Candidate";
       const isOnboardedStage = newStage === "Ready to Start Services / Onboarded" || newStage === "Ready to Start Services";
 
-      if (isOnboardedStage) {
-        // Notify everyone on the team when a VR vendor reaches Ready to Start Services / Onboarded
-        pushInAppNotification({
-          type: "vr_vendor",
-          title: `Vendor Onboarded for VR: ${vrTitle}`,
-          message: `${actorName} updated "${candDisplayName}" to "${newStage}" on VR "${vrTitle}".`,
-          targetScope: "ALL_TEAM",
-          refType: "vr",
-          refId: vrId
-        });
-      } else {
-        pushInAppNotification({
-          type: "vr_vendor",
-          title: `Vendor Stage Updated (${vrTitle})`,
-          message: `${actorName} updated "${candDisplayName}" to "${newStage}".`,
-          targetName: vrOwnerName,
-          targetScope: "VR_OWNER",
-          refType: "vr",
-          refId: vrId
-        });
-        pushInAppNotification({
-          type: "vr_vendor",
-          title: `VR Vendor Stage Updated (${vrTitle})`,
-          message: `${actorName} updated "${candDisplayName}" to "${newStage}".`,
-          targetScope: "VENDOR_COORDINATORS",
-          refType: "vr",
-          refId: vrId
-        });
-      }
+      pushInAppNotification({
+        type: "vr_vendor",
+        title: isOnboardedStage ? `Vendor Onboarded for VR: ${vrTitle}` : `Vendor Stage Updated (${vrTitle})`,
+        message: `${actorName} updated "${candDisplayName}" to "${newStage}" on VR "${vrTitle}".`,
+        targetName: vrOwnerName,
+        targetScope: "ALL_TEAM",
+        refType: "vr",
+        refId: vrId
+      });
       renderAllViews();
       if (!document.getElementById("vrDetailModal").classList.contains("hidden")) {
         openVrDetailModal(vrId);
@@ -5503,18 +5482,49 @@
       const vrOwnerName = vendorRequests[idx].assignedNam || vendorRequests[idx].createdBy;
       pushInAppNotification({
         type: "vr_update",
-        title: `VR Status: ${newStatus}`,
+        title: `VR Status Updated (${vrTitle})`,
         message: `${actorName} moved "${vrTitle}" to ${newStatus}.`,
         targetName: vrOwnerName,
-        targetScope: "VR_OWNER",
+        targetScope: "ALL_TEAM",
         refType: "vr",
         refId: vrId
       });
+      renderAllViews();
+      if (!document.getElementById("vrDetailModal").classList.contains("hidden")) {
+        openVrDetailModal(vrId);
+      }
+      showToast(`VR status updated to ${newStatus}`);
+    }
+
+    function postVrComment(event, vrId, sourceSuffix = "") {
+      event.preventDefault();
+      const inp = document.getElementById(`vrCommentInput${sourceSuffix}-${vrId}`);
+      if (!inp || !inp.value.trim()) return;
+      const idx = vendorRequests.findIndex(item => item.id === vrId);
+      if (idx === -1) return;
+
+      const actorName = getResolvedLoggedInActorName();
+      const now = formatAuditTimestamp();
+      const commentTxt = inp.value.trim();
+      vendorRequests[idx].comments = vendorRequests[idx].comments || [];
+      vendorRequests[idx].comments.push({
+        id: `vrc-${Date.now()}`,
+        author: actorName,
+        text: commentTxt,
+        timestamp: now
+      });
+      vendorRequests[idx].updatedBy = actorName;
+      vendorRequests[idx].updatedAt = now;
+      inp.value = "";
+      syncVrToCloud(vendorRequests[idx]);
+      const vrTitle = `${vendorRequests[idx].clientName} - ${vendorRequests[idx].city}, ${vendorRequests[idx].state}`;
+      const vrOwnerName = vendorRequests[idx].assignedNam || vendorRequests[idx].createdBy;
       pushInAppNotification({
         type: "vr_update",
-        title: `VR Status Updated (${vrTitle})`,
-        message: `${actorName} moved "${vrTitle}" to ${newStatus}.`,
-        targetScope: "VENDOR_COORDINATORS",
+        title: `New Comment on VR (${vrTitle})`,
+        message: `${actorName}: "${commentTxt}"`,
+        targetName: vrOwnerName,
+        targetScope: "ALL_TEAM",
         refType: "vr",
         refId: vrId
       });
