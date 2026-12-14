@@ -335,9 +335,6 @@
                     <p class="text-[10px] text-slate-300 mt-0.5 truncate">Live VR endorsements, candidate updates & alerts</p>
                   </div>
                   <div class="flex items-center gap-1.5 shrink-0">
-                    <button type="button" onclick="triggerTestNotificationAlert()" title="Test notification chime & alert" class="px-2 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-[#FBC738] text-[10px] font-bold whitespace-nowrap transition shrink-0">
-                      Test Bell
-                    </button>
                     <button type="button" id="notifSoundToggleBtn" onclick="toggleNotificationSound()" title="Toggle notification alert chime" class="w-7 h-7 rounded-lg bg-white/10 hover:bg-white/20 text-[#FBC738] flex items-center justify-center text-xs transition shrink-0">
                       <i class="fa-solid fa-volume-high"></i>
                     </button>
@@ -3148,25 +3145,47 @@
 
     function playNotificationChime() {
       if (!notificationSoundEnabled) return;
+      let playedWebAudio = false;
       try {
-        const audio = new Audio(BELL_CHIME_DATA_URI);
-        audio.volume = 0.85;
-        const playPromise = audio.play();
-        if (playPromise && typeof playPromise.catch === "function") {
-          playPromise.catch(() => {
-            pendingChimeOnInteraction = true;
-          });
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (AudioCtx) {
+          if (!sharedAudioCtx) sharedAudioCtx = new AudioCtx();
+          if (sharedAudioCtx.state === "suspended") {
+            sharedAudioCtx.resume().catch(() => {});
+          }
+          if (sharedAudioCtx.state === "running") {
+            const now = sharedAudioCtx.currentTime;
+            const osc = sharedAudioCtx.createOscillator();
+            const gain = sharedAudioCtx.createGain();
+            osc.type = "triangle";
+            osc.frequency.setValueAtTime(659.25, now);
+            osc.frequency.setValueAtTime(987.77, now + 0.14);
+            gain.gain.setValueAtTime(0.001, now);
+            gain.gain.exponentialRampToValueAtTime(0.18, now + 0.02);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.48);
+            osc.connect(gain);
+            gain.connect(sharedAudioCtx.destination);
+            osc.start(now);
+            osc.stop(now + 0.5);
+            playedWebAudio = true;
+          }
         }
-      } catch (e) {
-        pendingChimeOnInteraction = true;
-      }
-    }
+      } catch (e) {}
 
-    function triggerTestNotificationAlert() {
-      unlockNotificationAudioContext();
-      playNotificationChime();
-      const roleLabel = currentAuthProfile?.title || currentAuthProfile?.role || "Member";
-      showToast(`Bell Alert Active for ${getResolvedLoggedInActorName()} (${roleLabel})!`);
+      if (!playedWebAudio) {
+        try {
+          const audio = new Audio(BELL_CHIME_DATA_URI);
+          audio.volume = 0.9;
+          const playPromise = audio.play();
+          if (playPromise && typeof playPromise.catch === "function") {
+            playPromise.catch(() => {
+              pendingChimeOnInteraction = true;
+            });
+          }
+        } catch (e) {
+          pendingChimeOnInteraction = true;
+        }
+      }
     }
 
     function toggleNotificationSound() {
@@ -3230,85 +3249,56 @@
 
       if (targetEmail && myEmail && targetEmail === myEmail) return true;
       if (targetName && ((myName && targetName === myName) || (fbDisplayName && targetName === fbDisplayName))) return true;
-      if ((n.targetScope === "VR_OWNER" || n.refType === "vr") && (isCurrentUserVpOfOperations() || isCurrentUserNationalAccountsManager())) return true;
-      if (n.targetScope === "VENDOR_COORDINATORS" && isCurrentUserVendorCoordinator()) return true;
       if (n.targetScope === "ALL_TEAM") return true;
+      if (n.refType === "vr" || n.targetScope === "VR_OWNER") {
+        if (isCurrentUserVpOfOperations() || isCurrentUserNationalAccountsManager() || isCurrentUserVendorCoordinator()) return true;
+      }
+      if (n.refType === "vendor" || n.targetScope === "VENDOR_COORDINATORS") {
+        if (isCurrentUserVendorCoordinator()) return true;
+      }
       return false;
     }
 
     function isNotificationReadByMe(n) {
       if (!currentAuthProfile) return true;
-      const myEmail = (currentAuthProfile.email || "").trim().toLowerCase();
-      const myName = (currentAuthProfile.name || "").trim().toLowerCase();
-      const readBy = Array.isArray(n.readBy) ? n.readBy.map(x => String(x).trim().toLowerCase()) : [];
-      return (myEmail && readBy.includes(myEmail)) || (myName && readBy.includes(myName));
+      const myKey = (currentAuthProfile.email || currentAuthProfile.name || "").trim().toLowerCase();
+      const readBy = Array.isArray(n.readBy) ? n.readBy.map(x => String(x).toLowerCase()) : [];
+      return readBy.includes(myKey);
     }
 
-    function getNotificationSortTimestamp(n) {
-      if (typeof n.createdTs === "number" && isFinite(n.createdTs) && n.createdTs > 0) {
-        return n.createdTs;
-      }
-      if (n.createdAt) {
-        const parsed = Date.parse(n.createdAt);
-        if (!isNaN(parsed)) return parsed;
-      }
-      const idNum = parseInt(String(n.id || "").replace(/\D/g, ""), 10);
-      return isFinite(idNum) ? idNum : 0;
-    }
+    function handleIncomingNotificationsSnapshot(remoteList, forceReevaluate = false) {
+      const sorted = [...(remoteList || [])].sort((a, b) => (b.createdTs || 0) - (a.createdTs || 0));
 
-    let alertedNotificationIdsInSession = new Set();
-
-    function handleIncomingNotificationsSnapshot(remoteList, isProfileRefresh = false) {
-      const sorted = [...(remoteList || [])].sort((a, b) => getNotificationSortTimestamp(b) - getNotificationSortTimestamp(a));
-
-      if (!currentAuthProfile) {
-        appNotifications = sorted;
-        saveNotificationsToStorage();
-        return;
-      }
-
-      if (!isProfileRefresh) {
-        const freshForMe = sorted.filter(n =>
-          !alertedNotificationIdsInSession.has(n.id) &&
+      if (currentAuthProfile && (!notificationsInitialized || forceReevaluate || sorted.some(n => !knownNotificationIds.has(n.id)))) {
+        const brandNewForMe = sorted.filter(n =>
+          !knownNotificationIds.has(n.id) &&
           isNotificationTargetedToCurrentUser(n) &&
           !isNotificationReadByMe(n)
         );
-        if (freshForMe.length > 0) {
-          const newest = freshForMe[0];
-          freshForMe.forEach(item => alertedNotificationIdsInSession.add(item.id));
-          playNotificationChime();
-          showToast(`${newest.title}: ${newest.message}`);
-        }
-      } else {
-        const newlyMatchedForMe = sorted.filter(n =>
-          !alertedNotificationIdsInSession.has(n.id) &&
-          isNotificationTargetedToCurrentUser(n) &&
-          !isNotificationReadByMe(n)
-        );
-        if (newlyMatchedForMe.length > 0) {
-          const newest = newlyMatchedForMe[0];
-          newlyMatchedForMe.forEach(item => alertedNotificationIdsInSession.add(item.id));
+        if (brandNewForMe.length > 0) {
+          const newest = brandNewForMe[0];
           playNotificationChime();
           showToast(`${newest.title}: ${newest.message}`);
         }
       }
 
       appNotifications = sorted;
-      knownNotificationIds = new Set(sorted.map(item => item.id));
-      notificationsInitialized = true;
+      if (currentAuthProfile) {
+        knownNotificationIds = new Set(sorted.map(item => item.id));
+        notificationsInitialized = true;
+      }
       saveNotificationsToStorage();
       renderNotificationCenterUI();
     }
 
     async function pushInAppNotification({ type, title, message, targetName = "", targetEmail = "", targetScope = "USER", refType = "", refId = "" }) {
       const actorName = getResolvedLoggedInActorName();
-      const actorEmail = (currentAuthProfile?.email || window.CloudSync?.user?.email || "").trim().toLowerCase();
-      const myKey = actorEmail || actorName.trim().toLowerCase();
+      const actorEmail = currentAuthProfile?.email || "";
+      const myKey = (actorEmail || actorName).trim().toLowerCase();
 
       let resolvedEmail = (targetEmail || "").trim().toLowerCase();
       if (!resolvedEmail && targetName) {
-        const cleanTarget = targetName.trim().toLowerCase();
-        const matchedUser = authorizedUsers.find(u => (u.name || "").trim().toLowerCase() === cleanTarget);
+        const matchedUser = authorizedUsers.find(u => (u.name || "").trim().toLowerCase() === targetName.trim().toLowerCase());
         if (matchedUser) resolvedEmail = (matchedUser.email || "").trim().toLowerCase();
       }
 
@@ -3335,11 +3325,7 @@
       renderNotificationCenterUI();
 
       if (window.CloudSync?.enabled) {
-        try {
-          await window.CloudSync.saveNotification(notifObj);
-        } catch (err) {
-          console.error("Failed to save notification to Firestore:", err);
-        }
+        await window.CloudSync.saveNotification(notifObj);
       }
     }
 
@@ -3466,7 +3452,7 @@
       const mobileBadgeEl = document.getElementById("mobileNotifUnreadBadge");
       const listEl = document.getElementById("notificationCenterList");
 
-      const sortedNotifications = [...appNotifications].sort((a, b) => getNotificationSortTimestamp(b) - getNotificationSortTimestamp(a));
+      const sortedNotifications = [...appNotifications].sort((a, b) => (b.createdTs || 0) - (a.createdTs || 0));
       const myTargeted = sortedNotifications.filter(n => isNotificationTargetedToCurrentUser(n));
       const unreadCount = myTargeted.filter(n => !isNotificationReadByMe(n)).length;
 
@@ -3490,7 +3476,7 @@
               <i class="fa-regular fa-bell-slash"></i>
             </div>
             <p class="font-bold text-xs text-[#0D2561]">No notifications right now</p>
-            <p class="text-[11px] text-slate-400">When teammates update VRs, post notes, or endorse vendors, alerts appear here in real time.</p>
+            <p class="text-[11px] text-slate-400">When teammates update VRs, endorse vendors, or post notes, alerts appear here in real time.</p>
           </div>
         `;
         return;
@@ -3751,7 +3737,6 @@
         });
       }
 
-      renderNotificationCenterUI();
       renderAdminAuthorizedUsersList();
       renderAllViews();
       showToast(`Updated profile for ${cleanName}!`);
