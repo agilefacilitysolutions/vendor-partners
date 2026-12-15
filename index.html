@@ -4299,12 +4299,30 @@
           });
         });
 
+        deletedVendors.forEach(d => {
+          const isVr = d.archiveType === "vr" || String(d.id || "").startsWith("vr-");
+          const dTitle = isVr ? (d.title || `${d.clientName || d.company} - ${d.city || ""}, ${d.state || ""}`) : d.company;
+          const dMs = parseEventSortMs(d.deletedTs || d.deletedAt, 0);
+          if (d.deletedAt || d.deletedBy) {
+            feedEvents.push({
+              badge: isVr ? "VR Archived" : "Lead Archived",
+              badgeCls: "bg-rose-100 text-rose-800",
+              title: dTitle,
+              actor: d.deletedBy || "Team Member",
+              timestamp: d.deletedAt || "",
+              sortMs: dMs,
+              summary: `Moved to Deleted Archive Log${d.deleteReason ? ` • ${d.deleteReason}` : ""}`,
+              onClickAttr: `switchPage('deleted')`
+            });
+          }
+        });
+
         feedEvents.sort((a, b) => b.sortMs - a.sortMs);
 
         if (feedEvents.length === 0) {
           activityList.innerHTML = `<p class="text-xs text-slate-400 text-center py-6">No recent team activity recorded yet.</p>`;
         } else {
-          feedEvents.slice(0, 30).forEach(ev => {
+          feedEvents.slice(0, 40).forEach(ev => {
             const item = document.createElement("div");
             item.setAttribute("onclick", ev.onClickAttr);
             item.className = "cursor-pointer p-2.5 rounded-xl border border-slate-200 hover:border-[#0095D9] bg-[#F4F7FB] hover:bg-white text-xs space-y-1 transition";
@@ -5470,12 +5488,14 @@
       vendorRequests[idx].status = newStatus;
       vendorRequests[idx].updatedBy = actorName;
       vendorRequests[idx].updatedAt = now;
+      vendorRequests[idx].updatedTs = Date.now();
       vendorRequests[idx].comments = vendorRequests[idx].comments || [];
       vendorRequests[idx].comments.push({
         id: `vrc-${Date.now()}`,
         author: actorName,
         text: `Updated VR status to "${newStatus}".`,
-        timestamp: now
+        timestamp: now,
+        createdTs: Date.now()
       });
       syncVrToCloud(vendorRequests[idx]);
       const vrTitle = `${vendorRequests[idx].clientName} - ${vendorRequests[idx].city}, ${vendorRequests[idx].state}`;
@@ -5511,10 +5531,12 @@
         id: `vrc-${Date.now()}`,
         author: actorName,
         text: commentTxt,
-        timestamp: now
+        timestamp: now,
+        createdTs: Date.now()
       });
       vendorRequests[idx].updatedBy = actorName;
       vendorRequests[idx].updatedAt = now;
+      vendorRequests[idx].updatedTs = Date.now();
       inp.value = "";
       syncVrToCloud(vendorRequests[idx]);
       const vrTitle = `${vendorRequests[idx].clientName} - ${vendorRequests[idx].city}, ${vendorRequests[idx].state}`;
@@ -5525,53 +5547,6 @@
         message: `${actorName}: "${commentTxt}"`,
         targetName: vrOwnerName,
         targetScope: "ALL_TEAM",
-        refType: "vr",
-        refId: vrId
-      });
-      renderAllViews();
-      if (!document.getElementById("vrDetailModal").classList.contains("hidden")) {
-        openVrDetailModal(vrId);
-      }
-      showToast(`VR status updated to ${newStatus}`);
-    }
-
-    function postVrComment(event, vrId, sourceSuffix = "") {
-      event.preventDefault();
-      const inp = document.getElementById(`vrCommentInput${sourceSuffix}-${vrId}`);
-      if (!inp || !inp.value.trim()) return;
-      const idx = vendorRequests.findIndex(item => item.id === vrId);
-      if (idx === -1) return;
-
-      const actorName = getResolvedLoggedInActorName();
-      const now = formatAuditTimestamp();
-      const commentTxt = inp.value.trim();
-      vendorRequests[idx].comments = vendorRequests[idx].comments || [];
-      vendorRequests[idx].comments.push({
-        id: `vrc-${Date.now()}`,
-        author: actorName,
-        text: commentTxt,
-        timestamp: now
-      });
-      vendorRequests[idx].updatedBy = actorName;
-      vendorRequests[idx].updatedAt = now;
-      inp.value = "";
-      syncVrToCloud(vendorRequests[idx]);
-      const vrTitle = `${vendorRequests[idx].clientName} - ${vendorRequests[idx].city}, ${vendorRequests[idx].state}`;
-      const vrOwnerName = vendorRequests[idx].assignedNam || vendorRequests[idx].createdBy;
-      pushInAppNotification({
-        type: "vr_update",
-        title: `New Comment on VR (${vrTitle})`,
-        message: `${actorName}: "${commentTxt}"`,
-        targetName: vrOwnerName,
-        targetScope: "VR_OWNER",
-        refType: "vr",
-        refId: vrId
-      });
-      pushInAppNotification({
-        type: "vr_update",
-        title: `New Comment on VR (${vrTitle})`,
-        message: `${actorName}: "${commentTxt}"`,
-        targetScope: "VENDOR_COORDINATORS",
         refType: "vr",
         refId: vrId
       });
